@@ -1,0 +1,128 @@
+"""Quick Post: builds one Facebook post for a results list and sends it to Make.
+Run by .github/workflows/quick-post.yml right after the list is live on the website.
+Only this file and quick-post.yml touch Facebook. The site pipelines never post.
+"""
+import json, os, re, time
+from pathlib import Path
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+CFG = json.loads((ROOT / "config.json").read_text())
+CODES = json.loads((ROOT / "facebook" / "exam_codes.json").read_text())
+SENT_F = ROOT / "facebook" / "sent.json"
+SITE = CFG["site_url"].rstrip("/")
+
+slug = os.environ.get("SLUG", "").strip()
+dry = os.environ.get("DRY_RUN") == "true"
+TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
+TG_C = os.environ.get("TELEGRAM_CHAT_ID")
+HOOK = os.environ.get("FB_WEBHOOK_URL")
+
+
+def tg(text):
+    """Send a Telegram alert. Never stops the run if Telegram itself fails."""
+    if TG_T and TG_C:
+        try:
+            requests.post(f"https://api.telegram.org/bot{TG_T}/sendMessage",
+                          json={"chat_id": TG_C, "text": text}, timeout=20)
+        except requests.RequestException as e:
+            print("telegram failed:", e)
+
+
+def find_code(exam):
+    """Find the exam code by its full PRC name (ignores capitals and extra spaces)."""
+    want = " ".join(exam.split()).lower()
+    for code, info in CODES.items():
+        if code.startswith("_"):
+            continue
+        if " ".join(info["full_name"].split()).lower() == want:
+            return code, info
+    return None, None
+
+
+def link_ok(url):
+    """Check the results page opens. Tries 3 times, because a new deploy can take a moment."""
+    for i in range(3):
+        try:
+            r = requests.get(url, timeout=20, allow_redirects=True)
+            if r.status_code == 200:
+                return True
+        except requests.RequestException:
+            pass
+        time.sleep(10 * (i + 1))
+    return False
+
+
+if not slug:
+    print("no slug given, nothing to do")
+    raise SystemExit(0)
+
+src = ROOT / "data" / f"{slug}.json"
+if not src.exists():
+    print(f"no data file for {slug}, nothing to do")
+    raise SystemExit(0)
+
+sent = json.loads(SENT_F.read_text()) if SENT_F.exists() else []
+if not dry and any(x.get("slug") == slug for x in sent):
+    print(f"{slug} was already sent, skipping")
+    raise SystemExit(0)
+
+m = json.loads(src.read_text())["meta"]
+exam, month, year = m["exam"], m["month"], str(m["year"])
+code, info = find_code(exam)
+full = info["full_name"] if info else exam
+short = info["short_name"] if info else exam.upper()
+link = f"{SITE}/{slug}/"
+image_url = f"{SITE}/posts/quick/results-out.png"
+
+# Second line and hashtag. Hashtags keep only letters and numbers (hyphens and spaces removed).
+if code:
+    tag = re.sub(r"[^A-Za-z0-9]", "", code) + "Results" + year
+    details = f"{month} {year} {full} ({code}) Results"
+else:
+    tag = re.sub(r"[^A-Za-z0-9]", "", exam) + "Results" + year
+    details = f"{month} {year} {exam} Results"
+    tg(f"⚠️ Quick Post: no exam code for '{exam}'. The plain-name fallback was used. "
+       f"Add this exam to facebook/exam_codes.json.")
+
+# Caption order: headline, link line, details line, hashtag.
+headline = f"{short} RESULTS ARE OUT!"
+msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}"])
+
+print("---- CAPTION ----")
+print(msg)
+print("---- PICTURE ----")
+print(image_url)
+
+if not link_ok(link):
+    tg(f"⚠️ Quick Post HELD for {slug}: the results page did not open. Nothing was posted.")
+    print("results page did not open, post held")
+    raise SystemExit(1)
+
+if dry:
+    print("DRY RUN: nothing was sent and nothing was saved")
+    raise SystemExit(0)
+
+if not HOOK:
+    tg(f"⚠️ Quick Post failed for {slug}: FB_WEBHOOK_URL secret is missing.")
+    raise SystemExit(1)
+
+try:
+    r = requests.post(HOOK, json={"message": msg, "link": link, "image_url": image_url,
+                                  "exam": exam, "slug": slug}, timeout=30)
+    ok, status, body = r.ok, str(r.status_code), r.text[:150]
+except requests.RequestException as e:
+    ok, status, body = False, "error", str(e)[:150]
+
+if not ok:
+    tg(f"⚠️ Quick Post failed for {slug}: {status} {body}")
+    raise SystemExit(1)
+
+# Record the post only after Make accepted it, so a failed send can be retried.
+sent.append({"slug": slug, "exam": exam, "code": code or "", "tag": tag,
+             "at": int(time.time() * 1000)})
+SENT_F.parent.mkdir(parents=True, exist_ok=True)
+SENT_F.write_text(json.dumps(sent[-500:], indent=2))
+
+tg(f"Quick Post sent: {short}\n{link}")
+print("sent", slug)
