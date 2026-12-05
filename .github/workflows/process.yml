@@ -235,3 +235,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run complete-results.yml --repo "$GITHUB_REPOSITORY" --ref main -f run_id="${{ github.run_id }}" -f dry_run=false
+
+  # Quick Post: starts the Facebook post right after the names are live on the website.
+  # It runs in parallel with pipeline 2, so the post does not wait for the photos.
+  start-quick-post:
+    needs: [publish, finish]
+    if: ${{ always() && needs.publish.result == 'success' && needs.finish.outputs.slug != '' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start Quick Post for this list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ needs.finish.outputs.slug }}
+        run: gh workflow run quick-post.yml --repo "$GITHUB_REPOSITORY" --ref main -f slug="$SLUG" -f dry_run=false
