@@ -1,0 +1,280 @@
+"""Late Post: the 'results expected' photo post for Facebook.
+
+This file stands alone. Nothing imports it, and it imports nothing from the other pipelines.
+Commands:
+  prepare  read the Worker's schedule, draw a card for each exam due within 3 days, record it as pending
+  send     post the pending cards, only in posting hours (Manila time: 12:00 and 20:00; on Saturday 09:00 and 20:00)
+Test without posting: set TEST_EXAM and TEST_RELEASE_DATE (for example 2026-12-07). Nothing is recorded or posted.
+"""
+import json, os, re, sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CARDS = HERE / "cards"
+LOG = HERE / "posts.json"
+TEMPLATE = HERE / "IMG_1188.jpeg"                  # the blank card with the blue pill
+TEMPLATE_NO_PILL = HERE / "template_no_pill.jpeg"  # the same card without the pill (used when an exam has no code)
+MANILA = timezone(timedelta(hours=8))
+POST_DAYS = 3                                       # post this many days before the target release date
+
+CFG = json.loads((ROOT / "config.json").read_text())
+SITE = CFG["site_url"].rstrip("/")
+WATCHER = (os.environ.get("WATCHER_URL") or CFG.get("watcher_url")
+           or "https://ph-exam-result-watcher.maranie-jaber-tahil.workers.dev").rstrip("/")
+REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-result")
+# Read-only copy of the exam code list (this file is never changed by Late Post)
+CODES = {k: v for k, v in json.loads((ROOT / "facebook" / "exam_codes.json").read_text()).items()
+         if not k.startswith("_")}
+
+NAVY = (16, 47, 110)
+DATE_BLUE = (20, 60, 140)
+WHITE = (255, 255, 255)
+
+
+# ---------------------------------------------------------------- text styles (Facebook ignores normal bold from Make)
+def _map(text, upper, lower, digit):
+    out = []
+    for ch in text:
+        if "A" <= ch <= "Z":
+            out.append(chr(upper + ord(ch) - 65))
+        elif "a" <= ch <= "z":
+            out.append(chr(lower + ord(ch) - 97))
+        elif "0" <= ch <= "9":
+            out.append(chr(digit + ord(ch) - 48))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def bold(text):
+    """Bold letters and digits (used for 'Please Note')."""
+    return _map(text, 0x1D400, 0x1D41A, 0x1D7CE)
+
+
+def bold_italic(text):
+    """Bold italic letters and digits (used for the exam name, the date, 'View here' and 'Stay updated')."""
+    return _map(text, 0x1D468, 0x1D482, 0x1D7CE)
+
+
+# ---------------------------------------------------------------- names and codes
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", " ", s.lower().replace("&", " and ")).strip()
+
+
+def slugify(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def parse(raw):
+    """'Occupational Therapists Computer-Based Licensure Examination' -> ('Occupational Therapists', True)."""
+    cbt = bool(re.search(r"computer[- ]based|\bCBLE\b", raw or "", re.I))
+    name = re.sub(r"\([^)]*\)", " ", raw or "")
+    name = re.sub(r"computer[- ]based", " ", name, flags=re.I)
+    name = re.sub(r"licen[sc]ure\s+exam(?:ination)?s?", " ", name, flags=re.I)
+    name = re.sub(r"\s+", " ", name).strip(" -,")
+    return name, cbt
+
+
+def find_code(profession):
+    """Match the profession to our code list, for example 'Occupational Therapists' -> OTLE."""
+    want = norm(profession)
+    for code, info in CODES.items():
+        full = re.sub(r"(?i)^licen[sc]ure examination for\s+", "", info["full_name"])
+        full = re.sub(r"(?i)\s+licen[sc]ure examination.*$", "", full)
+        if norm(full) == want:
+            return code, info
+    return None, None
+
+
+# ---------------------------------------------------------------- the caption
+def caption(profession, cbt, date_text, code, year, link):
+    """Layout approved: opening line, View here, Please Note, Stay updated, then one hashtag per line."""
+    tag_base = re.sub(r"[^A-Za-z0-9]", "", code or profession)
+    lines = [
+        f"The target release date for {bold_italic(profession)}"
+        f"{' Computer-Based' if cbt else ''} Licensure Examination is {bold_italic(date_text)}.",
+        "",
+        f"• {bold_italic('View here')}: {link}",
+        "",
+        f"{bold('Please Note')}: This is a provisional target schedule and remains subject to official release updates.",
+        "",
+        f"• {bold_italic('Stay updated')}: Follow PH Exam Result for timely notices.",
+        "",
+        f"#{tag_base}Results{year}",
+        "#BoardExamResult",
+        "#PRC",
+    ]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- the picture
+def font(size):
+    for name in ("DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            pass
+    return ImageFont.load_default(size=size)
+
+
+def fit(draw, text, max_w, start):
+    """The largest size (not smaller than 18) at which the text fits in max_w pixels."""
+    size = start
+    while size > 18:
+        f = font(size)
+        if draw.textlength(text, font=f) <= max_w:
+            return f
+        size -= 3
+    return font(18)
+
+
+def draw_card(template, short, code, date_text, out):
+    """Fill the blank card: short name under the logo, code in the pill (if any), release date in the box."""
+    img = Image.open(template).convert("RGB")
+    W, H = img.size
+    d = ImageDraw.Draw(img)
+    f = fit(d, short, W * 0.84, int(H * 0.075))
+    d.text((W / 2, H * 0.27), short, font=f, fill=NAVY, anchor="mm")
+    if code:
+        f = fit(d, code, W * 0.50, int(H * 0.034))
+        d.text((W / 2, H * 0.418), code, font=f, fill=WHITE, anchor="mm")
+    f = fit(d, date_text, W * 0.62, int(H * 0.055))
+    d.text((W * 0.30, H * 0.607), date_text, font=f, fill=DATE_BLUE, anchor="lm")
+    img.save(out, "JPEG", quality=92)
+
+
+# ---------------------------------------------------------------- records, alerts, schedule
+def load_log():
+    try:
+        data = json.loads(LOG.read_text())
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def save_log(log):
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+
+
+def alert(text):
+    print(text)
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if token and chat and os.environ.get("DRY_RUN") != "true":
+        try:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                          json={"chat_id": chat, "text": text}, timeout=20)
+        except requests.RequestException as e:
+            print("telegram failed:", e)
+
+
+def fetch_items():
+    if os.environ.get("TEST_EXAM"):
+        rel = os.environ.get("TEST_RELEASE_DATE") or (datetime.now(MANILA).date() + timedelta(days=2)).isoformat()
+        return [{"exam": os.environ["TEST_EXAM"], "release_date": rel}]
+    r = requests.get(f"{WATCHER}/api/upcoming-status", timeout=20, headers={"User-Agent": "late-post"})
+    r.raise_for_status()
+    return [x for x in (r.json().get("upcoming") or []) if x.get("release_date") and not x.get("published_at")]
+
+
+def slots_for(now):
+    """Posting hours: 12:00 and 20:00; on Saturday the daytime post is at 09:00 instead."""
+    return {9, 20} if now.weekday() == 5 else {12, 20}
+
+
+# ---------------------------------------------------------------- commands
+def cmd_prepare():
+    now = datetime.now(MANILA)
+    today = now.date()
+    test = bool(os.environ.get("TEST_EXAM"))
+    log = [] if test else load_log()
+    made = 0
+    for it in fetch_items():
+        try:
+            rel = date.fromisoformat(it["release_date"])
+        except ValueError:
+            continue
+        days = (rel - today).days
+        if not test and not (0 <= days <= POST_DAYS):
+            continue
+        profession, cbt = parse(it.get("exam", ""))
+        if not profession:
+            continue
+        code, info = find_code(profession)
+        short = info["short_name"] if info else profession.upper()
+        date_text = f"{rel.strftime('%B')} {rel.day}, {rel.year}"
+        key = f"{norm(profession)}|{rel.isoformat()}"
+        if not test and any(e["key"] == key for e in log):
+            continue
+        template = TEMPLATE if code else TEMPLATE_NO_PILL
+        if not template.exists():
+            alert(f"⚠️ Late Post: {template.name} is missing. Nothing was made for {profession}.")
+            continue
+        slug = f"{code or slugify(profession)}-{rel.isoformat()}"
+        CARDS.mkdir(exist_ok=True)
+        card = CARDS / f"{slug}.jpeg"
+        draw_card(template, short, code, date_text, card)
+        if not code:
+            alert(f"⚠️ Late Post: no exam code for '{profession}', so the card has no pill. Add it to facebook/exam_codes.json.")
+        message = caption(profession, cbt, date_text, code, rel.year, f"{SITE}/upcoming/")
+        image_url = f"https://raw.githubusercontent.com/{REPO}/main/late/cards/{card.name}"
+        print("=" * 60)
+        print(message)
+        print("picture:", image_url)
+        if test:
+            continue
+        log.append({"key": key, "exam": it["exam"], "release_date": rel.isoformat(), "slug": slug,
+                    "message": message, "image_url": image_url, "status": "pending", "tries": 0,
+                    "created": today.isoformat()})
+        made += 1
+    if not test:
+        save_log(log)
+    print(f"cards made: {made}")
+
+
+def cmd_send():
+    if os.environ.get("LATE_POST_ON") != "true":
+        print("LATE_POST_ON is not 'true': nothing is posted")
+        return
+    now = datetime.now(MANILA)
+    if now.hour not in slots_for(now):
+        print(f"{now:%H:%M} Manila time is not a posting hour: nothing to do")
+        return
+    hook = os.environ.get("LATE_WEBHOOK_URL")
+    log = load_log()
+    for e in log:
+        if e["status"] != "pending":
+            continue
+        e["tries"] += 1
+        try:
+            if not hook:
+                raise RuntimeError("LATE_WEBHOOK_URL is not set")
+            r = requests.post(hook, json={"message": e["message"], "image_url": e["image_url"], "slug": e["slug"]},
+                              timeout=30)
+            ok, why = r.ok, f"HTTP {r.status_code} {r.text[:120]}"
+        except Exception as ex:
+            ok, why = False, str(ex)[:150]
+        if ok:
+            e["status"] = "posted"
+            e["posted_at"] = now.isoformat(timespec="seconds")
+            alert(f"📣 Late Post sent: {e['exam']} ({e['release_date']})")
+        else:
+            print(f"post failed ({e['tries']}/5): {why}")
+            if e["tries"] >= 5:
+                e["status"] = "failed"
+                alert(f"⚠️ Late Post dropped for {e['exam']} after 5 tries: {why}")
+    save_log(log)
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    if command == "prepare":
+        cmd_prepare()
+    elif command == "send":
+        cmd_send()
+    else:
+        sys.exit("use: python late/late_post.py prepare   or   python late/late_post.py send")
