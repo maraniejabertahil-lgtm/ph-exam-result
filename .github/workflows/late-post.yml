@@ -1,0 +1,65 @@
+name: late-post
+
+# Late Post: the "results expected" photo post. Stands alone: no other workflow starts it,
+# and it does not call quick-post, expected-post or process.
+# It runs every hour; late/late_post.py posts only at 12:00 and 20:00 Manila time (09:00 on Saturday).
+# Nothing is posted while the repository variable LATE_POST_ON is not "true".
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_exam:
+        description: "Test only: exam name, e.g. Occupational Therapists Computer-Based Licensure Examination"
+        required: false
+        default: ""
+      test_release_date:
+        description: "Test only: target release date, e.g. 2026-12-07"
+        required: false
+        default: ""
+
+permissions: { contents: write }
+
+concurrency: { group: late-post, cancel-in-progress: false }
+
+env:
+  TEST_EXAM: ${{ inputs.test_exam }}
+  TEST_RELEASE_DATE: ${{ inputs.test_release_date }}
+  LATE_POST_ON: ${{ vars.LATE_POST_ON }}
+  LATE_WEBHOOK_URL: ${{ secrets.LATE_WEBHOOK_URL }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Install the libraries the script needs
+        run: pip install requests pillow
+
+      - name: Make the cards for exams due within 3 days
+        run: python late/late_post.py prepare
+
+      - name: Send the pending posts (only at posting times, only if LATE_POST_ON is true)
+        run: python late/late_post.py send
+
+      - name: Save the cards and the record so the same post is never sent twice
+        if: ${{ inputs.test_exam == '' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A late
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: late post cards and record"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save the late post record"; exit 1
