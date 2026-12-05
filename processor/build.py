@@ -355,7 +355,10 @@ def main():
     else:
         print("WARNING: processor/owner.html not found, /owner/ was not built")
 
-    print("built", len(urls), "pages")
+  posts_src = ROOT / "posts"
+  if posts_src.exists():
+      shutil.copytree(posts_src, SITE / "posts", dirs_exist_ok=True)  
+  print("built", len(urls), "pages")
 
 
 if __name__ == "__main__":
