@@ -30,12 +30,14 @@ def tg(text):
 
 
 def find_code(exam):
-    """Find the exam code by its full PRC name (ignores capitals and extra spaces)."""
+    """Find the exam code. Accepts the full PRC name or the shorter name used in the data files."""
     want = " ".join(exam.split()).lower()
     for code, info in CODES.items():
         if code.startswith("_"):
             continue
-        if " ".join(info["full_name"].split()).lower() == want:
+        full = " ".join(info["full_name"].split()).lower()
+        short_form = full.replace(" licensure examination", "").replace("licensure examination for ", "")
+        if want in (full, short_form):
             return code, info
     return None, None
 
