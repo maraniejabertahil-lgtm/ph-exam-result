@@ -265,7 +265,7 @@ def cmd_send():
         print("LATE_POST_ON is not 'true': nothing is posted")
         return
     now = datetime.now(MANILA)
-    if now.hour not in slots_for(now):
+    if os.environ.get("SEND_NOW") != "true" and now.hour not in slots_for(now):
         print(f"{now:%H:%M} Manila time is not a posting hour: nothing to do")
         return
     hook = os.environ.get("LATE_WEBHOOK_URL")
