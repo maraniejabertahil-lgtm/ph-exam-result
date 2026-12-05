@@ -114,12 +114,10 @@ def caption(profession, cbt, date_text, code, year, link):
 
 # ---------------------------------------------------------------- the picture
 def font(size):
-    for name in ("DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"):
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            pass
-    return ImageFont.load_default(size=size)
+    try:
+        return ImageFont.truetype(str(HERE / "Tinos-Bold.ttf"), size)
+    except OSError:
+        return ImageFont.load_default(size=size)
 
 
 def fit(draw, text, max_w, start):
@@ -138,8 +136,20 @@ def draw_card(template, short, code, date_text, out):
     img = Image.open(template).convert("RGB")
     W, H = img.size
     d = ImageDraw.Draw(img)
-    f = fit(d, short, W * 0.84, int(H * 0.075))
-    d.text((W / 2, H * 0.27), short, font=f, fill=NAVY, anchor="mm")
+    f = font(int(H * 0.085))
+    words, lines, line = short.split(), [], ""
+    for w in words:
+        test = (line + " " + w).strip()
+        if d.textlength(test, font=f) <= W * 0.84 or not line:
+            line = test
+        else:
+            lines.append(line)
+            line = w
+    lines.append(line)
+    y = H * 0.27 - (len(lines) - 1) * H * 0.045
+    for ln in lines:
+        d.text((W / 2, y), ln, font=f, fill=NAVY, anchor="mm")
+        y += H * 0.09
     if code:
         f = fit(d, code, W * 0.50, int(H * 0.034))
         d.text((W / 2, H * 0.418), code, font=f, fill=WHITE, anchor="mm")
