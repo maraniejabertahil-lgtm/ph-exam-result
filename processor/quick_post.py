@@ -104,7 +104,7 @@ else:
 # Caption order: headline, link line, details line, hashtag.
 headline_name = code if code else exam.upper()
 headline = bold(f"{headline_name} RESULTS ARE OUT!")
-msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag} #BoardExamResult #PRC"])
+msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}\n#BoardExamResult\n#PRC"])
 
 print("---- CAPTION ----")
 print(msg)
