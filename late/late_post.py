@@ -246,6 +246,20 @@ def cmd_prepare():
     print(f"cards made: {made}")
 
 
+def still_pending(item_exam, release_iso):
+    """True only if the Worker still lists this exam as not yet published. Any doubt keeps the post pending."""
+    try:
+        r = requests.get(f"{WATCHER}/api/upcoming-status", timeout=20, headers={"User-Agent": "late-post"})
+        r.raise_for_status()
+        for x in r.json().get("upcoming") or []:
+            if x.get("release_date") == release_iso and norm(x.get("exam", "")) == norm(item_exam):
+                return not x.get("published_at")
+        return False
+    except Exception as ex:
+        print("could not check the Worker, the post is kept pending:", ex)
+        return True
+
+
 def cmd_send():
     if os.environ.get("LATE_POST_ON") != "true":
         print("LATE_POST_ON is not 'true': nothing is posted")
@@ -258,6 +272,10 @@ def cmd_send():
     log = load_log()
     for e in log:
         if e["status"] != "pending":
+            continue
+        if not still_pending(e["exam"], e["release_date"]):
+            e["status"] = "cancelled"
+            alert(f"ℹ️ Late Post cancelled for {e['exam']}: its results are already published.")
             continue
         e["tries"] += 1
         try:
