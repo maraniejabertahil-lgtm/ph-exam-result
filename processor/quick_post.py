@@ -19,6 +19,20 @@ TG_C = os.environ.get("TELEGRAM_CHAT_ID")
 HOOK = os.environ.get("FB_WEBHOOK_URL")
 
 
+def bold(text):
+    """Turn letters and numbers into bold characters that Facebook shows in bold."""
+    out = []
+    for ch in text:
+        if "A" <= ch <= "Z":
+            out.append(chr(0x1D400 + ord(ch) - ord("A")))
+        elif "a" <= ch <= "z":
+            out.append(chr(0x1D41A + ord(ch) - ord("a")))
+        elif "0" <= ch <= "9":
+            out.append(chr(0x1D7CE + ord(ch) - ord("0")))
+        else:
+            out.append(ch)
+    return "".join(out)
+    
 def tg(text):
     """Send a Telegram alert. Never stops the run if Telegram itself fails."""
     if TG_T and TG_C:
@@ -88,8 +102,8 @@ else:
        f"Add this exam to facebook/exam_codes.json.")
 
 # Caption order: headline, link line, details line, hashtag.
-headline = f"{short} RESULTS ARE OUT!"
-msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}"])
+headline = bold(f"{short} RESULTS ARE OUT!")
+msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag} #BoardExamResult #PRC"])
 
 print("---- CAPTION ----")
 print(msg)
