@@ -18,7 +18,7 @@ ROOT = HERE.parent
 CARDS = HERE / "cards"
 LOG = HERE / "posts.json"
 TEMPLATE = HERE / "IMG_1188.jpeg"                  # the blank card with the blue pill
-TEMPLATE_NO_PILL = HERE / "template_no_pill.jpeg"  # the same card without the pill (used when an exam has no code)
+TEMPLATE_NO_PILL = HERE / "IMG_1232.jpeg"  # the same card without the pill (used when an exam has no code)
 MANILA = timezone(timedelta(hours=8))
 POST_DAYS = 3                                       # post this many days before the target release date
 
