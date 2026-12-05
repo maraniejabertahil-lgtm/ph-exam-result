@@ -46,6 +46,11 @@ jobs:
 
       - name: Make the cards for exams due within 3 days
         run: python late/late_post.py prepare
+        
+      - name: Test run - keep the card so you can look at it
+        if: ${{ inputs.test_exam != '' }}
+        uses: actions/upload-artifact@v4
+        with: { name: late-card, path: late/cards/, if-no-files-found: ignore }
 
       - name: Send the pending posts (only at posting times, only if LATE_POST_ON is true)
         run: python late/late_post.py send
