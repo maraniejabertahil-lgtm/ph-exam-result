@@ -4,6 +4,7 @@ name: late-post
 # and it does not call quick-post, expected-post or process.
 # It runs every hour; late/late_post.py posts only at 12:00 and 20:00 Manila time (09:00 on Saturday).
 # Nothing is posted while the repository variable LATE_POST_ON is not "true".
+# "send_now" (manual runs only) skips the posting hours for one run, so you can test right away.
 
 on:
   schedule:
@@ -18,6 +19,10 @@ on:
         description: "Test only: target release date, e.g. 2026-12-07"
         required: false
         default: ""
+      send_now:
+        description: "Send now: posts the pending cards right away, ignoring posting hours (manual use only)"
+        type: boolean
+        default: false
 
 permissions: { contents: write }
 
@@ -26,6 +31,7 @@ concurrency: { group: late-post, cancel-in-progress: false }
 env:
   TEST_EXAM: ${{ inputs.test_exam }}
   TEST_RELEASE_DATE: ${{ inputs.test_release_date }}
+  SEND_NOW: ${{ inputs.send_now }}
   LATE_POST_ON: ${{ vars.LATE_POST_ON }}
   LATE_WEBHOOK_URL: ${{ secrets.LATE_WEBHOOK_URL }}
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -46,13 +52,13 @@ jobs:
 
       - name: Make the cards for exams due within 3 days
         run: python late/late_post.py prepare
-        
+
       - name: Test run - keep the card so you can look at it
         if: ${{ inputs.test_exam != '' }}
         uses: actions/upload-artifact@v4
         with: { name: late-card, path: late/cards/, if-no-files-found: ignore }
 
-      - name: Send the pending posts (only at posting times, only if LATE_POST_ON is true)
+      - name: Send the pending posts (only at posting times, or now if send_now is ticked; only if LATE_POST_ON is true)
         run: python late/late_post.py send
 
       - name: Save the cards and the record so the same post is never sent twice
