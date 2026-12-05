@@ -58,16 +58,30 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: late-card, path: late/cards/, if-no-files-found: ignore }
 
-      - name: Send the pending posts (only at posting times, or now if send_now is ticked; only if LATE_POST_ON is true)
-        run: python late/late_post.py send
-
-      - name: Save the cards and the record so the same post is never sent twice
+      - name: Save the cards to GitHub first, so Facebook can download the picture
         if: ${{ inputs.test_exam == '' }}
         run: |
           git config user.name bot; git config user.email bot@users.noreply.github.com
           git add -A late
           if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
-          git commit -m "auto: late post cards and record"
+          git commit -m "auto: late post cards"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save the late post cards"; exit 1
+
+      - name: Send the pending posts (only at posting times, or now if send_now is ticked; only if LATE_POST_ON is true)
+        run: python late/late_post.py send
+
+      - name: Save the post record so the same post is never sent twice
+        if: ${{ inputs.test_exam == '' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A late
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: late post record"
           for i in 1 2 3 4 5; do
             if git pull --rebase -q && git push -q; then exit 0; fi
             git rebase --abort 2>/dev/null || true
