@@ -75,7 +75,7 @@ code, info = find_code(exam)
 full = info["full_name"] if info else exam
 short = info["short_name"] if info else exam.upper()
 link = f"{SITE}/{slug}/"
-image_url = f"{SITE}/posts/quick/results-out.jpeg"
+image_url = f"{SITE}/posts/quick/IMG_1197.jpeg"
 
 # Second line and hashtag. Hashtags keep only letters and numbers (hyphens and spaces removed).
 if code:
