@@ -1,9 +1,10 @@
 """Late Post: the 'results expected' photo post for Facebook.
 
 This file stands alone. Nothing imports it, and it imports nothing from the other pipelines.
+Each exam gets TWO posts on its first day in the 3-day window: one at 12:00 (Saturday 09:00) and one at 20:00 (Manila time).
 Commands:
-  prepare  read the Worker's schedule, draw a card for each exam due within 3 days, record it as pending
-  send     post the pending cards, only in posting hours (Manila time: 12:00 and 20:00; on Saturday 09:00 and 20:00)
+  prepare  read the Worker's schedule, draw a card for each exam due within 3 days, record both posts as pending
+  send     post the pending posts whose time has come (or all pending posts when SEND_NOW is "true")
 Test without posting: set TEST_EXAM and TEST_RELEASE_DATE (for example 2026-12-07). Nothing is recorded or posted.
 """
 import json, os, re, sys
@@ -18,9 +19,9 @@ ROOT = HERE.parent
 CARDS = HERE / "cards"
 LOG = HERE / "posts.json"
 TEMPLATE = HERE / "IMG_1188.jpeg"                  # the blank card with the blue pill
-TEMPLATE_NO_PILL = HERE / "IMG_1232.jpeg"  # the same card without the pill (used when an exam has no code)
+TEMPLATE_NO_PILL = HERE / "IMG_1232.jpeg"          # the same card without the pill (used when an exam has no code)
 MANILA = timezone(timedelta(hours=8))
-POST_DAYS = 3                                       # post this many days before the target release date
+POST_DAYS = 3                                       # the 3-day window before the target release date
 
 CFG = json.loads((ROOT / "config.json").read_text())
 SITE = CFG["site_url"].rstrip("/")
@@ -191,9 +192,13 @@ def fetch_items():
     return [x for x in (r.json().get("upcoming") or []) if x.get("release_date") and not x.get("published_at")]
 
 
-def slots_for(now):
-    """Posting hours: 12:00 and 20:00; on Saturday the daytime post is at 09:00 instead."""
-    return {9, 20} if now.weekday() == 5 else {12, 20}
+def current_slot(now):
+    """'night' at 20:00, 'day' at 12:00 (Saturday 09:00). Any other hour has no slot."""
+    if now.hour == 20:
+        return "night"
+    if now.hour == (9 if now.weekday() == 5 else 12):
+        return "day"
+    return None
 
 
 # ---------------------------------------------------------------- commands
@@ -237,9 +242,10 @@ def cmd_prepare():
         print("picture:", image_url)
         if test:
             continue
-        log.append({"key": key, "exam": it["exam"], "release_date": rel.isoformat(), "slug": slug,
-                    "message": message, "image_url": image_url, "status": "pending", "tries": 0,
-                    "created": today.isoformat()})
+        for slot in ("day", "night"):
+            log.append({"key": key, "slot": slot, "exam": it["exam"], "release_date": rel.isoformat(), "slug": slug,
+                        "message": message, "image_url": image_url, "status": "pending", "tries": 0,
+                        "created": today.isoformat()})
         made += 1
     if not test:
         save_log(log)
@@ -265,13 +271,17 @@ def cmd_send():
         print("LATE_POST_ON is not 'true': nothing is posted")
         return
     now = datetime.now(MANILA)
-    if os.environ.get("SEND_NOW") != "true" and now.hour not in slots_for(now):
+    send_now = os.environ.get("SEND_NOW") == "true"
+    slot = current_slot(now)
+    if not send_now and slot is None:
         print(f"{now:%H:%M} Manila time is not a posting hour: nothing to do")
         return
     hook = os.environ.get("LATE_WEBHOOK_URL")
     log = load_log()
     for e in log:
         if e["status"] != "pending":
+            continue
+        if not send_now and e.get("slot") != slot:
             continue
         if not still_pending(e["exam"], e["release_date"]):
             e["status"] = "cancelled"
@@ -289,7 +299,7 @@ def cmd_send():
         if ok:
             e["status"] = "posted"
             e["posted_at"] = now.isoformat(timespec="seconds")
-            alert(f"📣 Late Post sent: {e['exam']} ({e['release_date']})")
+            alert(f"📣 Late Post sent: {e['exam']} ({e['release_date']}, {e.get('slot', 'manual')})")
         else:
             print(f"post failed ({e['tries']}/5): {why}")
             if e["tries"] >= 5:
