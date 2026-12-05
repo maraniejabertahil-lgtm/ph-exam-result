@@ -26,12 +26,6 @@ if t and c:
             else f'✅ PUBLISHED: {nm}\n{m["count"]:,} passers · live {secs}s after detection ({m["method"]})\n{link}')
     r = requests.post(f"https://api.telegram.org/bot{t}/sendMessage", json={"chat_id": c, "text": text}, timeout=20)
     tgs = "ok" if r.ok else f"fail {r.status_code}"
-hook = os.environ.get("FB_WEBHOOK_URL")
-if hook and not second:                               # Facebook: pipeline 1 only (pipeline 2 does not post anymore)
-    msg = f'🎓 {m["exam"]} RESULTS ({m["month"]} {m["year"]}) are OUT!\n' + (f'{m["passed"]:,} passed. ' if m.get("passed") else "") + "Check the official list of passers here 👇"
-    r = requests.post(hook, json={"message": msg, "link": link}, timeout=20)
-    fbs = "ok" if r.ok else f"fail {r.status_code}"
-    if not r.ok and t and c: requests.post(f"https://api.telegram.org/bot{t}/sendMessage", json={"chat_id": c, "text": f"⚠️ Facebook post failed for {nm}: {r.text[:150]}"}, timeout=20)
 rel_f = ROOT / "data" / "releases.json"
 rel = json.loads(rel_f.read_text()) if rel_f.exists() else []
 prev = next((x for x in rel if x.get("slug") == slug), None)
