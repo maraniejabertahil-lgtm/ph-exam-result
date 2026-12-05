@@ -25,8 +25,6 @@ name: expected-post
 on:
   repository_dispatch:
     types: [expected-post]
-  schedule:
-    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       test_exam:
@@ -94,7 +92,7 @@ jobs:
 
   publish:
     needs: [prepare]
-    if: ${{ needs.prepare.outputs.todo != '0' && needs.prepare.outputs.todo != '' && github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: { group: site, cancel-in-progress: false }
