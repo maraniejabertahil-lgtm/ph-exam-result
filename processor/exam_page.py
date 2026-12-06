@@ -62,7 +62,8 @@ SEARCH_JS = """
     if(!all){all=(await (await fetch(DATA_URL)).json()).passers;}
     var r=all.filter(function(x){return x[1].split(",")[0].trim().toUpperCase().indexOf(s)===0;}).slice(0,300);
     c.textContent=r.length+" match(es) across the whole list";
-    tb.innerHTML=r.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1].replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</td></tr>";}).join("");
+    function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+    tb.innerHTML=r.map(function(x){return "<tr><td>"+esc(x[0])+"</td><td>"+esc(x[1])+"</td>"+(COLS===4?"<td>"+esc(x[2])+"</td><td>"+esc(x[3])+"</td>":"")+"</tr>";}).join("");
   });
 })();
 (function(){
@@ -81,6 +82,8 @@ SEARCH_JS = """
 
 def letter_of(name):
     k = name.split(",")[0].strip()[:1].upper()
+    if k == "Ñ":
+        k = "N"
     return k if k in LETTERS else "#"
 
 
@@ -95,7 +98,7 @@ def page_count(rows):
 
 
 def letter_row(slug, rows, active=None):
-    present = {letter_of(name) for _, name in rows}
+    present = {letter_of(r[1]) for r in rows}
     out = []
     for L in LETTERS:
         if L in present:
@@ -122,32 +125,40 @@ def pager(slug, letter, n, total):
             f'{back}<div class="nums">{nums}</div>{nxt}</nav></div>')
 
 
-def name_table(part):
-    return "".join(f"<tr><td>{num}</td><td>{E(name)}</td></tr>" for num, name in part)
+def name_table(part, has_loc=False):
+    if has_loc:
+        return "".join(
+            f"<tr><td>{r[0]}</td><td>{E(r[1])}</td><td>{E(r[2] if len(r) > 2 else '')}</td><td>{E(r[3] if len(r) > 3 else '')}</td></tr>"
+            for r in part)
+    return "".join(f"<tr><td>{r[0]}</td><td>{E(r[1])}</td></tr>" for r in part)
 
 
-def official_frame(scans):
-    """Frame of official PRC page screenshots. Shown on the first all-names page only.
+def official_frame(scans, org="PRC"):
+    """Frame of official page screenshots. Shown on the first all-names page only.
     Until the pipeline supplies scans, one empty page-shaped placeholder shows the design."""
+    org_lbl = E(org or "PRC")
     if scans:
         pages = "".join(
-            f'<div class="pg"><img src="{E(u)}" alt="Official PRC roll, page {i} of {len(scans)}" '
+            f'<div class="pg"><img src="{E(u)}" alt="Official {org_lbl} roll, page {i} of {len(scans)}" '
             f'loading="lazy" decoding="async"></div>'
             for i, u in enumerate(scans, 1))
     else:
-        pages = ('<div class="pg ph">Official PRC pages appear here.<br>'
+        pages = (f'<div class="pg ph">Official {org_lbl} pages appear here.<br>'
                  'The screenshots are added automatically after each release.</div>')
-    return ('<section class="official" aria-label="Official PRC pages">'
+    return (f'<section class="official" aria-label="Official {org_lbl} pages">'
             f'<div class="viewer">{pages}</div>'
-            '<p class="mu">Screenshots of the official PRC roll. Source: Official PRC announcement.</p>'
+            f'<p class="mu">Screenshots of the official {org_lbl} roll. Source: Official {org_lbl} announcement.</p>'
             "</section>")
 
 
 def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     """One page. letter=None means all names; vrows are the names shown on this view."""
     slug, exam = m["slug"], m["exam"]
+    org = m.get("source_org") or "PRC"
+    is_csc = org == "CSC"
     total = page_count(vrows)
     part = vrows[(n - 1) * PER_PAGE: n * PER_PAGE]
+    has_loc = any(len(r) >= 4 for r in rows)
     title = f'{exam} Results: {m["month"]} {m["year"]} List of Passers'
     if letter:
         title += f" · Names starting with {letter}"
@@ -161,16 +172,18 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     body = (
         f'<style>{CSS}{SUBNAV_CSS}</style>'
         '<div class="ex">'
-        f'{exam_subnav(slug, "passers")}'
-        f'<h1>{E(title)}</h1>'
-        f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow">Official PRC announcement</a></p>'
-        f'<div class="bar">{letter_row(slug, rows, letter)}{search_btn}</div>'
-        f'{search_box}'
-        '<section><table><thead><tr><th>Seq. No.</th><th>Name</th></tr></thead>'
-        f'<tbody id="tb">{name_table(part)}</tbody></table></section>'
-        f'{pager(slug, letter, n, total)}'
-        f'{frame}'
-        f'<script>var DATA_URL="/data/{slug}.json";{SEARCH_JS}</script>'
+        + (f'{exam_subnav(slug, "passers")}' if not is_csc else "")
+        + f'<h1>{E(title)}</h1>'
+        + f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
+        + f'<div class="bar">{letter_row(slug, rows, letter)}{search_btn}</div>'
+        + f'{search_box}'
+        + '<section style="overflow-x:auto"><table><thead><tr><th>Seq. No.</th><th>Name</th>'
+        + ("<th>Region</th><th>Testing Center</th>" if has_loc else "")
+        + '</tr></thead>'
+        + f'<tbody id="tb">{name_table(part, has_loc)}</tbody></table></section>'
+        + f'{pager(slug, letter, n, total)}'
+        + f'{frame}'
+        + f'<script>var DATA_URL="/data/{slug}.json",COLS={4 if has_loc else 2};{SEARCH_JS}</script>'
         '</div>'
     )
     path = page_path(slug, letter, n).strip("/") + "/"
@@ -186,7 +199,7 @@ def write_list_pages(write, head, FOOT, m, rows, scans=None):
         if letter and not vrows:
             continue
         for n in range(1, page_count(vrows) + 1):
-            frame = official_frame(scans) if (letter is None and n == 1) else ""
+            frame = official_frame(scans, m.get("source_org") or "PRC") if (letter is None and n == 1) else ""
             p = page_path(m["slug"], letter, n)
             write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame))
             urls.append(p)
