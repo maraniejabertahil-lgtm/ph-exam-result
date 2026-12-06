@@ -321,8 +321,10 @@ def main():
     # Homepage. The examination list is embedded so the selector works without a request.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
 
-    write("results/index.html", results_index(head, FOOT, exams))
+    write("results/index.html", results_index(head, FOOT, exams, "prc"))
     urls.append("/results/")
+    write("results/csc/index.html", results_index(head, FOOT, exams, "csc"))
+    urls.append("/results/csc/")
     write("index.html", landing_page(head, FOOT, CFG).replace("</body>", home_redirect_script() + "</body>"))
     status = build_status(state, exams)
     write("status.json", json.dumps(status, ensure_ascii=False))
