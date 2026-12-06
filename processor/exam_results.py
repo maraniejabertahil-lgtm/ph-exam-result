@@ -1,8 +1,8 @@
-"""Exam Results: release list (/results/), a hub per release (/results/<slug>/),
+"""Exam Results: release list (/results/ and /results/csc/), a hub per release (/results/<slug>/),
 and the Topnotchers and Performance of Schools pages. Same look as Home (pages.shell)."""
 import html
 from datetime import datetime
-from pages import shell, tile, TABLE_CSS, exam_subnav
+from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
 
 E = html.escape
 
@@ -30,21 +30,25 @@ def _excerpt(m):
     return f'Official list of passers for the {m["exam"]} examination, {m["month"]} {m["year"]}.'
 
 
-def results_index(head, FOOT, exams):
-    if exams:
+def results_index(head, FOOT, exams, agency="prc"):
+    is_csc = agency == "csc"
+    filtered = [d for d in exams if (d["meta"].get("source_org") == "CSC") == is_csc]
+    org = "CSC" if is_csc else "PRC"
+    path = "results/csc/" if is_csc else "results/"
+    if filtered:
         inner = '<div class="grid">' + "".join(
             tile("list",
                  f'{d["meta"]["exam"]} · {d["meta"]["month"]} {d["meta"]["year"]}',
                  f'{_when(d["meta"])}. {_excerpt(d["meta"])}',
                  "View results", f'/results/{d["meta"]["slug"]}/')
-            for d in exams) + "</div>"
+            for d in filtered) + "</div>"
     else:
-        inner = ('<p class="sub">No results in the last 14 days. Each new release appears here '
-                 'as soon as the PRC publishes it.</p>')
-    return shell(head, FOOT, "Exam Results – PH Exam Result",
-                 "Recent PRC and CSC examination results, newest first.", "results/",
-                 "", "Exam Results", "Results from the last 14 days, newest first.", inner,
-                 main_page=True)
+        inner = (f'<p class="sub">No {org} results in the last 14 days. Each new release appears here '
+                 f'as soon as the {org} publishes it.</p>')
+    return shell(head, FOOT, f"{org} Exam Results – PH Exam Result",
+                 f"Recent {org} examination results, newest first.", path,
+                 "", f"{org} Exam Results", "Results from the last 14 days, newest first.", inner,
+                 main_page=True, subnav=results_subnav("csc" if is_csc else "prc"))
 
 
 def release_hub(head, FOOT, d):
