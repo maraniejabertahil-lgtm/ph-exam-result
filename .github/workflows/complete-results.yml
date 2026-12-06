@@ -34,7 +34,7 @@ on:
 env:
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
 
-permissions: { contents: write, actions: read }
+permissions: { contents: write, actions: write }
 
 concurrency: { group: "complete-results-${{ inputs.run_id || github.event.workflow_run.id || github.run_id }}", cancel-in-progress: false }
 
@@ -278,3 +278,8 @@ jobs:
             sleep $((i * 2))
           done
           echo "::warning::could not save the release log (the site is already live)"
+      - name: Start Social Post (Topnotchers & Top Schools)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run social-post.yml --repo "$GITHUB_REPOSITORY" --ref main -f dry_run=false
