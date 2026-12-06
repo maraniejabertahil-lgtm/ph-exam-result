@@ -1,10 +1,14 @@
-"""Social posts: TOPNOTCHERS and TOP SCHOOLS, sent to the Facebook Page (Graph API).
-Each post is the site's scan as a photo, with the approved caption. Its link goes in the first comment.
+"""Social posts: TOPNOTCHERS and TOP SCHOOLS, sent to Facebook via Make (LATE_WEBHOOK_URL).
+
+Each post is the site's scan converted to JPEG, with the approved caption. Its link goes in the first comment.
 Stands alone: imports nothing from the other pipelines.
 The first run only records what already exists, so nothing old is posted again.
 Nothing posts while SOCIAL_POST_ON is not "true" (a manual FORCE_SLUG test is the only exception).
+Commands:
+  prepare  convert new topnotchers/schools scans into JPEG cards under social/cards/
+  send     post pending cards to LATE_WEBHOOK_URL (with first-comment link) and record in social/posted.json
 """
-import io, json, os, re, sys
+import json, os, re, sys
 from pathlib import Path
 
 import requests
@@ -14,12 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config.json").read_text())
 SITE = CFG["site_url"].rstrip("/")
 DATA = ROOT / "data"
+CARDS = ROOT / "social" / "cards"
 STATE_F = ROOT / "social" / "posted.json"
 CODES = {k: v for k, v in json.loads((ROOT / "facebook" / "exam_codes.json").read_text()).items()
          if not k.startswith("_")}
-GRAPH = "https://graph.facebook.com/v27.0"
-TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
-PAGE_ID = os.environ.get("FB_PAGE_ID", "")
+REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-result")
+HOOK = os.environ.get("LATE_WEBHOOK_URL", "").strip()
 TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
 DRY = os.environ.get("DRY_RUN") == "true"
@@ -93,6 +97,26 @@ def jobs_for(meta):
     return out
 
 
+def card_file(slug, kind):
+    return CARDS / f"{slug}-{kind}.jpeg"
+
+
+def card_url(slug, kind):
+    return f"https://raw.githubusercontent.com/{REPO}/main/social/cards/{slug}-{kind}.jpeg"
+
+
+def pending_jobs(state):
+    """Yield (meta, kind, scan, key) for every job that still needs to be posted."""
+    for meta in lists():
+        slug = meta["slug"]
+        for kind, scan in jobs_for(meta):
+            key = f"{slug}|{kind}"
+            status = state.get(key, {}).get("status")
+            if status in ("posted", "baseline") and FORCE != slug:
+                continue
+            yield meta, kind, scan, key
+
+
 # ---------------------------------------------------------------- the approved text
 def caption(meta, kind):
     exam, month, year = meta["exam"], meta["month"], str(meta["year"])
@@ -116,100 +140,81 @@ def comment_text(meta, kind):
     return f"{bold_italic('View here')}: {link}"
 
 
-# ---------------------------------------------------------------- sending
-def send_photo(message, scan):
-    """Upload the scan unpublished, then create the Page post from it. Returns the post id."""
-    buf = io.BytesIO()
-    Image.open(scan).convert("RGB").save(buf, "JPEG", quality=92)
-    buf.seek(0)
-    up = requests.post(f"{GRAPH}/{PAGE_ID}/photos",
-                       data={"published": "false", "access_token": TOKEN},
-                       files={"source": ("scan.jpg", buf, "image/jpeg")}, timeout=90)
-    up_body = up.json() if up.content else {}
-    if not up.ok or "id" not in up_body:
-        raise RuntimeError(f"upload HTTP {up.status_code}: {str(up_body)[:200]}")
-    post = requests.post(f"{GRAPH}/{PAGE_ID}/feed",
-                         data={"message": message,
-                               "attached_media[0]": json.dumps({"media_fbid": up_body["id"]}),
-                               "access_token": TOKEN}, timeout=60)
-    post_body = post.json() if post.content else {}
-    if not post.ok or "id" not in post_body:
-        raise RuntimeError(f"post HTTP {post.status_code}: {str(post_body)[:200]}")
-    return post_body["id"]
-
-
-def send_comment(post_id, text):
-    r = requests.post(f"{GRAPH}/{post_id}/comments",
-                      data={"message": text, "access_token": TOKEN}, timeout=60)
-    body = r.json() if r.content else {}
-    if not r.ok:
-        raise RuntimeError(f"comment HTTP {r.status_code}: {str(body)[:200]}")
-    return body.get("id", "")
-
-
-# ---------------------------------------------------------------- main
-def main():
+# ---------------------------------------------------------------- commands
+def cmd_prepare():
     all_lists = lists()
     if not STATE_F.exists():
+        if DRY:
+            print("DRY RUN: first run would record baseline for existing lists")
+            return
         state = {f"{m['slug']}|{k}": {"status": "baseline"} for m in all_lists for k, _ in jobs_for(m)}
         STATE_F.parent.mkdir(exist_ok=True)
         STATE_F.write_text(json.dumps(state, indent=1))
         print(f"first run: recorded {len(state)} existing post(s), nothing sent")
         return
 
+    if os.environ.get("SOCIAL_POST_ON") != "true" and not FORCE:
+        print("SOCIAL_POST_ON is not 'true': nothing prepared")
+        return
+
     state = json.loads(STATE_F.read_text())
+    made = 0
+    for meta, kind, scan, key in pending_jobs(state):
+        if not scan.exists():
+            alert(f"⚠️ Social post: scan file missing for {key}")
+            continue
+        out = card_file(meta["slug"], kind)
+        if DRY:
+            print("DRY RUN prepare:", key, "->", out.name)
+            continue
+        CARDS.mkdir(parents=True, exist_ok=True)
+        Image.open(scan).convert("RGB").save(out, "JPEG", quality=92)
+        made += 1
+    print(f"cards prepared: {made}")
+
+
+def cmd_send():
+    if not STATE_F.exists():
+        print("no posted.json yet, nothing to send")
+        return
     if os.environ.get("SOCIAL_POST_ON") != "true" and not FORCE:
         print("SOCIAL_POST_ON is not 'true': nothing is posted")
         return
-    if not (TOKEN and PAGE_ID):
-        alert("⚠️ Social post: FB_PAGE_TOKEN or FB_PAGE_ID is missing.")
+    if not DRY and not HOOK:
+        alert("⚠️ Social post: LATE_WEBHOOK_URL secret is missing.")
         sys.exit(1)
 
+    state = json.loads(STATE_F.read_text())
     sent = 0
-    for meta in all_lists:
+    for meta, kind, scan, key in pending_jobs(state):
         slug = meta["slug"]
-        for kind, scan in jobs_for(meta):
-            key = f"{slug}|{kind}"
-            status = state.get(key, {}).get("status")
-            if status in ("posted", "baseline") and FORCE != slug:
-                continue
+        msg = caption(meta, kind)
+        cmt = comment_text(meta, kind)
+        img_url = card_url(slug, kind)
+        if DRY:
+            print("DRY RUN", key, "\n--- caption ---\n", msg,
+                  "\n--- first comment ---\n", cmt, "\n--- picture ---\n", img_url)
+            continue
+        if not card_file(slug, kind).exists():
+            alert(f"⚠️ Social post: JPEG card missing for {key}")
+            continue
+        try:
+            r = requests.post(HOOK, json={
+                "message": msg,
+                "image_url": img_url,
+                "slug": f"{slug}-{kind}",
+                "comment": cmt,
+            }, timeout=30)
+            ok, why = r.ok, f"HTTP {r.status_code} {r.text[:150]}"
+        except requests.RequestException as e:
+            ok, why = False, str(e)[:150]
 
-            # The photo is up, but its link comment failed earlier: retry only the comment.
-            if status == "photo_only" and FORCE != slug:
-                post_id = state[key]["post_id"]
-                if DRY:
-                    print("DRY RUN: would retry the comment for", key)
-                    continue
-                try:
-                    send_comment(post_id, comment_text(meta, kind))
-                    state[key] = {"status": "posted", "post_id": post_id}
-                    sent += 1
-                    alert(f"📣 Social post comment added: {key}")
-                except Exception as e:
-                    alert(f"⚠️ Social post: comment still failing for {key}: {str(e)[:150]}")
-                continue
-
-            if not scan.exists():
-                alert(f"⚠️ Social post: scan file missing for {key}")
-                continue
-            if DRY:
-                print("DRY RUN", key, "\n--- caption ---\n", caption(meta, kind),
-                      "\n--- first comment ---\n", comment_text(meta, kind), "\n", scan)
-                continue
-            try:
-                post_id = send_photo(caption(meta, kind), scan)
-            except Exception as e:
-                alert(f"⚠️ Social post failed for {key}: {str(e)[:200]}")
-                continue
-            try:
-                send_comment(post_id, comment_text(meta, kind))
-                state[key] = {"status": "posted", "post_id": post_id}
-            except Exception as e:
-                state[key] = {"status": "photo_only", "post_id": post_id}
-                alert(f"⚠️ Social post: photo is up for {key}, but the link comment failed: {str(e)[:150]}")
-                continue
+        if ok:
+            state[key] = {"status": "posted"}
             sent += 1
             alert(f"📣 Social post sent: {key}")
+        else:
+            alert(f"⚠️ Social post failed for {key}: {why}")
 
     if not DRY:
         STATE_F.write_text(json.dumps(state, indent=1))
@@ -217,4 +222,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "prepare":
+        cmd_prepare()
+    elif cmd == "send":
+        cmd_send()
+    else:
+        sys.exit("use: python social/social_post.py prepare   or   python social/social_post.py send")
