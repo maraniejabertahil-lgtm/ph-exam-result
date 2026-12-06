@@ -126,7 +126,9 @@ def caption(meta, kind):
     return "\n".join([
         f"{bold(heading)}: {month} {year} {exam}",
         f"{bold_italic('View here')}: see the link in the comments ▼",
+        "",
         f"Congratulations to the new Registered {exam}!",
+        "",
         f"({bold_italic('Source')}: PRC Official Website)",
         "",
         tag,
