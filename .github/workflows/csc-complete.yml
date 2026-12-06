@@ -1,0 +1,101 @@
+name: csc-complete
+
+# CSC Pipeline 2 (official page scans): renders each CSC letter PDF into WebP images under scans/<slug>/,
+# updates data/<slug>.json, rebuilds & redeploys the site, and records images_secs via notify.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "CSC release slug (e.g. august-2026-cse-ppt-professional)"
+        required: true
+      dry_run:
+        description: "Skip git push, Cloudflare deploy, and notifications"
+        type: boolean
+        default: true
+
+permissions: { contents: write, actions: write }
+
+env:
+  SLUG: ${{ inputs.slug }}
+  DRY_RUN: ${{ inputs.dry_run || 'false' }}
+
+concurrency: { group: "csc-complete-${{ inputs.slug }}", cancel-in-progress: false }
+
+jobs:
+  scans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - name: Install Poppler and Python dependencies
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils) &
+          APT_PID=$!
+          pip install -q -r processor/requirements.txt
+          wait $APT_PID
+      - name: Render CSC PDFs to WebP page images
+        run: python csc/csc_pipeline.py scans
+      - name: Save page images to main
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          for d in data scans; do [ -e "$d" ] && git add -A "$d"; done
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: csc scans $SLUG"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not push CSC scans"; exit 1
+
+  publish:
+    needs: [scans]
+    if: ${{ always() && needs.scans.result == 'success' && github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: { group: site, cancel-in-progress: false }
+    env:
+      SLUG: ${{ inputs.slug }}
+      PIPELINE: "2"
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      FB_WEBHOOK_URL: ${{ secrets.FB_WEBHOOK_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - run: pip install -q -r processor/requirements.txt
+      - run: python processor/build.py
+      - run: python processor/copy_scans.py
+      - name: Deploy to Cloudflare Pages (3 tries)
+        run: |
+          for i in 1 2 3; do
+            if npx --yes wrangler@3 pages deploy site --project-name=ph-exam-result --branch=main; then exit 0; fi
+            echo "deploy attempt $i failed"
+            sleep $((i * 10))
+          done
+          echo "::error::Cloudflare Pages deploy failed 3 times"; exit 1
+      - run: python processor/notify.py
+      - name: Save release log
+        if: ${{ always() }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A data
+          if git diff --cached --quiet; then echo "no release log change"; exit 0; fi
+          git commit -m "auto: release log $SLUG"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::warning::could not save release log"
