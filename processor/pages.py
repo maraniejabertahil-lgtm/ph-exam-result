@@ -139,10 +139,14 @@ ICON.update({
     "star": '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     "school": '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    "gov": '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"/>',
 })
 
 SUBNAV_CSS = """
 .snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.snav--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .snav__item{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.25;text-align:center;transition:border-color .15s,background-color .15s,color .15s}
 .snav__item:hover{border-color:#2f6fe0;color:#2f6fe0}
 .snav__ic{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:#eaf1ff;color:#2f6fe0;display:inline-flex;align-items:center;justify-content:center}
@@ -163,6 +167,22 @@ SUBNAV_CSS = """
   .snav__item[aria-current="page"] .snav__ic{background:#2f6fe0;color:#fff}
 }
 """
+
+
+def results_subnav(active="prc"):
+    """Icon selector on /results/ and /results/csc/ to switch between PRC and CSC results."""
+    tabs = [
+        ("prc", "cap", "PRC Results", "/results/"),
+        ("csc", "gov", "CSC Results", "/results/csc/"),
+    ]
+    out = []
+    for key, icon, label, href in tabs:
+        cur = ' aria-current="page"' if key == active else ""
+        svg = (f'<span class="snav__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+               f'{ICON[icon]}</svg></span>')
+        out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
+    return '<nav class="snav snav--2" aria-label="Exam agency">' + "".join(out) + "</nav>"
 
 
 def exam_subnav(slug, active):
