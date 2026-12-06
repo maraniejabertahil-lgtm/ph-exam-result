@@ -279,8 +279,11 @@ def main():
 
         # Letter files for this examination only (one examination is shown at a time)
         per = {L: [] for L in LETTERS}
-        for _, nm in rows:
+        for r in rows:
+            nm = r[1]
             k = nm.split(",")[0].strip()[:1].upper()
+            if k == "Ñ":
+                k = "N"
             if k in per:
                 per[k].append(nm)
         for L in LETTERS:
