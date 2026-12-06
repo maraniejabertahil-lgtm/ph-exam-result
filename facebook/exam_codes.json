@@ -58,5 +58,7 @@
   "SELE": {"full_name": "Sanitary Engineers Licensure Examination", "short_name": "SANITARY ENGINEERS"},
   "SWLE": {"full_name": "Social Workers Licensure Examination", "short_name": "SOCIAL WORKERS"},
   "SLPLE": {"full_name": "Speech-Language Pathologists Licensure Examination", "short_name": "SPEECH-LANGUAGE PATHOLOGISTS"},
-  "VLE": {"full_name": "Veterinarians Licensure Examination", "short_name": "VETERINARIANS"}
+  "VLE": {"full_name": "Veterinarians Licensure Examination", "short_name": "VETERINARIANS"},
+  "CSE-PROF": {"full_name": "Civil Service Exam (Professional)", "short_name": "CSE PROFESSIONAL"},
+  "CSE-SUBPROF": {"full_name": "Civil Service Exam (Subprofessional)", "short_name": "CSE SUBPROFESSIONAL"}
 }
