@@ -118,17 +118,24 @@ def comment_text(meta, kind):
 
 # ---------------------------------------------------------------- sending
 def send_photo(message, scan):
-    """Upload the scan as a photo to the Page, with the caption. Returns the post id."""
+    """Upload the scan unpublished, then create the Page post from it. Returns the post id."""
     buf = io.BytesIO()
     Image.open(scan).convert("RGB").save(buf, "JPEG", quality=92)
     buf.seek(0)
-    r = requests.post(f"{GRAPH}/{PAGE_ID}/photos",
-                      data={"message": message, "access_token": TOKEN, "published": "true"},
-                      files={"source": ("scan.jpg", buf, "image/jpeg")}, timeout=90)
-    body = r.json() if r.content else {}
-    if not r.ok:
-        raise RuntimeError(f"photo HTTP {r.status_code}: {str(body)[:200]}")
-    return body.get("post_id") or body.get("id", "")
+    up = requests.post(f"{GRAPH}/{PAGE_ID}/photos",
+                       data={"published": "false", "access_token": TOKEN},
+                       files={"source": ("scan.jpg", buf, "image/jpeg")}, timeout=90)
+    up_body = up.json() if up.content else {}
+    if not up.ok or "id" not in up_body:
+        raise RuntimeError(f"upload HTTP {up.status_code}: {str(up_body)[:200]}")
+    post = requests.post(f"{GRAPH}/{PAGE_ID}/feed",
+                         data={"message": message,
+                               "attached_media[0]": json.dumps({"media_fbid": up_body["id"]}),
+                               "access_token": TOKEN}, timeout=60)
+    post_body = post.json() if post.content else {}
+    if not post.ok or "id" not in post_body:
+        raise RuntimeError(f"post HTTP {post.status_code}: {str(post_body)[:200]}")
+    return post_body["id"]
 
 
 def send_comment(post_id, text):
