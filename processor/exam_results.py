@@ -42,7 +42,7 @@ def results_index(head, FOOT, exams):
         inner = ('<p class="sub">No results in the last 14 days. Each new release appears here '
                  'as soon as the PRC publishes it.</p>')
     return shell(head, FOOT, "Exam Results – PH Exam Result",
-                 "Recent PRC licensure examination results, newest first.", "results/",
+                 "Recent PRC and CSC examination results, newest first.", "results/",
                  "", "Exam Results", "Results from the last 14 days, newest first.", inner,
                  main_page=True)
 
@@ -50,23 +50,28 @@ def results_index(head, FOOT, exams):
 def release_hub(head, FOOT, d):
     m = d["meta"]
     slug = m["slug"]
+    org = m.get("source_org") or "PRC"
+    is_csc = org == "CSC"
     topn = m.get("topnotchers") or []
     schools = m.get("schools") or []
     has_topn = bool(topn or m.get("topnotchers_scans"))
     has_schools = bool(schools or m.get("schools_scans"))
-    cards = (
-        '<div class="grid">'
-        + tile("list", "List of Successful Examinees", f'{len(d["passers"]):,} names', "Open", f"/{slug}/")
-        + (tile("star", "Topnotchers", f"{len(topn) or 'Images'} listed" if has_topn else "Not published yet",
-                "Open", f"/results/{slug}/topnotchers/") if has_topn
-           else tile("star", "Topnotchers", "Not published yet"))
+    extra_cards = "" if is_csc else (
+        (tile("star", "Topnotchers", f"{len(topn) or 'Images'} listed" if has_topn else "Not published yet",
+              "Open", f"/results/{slug}/topnotchers/") if has_topn
+         else tile("star", "Topnotchers", "Not published yet"))
         + (tile("school", "Performance of Schools", f"{len(schools) or 'Images'} schools" if has_schools else "Not published yet",
                 "Open", f"/results/{slug}/schools/") if has_schools
            else tile("school", "Performance of Schools", "Not published yet"))
+    )
+    cards = (
+        '<div class="grid">'
+        + tile("list", "List of Successful Examinees", f'{len(d["passers"]):,} names', "Open", f"/{slug}/")
+        + extra_cards
         + "</div>")
     sub = f'{m["month"]} {m["year"]}.' + (f' {_stat(m)}.' if _has_stat(m) else "") + f' Released {_when(m)}.'
     inner = (cards
-             + f'<p class="sub"><a href="{E(m["source"])}" rel="nofollow">Official PRC announcement</a></p>'
+             + f'<p class="sub"><a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
              + '<a class="btn" href="/results/">Back to Exam Results</a>')
     return shell(head, FOOT, f'{m["exam"]} Results · {m["month"]} {m["year"]}',
                  f'Results for {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/",
@@ -102,7 +107,7 @@ def topnotchers_page(head, FOOT, d):
                  f'<tbody>{trs}</tbody></table></div>')
     else:
         inner = (f'<p class="sub">The topnotchers list is not on this site yet. Read the '
-                 f'<a href="{E(m["source"])}" rel="nofollow">official PRC announcement</a>.</p>')
+                 f'<a href="{E(m["source"])}" rel="nofollow">official {E(m.get("source_org") or "PRC")} announcement</a>.</p>')
     inner += f'<a class="btn" href="/results/{slug}/">Back to {E(m["exam"])}</a>'
     return shell(head, FOOT, f'Topnotchers · {m["exam"]} {m["month"]} {m["year"]}',
                  f'Topnotchers: {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/topnotchers/",
@@ -126,7 +131,7 @@ def schools_page(head, FOOT, d):
                  f'<tbody>{trs}</tbody></table></div>')
     else:
         inner = (f'<p class="sub">The performance of schools is not on this site yet. Read the '
-                 f'<a href="{E(m["source"])}" rel="nofollow">official PRC announcement</a>.</p>')
+                 f'<a href="{E(m["source"])}" rel="nofollow">official {E(m.get("source_org") or "PRC")} announcement</a>.</p>')
     inner += f'<a class="btn" href="/results/{slug}/">Back to {E(m["exam"])}</a>'
     return shell(head, FOOT, f'Performance of Schools · {m["exam"]} {m["month"]} {m["year"]}',
                  f'School performance: {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/schools/",
