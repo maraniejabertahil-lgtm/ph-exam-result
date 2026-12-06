@@ -1,0 +1,181 @@
+name: csc-process
+
+# CSC Pipeline 1 (Passers list via Google Drive PDFs -> Tesseract OCR -> data/<slug>.json -> website + quick-post).
+# Mirrors process.yml; triggers csc-complete.yml for page scans after publishing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_url:
+        description: "CSC Google Drive folder URL"
+        required: true
+      level:
+        description: "Exam level"
+        type: choice
+        options: [professional, subprofessional]
+        default: professional
+      source_url:
+        description: "Optional: official CSC Facebook post link"
+        required: false
+        default: ""
+      detected:
+        description: "Internal timestamp (ms)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Manual test: skip git push, deploy, quick-post, and scans"
+        type: boolean
+        default: false
+
+permissions: { contents: write, actions: write }
+
+env:
+  DRIVE_URL: ${{ inputs.drive_url }}
+  LEVEL: ${{ inputs.level }}
+  SOURCE_URL: ${{ inputs.source_url }}
+  DETECTED_AT: ${{ inputs.detected }}
+  DRY_RUN: ${{ inputs.dry_run || 'false' }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      slug: ${{ steps.p.outputs.slug }}
+      total: ${{ steps.p.outputs.total }}
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - run: pip install -q -r processor/requirements.txt
+      - id: p
+        run: python csc/csc_pipeline.py prepare
+      - uses: actions/upload-artifact@v4
+        with: { name: csc-job, path: work/csc_job.json, if-no-files-found: error }
+
+  shards:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { shard: "${{ fromJSON(needs.prepare.outputs.matrix) }}" }
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - name: Install Tesseract + Poppler and Python packages in parallel
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa poppler-utils) &
+          APT_PID=$!
+          pip install -q -r processor/requirements.txt
+          wait $APT_PID
+      - uses: actions/download-artifact@v4
+        with: { name: csc-job, path: work }
+      - run: python csc/csc_pipeline.py shard
+        timeout-minutes: 9
+      - uses: actions/upload-artifact@v4
+        with: { name: "csc-part-${{ matrix.shard }}", path: "work/csc_shard_${{ matrix.shard }}.json", if-no-files-found: error }
+
+  finish:
+    needs: [prepare, shards]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      slug: ${{ steps.f.outputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - run: pip install -q -r processor/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: work, merge-multiple: true }
+      - id: f
+        run: python csc/csc_pipeline.py finish
+      - name: Save passers JSON to main
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A data
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: csc ${{ needs.prepare.outputs.slug }}"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not push CSC data"; exit 1
+
+  publish:
+    needs: [finish]
+    if: ${{ always() && needs.finish.result == 'success' && github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: { group: site, cancel-in-progress: false }
+    env:
+      SLUG: ${{ needs.finish.outputs.slug }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FB_WEBHOOK_URL: ${{ secrets.FB_WEBHOOK_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
+      - run: pip install -q -r processor/requirements.txt
+      - run: python processor/build.py
+      - run: python processor/copy_scans.py
+      - name: Deploy to Cloudflare Pages (3 tries)
+        run: |
+          for i in 1 2 3; do
+            if npx --yes wrangler@3 pages deploy site --project-name=ph-exam-result --branch=main; then exit 0; fi
+            echo "deploy attempt $i failed"
+            sleep $((i * 10))
+          done
+          echo "::error::Cloudflare Pages deploy failed 3 times"; exit 1
+      - run: python processor/notify.py
+      - name: Save release log
+        if: ${{ always() }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A data
+          if git diff --cached --quiet; then echo "no release log change"; exit 0; fi
+          git commit -m "auto: release log $SLUG"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::warning::could not save release log"
+
+  start-quick-post:
+    needs: [publish, finish]
+    if: ${{ always() && needs.publish.result == 'success' && needs.finish.outputs.slug != '' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start Quick Post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ needs.finish.outputs.slug }}
+        run: gh workflow run quick-post.yml --repo "$GITHUB_REPOSITORY" --ref main -f slug="$SLUG" -f dry_run=false
+
+  start-csc-complete:
+    needs: [publish, finish]
+    if: ${{ always() && needs.publish.result == 'success' && needs.finish.outputs.slug != '' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start CSC Pipeline 2 (page scans)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ needs.finish.outputs.slug }}
+        run: gh workflow run csc-complete.yml --repo "$GITHUB_REPOSITORY" --ref main -f slug="$SLUG" -f dry_run=false
