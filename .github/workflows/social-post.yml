@@ -1,0 +1,62 @@
+name: social-post
+
+# Topnotchers and school performance posts, sent straight to the Facebook Page.
+# Started by hand, by the hourly check (backup), or by complete-results once its publish succeeds.
+# social/social_post.py posts only lists it has not posted before, and only while SOCIAL_POST_ON is "true".
+
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_slug:
+        description: "Manual test only: list slug to post again"
+        required: false
+        default: ""
+      dry_run:
+        description: "Test only: show what would be posted, post nothing"
+        type: boolean
+        default: true
+
+permissions: { contents: write }
+
+concurrency: { group: social-post, cancel-in-progress: false }
+
+env:
+  FORCE_SLUG: ${{ inputs.force_slug }}
+  DRY_RUN: ${{ inputs.dry_run }}
+  SOCIAL_POST_ON: ${{ vars.SOCIAL_POST_ON }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Install the libraries the script needs
+        run: pip install requests pillow
+
+      - name: Send the new topnotchers and school performance posts
+        run: python social/social_post.py
+
+      - name: Save the post record so the same post is never sent twice
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A social
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: social post record"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save the social post record"; exit 1
