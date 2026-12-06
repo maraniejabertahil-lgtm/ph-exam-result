@@ -267,6 +267,9 @@ def still_pending(item_exam, release_iso):
 
 
 def cmd_send():
+    if os.environ.get("TEST_EXAM"):
+        print("TEST_EXAM is set: skipping send")
+        return
     if os.environ.get("LATE_POST_ON") != "true":
         print("LATE_POST_ON is not 'true': nothing is posted")
         return
