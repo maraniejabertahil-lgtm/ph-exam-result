@@ -2,11 +2,13 @@ name: late-post
 
 # Late Post: the "results expected" photo post. Stands alone: no other workflow starts it,
 # and it does not call quick-post, expected-post or process.
-# It runs every hour; late/late_post.py posts only at 12:00 and 20:00 Manila time (09:00 on Saturday).
+# Triggered at 12:00 (09:00 Saturday) and 20:00 Manila time by the Cloudflare Worker (plus hourly cron backup).
 # Nothing is posted while the repository variable LATE_POST_ON is not "true".
 # "send_now" (manual runs only) skips the posting hours for one run, so you can test right away.
 
 on:
+  repository_dispatch:
+    types: [late-post]
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
@@ -73,6 +75,7 @@ jobs:
           echo "::error::could not save the late post cards"; exit 1
 
       - name: Send the pending posts (only at posting times, or now if send_now is ticked; only if LATE_POST_ON is true)
+        if: ${{ inputs.test_exam == '' }}
         run: python late/late_post.py send
 
       - name: Save the post record so the same post is never sent twice
