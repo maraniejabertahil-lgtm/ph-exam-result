@@ -18,6 +18,69 @@ TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
 HOOK = os.environ.get("FB_WEBHOOK_URL")
 
+# Profession title for the headline, by exam code (from the PRC reference list).
+TITLES = {
+    "AELE": "Aeronautical Engineer",
+    "ABELE": "Agricultural and Biosystems Engineer",
+    "AgLE": "Agriculturist",
+    "LEA": "Architect",
+    "CPALE": "Certified Public Accountant",
+    "ChELE": "Chemical Engineer",
+    "CLE": "Chemist",
+    "CTLE": "Chemical Technician",
+    "CELE": "Civil Engineer",
+    "LEC": "Criminologist",
+    "CuBLE": "Customs Broker",
+    "DLE": "Dentist",
+    "DHLE": "Dental Hygienist",
+    "DTLE": "Dental Technologist",
+    "REELE": "Registered Electrical Engineer",
+    "RMELE": "Registered Master Electrician",
+    "EELE": "Electronics Engineer",
+    "ETLE": "Electronics Technician",
+    "EnPLE": "Environmental Planner",
+    "FPLE": "Fisheries Professional",
+    "PFTLE": "Professional Food Technologist",
+    "PFLE": "Forester",
+    "GELE": "Geodetic Engineer",
+    "GLE": "Geologist",
+    "GCLE": "Guidance Counselor",
+    "LEID": "Interior Designer",
+    "LALE": "Landscape Architect",
+    "LLE": "Librarian",
+    "MPLE": "Master Plumber",
+    "MELE": "Mechanical Engineer",
+    "CPMLE": "Certified Plant Mechanic",
+    "PME-OETE": "Professional Mechanical Engineer",
+    "MTLE": "Medical Technologist",
+    "PLE": "Physician",
+    "QA-FMP": "Foreign Medical Professional",
+    "MetELE": "Metallurgical Engineer",
+    "MidLE": "Midwife",
+    "MinELE": "Mining Engineer",
+    "NALE": "Naval Architect",
+    "NLE": "Registered Nurse",
+    "NDLE": "Nutritionist-Dietitian",
+    "OLE": "Optometrist",
+    "OPSCLE": "Ocular Pharmacologist",
+    "PhLE": "Pharmacist",
+    "PTLE": "Physical Therapist",
+    "OTLE": "Occupational Therapist",
+    "LEPT": "Professional Teacher",
+    "PsLE": "Psychologist",
+    "PmLE": "Psychometrician",
+    "RTLE": "Radiologic Technologist",
+    "XTLE": "X-Ray Technologist",
+    "REALE": "Real Estate Appraiser",
+    "REBLE": "Real Estate Broker",
+    "RECLE": "Real Estate Consultant",
+    "ResTLE": "Respiratory Therapist",
+    "SELE": "Sanitary Engineer",
+    "SWLE": "Social Worker",
+    "SLPLE": "Speech-Language Pathologist",
+    "VLE": "Veterinarian",
+}
+
 
 def bold(text):
     """Turn letters and numbers into bold characters that Facebook shows in bold."""
@@ -32,7 +95,8 @@ def bold(text):
         else:
             out.append(ch)
     return "".join(out)
-    
+
+
 def tg(text):
     """Send a Telegram alert. Never stops the run if Telegram itself fails."""
     if TG_T and TG_C:
@@ -101,9 +165,13 @@ else:
     tg(f"⚠️ Quick Post: no exam code for '{exam}'. The plain-name fallback was used. "
        f"Add this exam to facebook/exam_codes.json.")
 
-# Caption order: headline, link line, details line, hashtag.
-headline_name = code if code else exam.upper()
-headline = bold(f"{headline_name} {year} RESULTS ARE OUT!")
+# Headline: profession title, exam code, year, then RESULTS ARE OUT!
+title = TITLES.get(code, exam) if code else exam
+if code and code not in TITLES:
+    tg(f"⚠️ Quick Post: no profession title for '{code}'. The exam name was used in the headline. "
+       f"Add this code to TITLES in processor/quick_post.py.")
+headline_text = f"{title} ({code}) {year} RESULTS ARE OUT!" if code else f"{title} {year} RESULTS ARE OUT!"
+headline = bold(headline_text)
 extra_tags = "#CivilServiceExam\n#CSC" if m.get("source_org") == "CSC" else "#BoardExamResult\n#PRC"
 msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}\n{extra_tags}"])
 
