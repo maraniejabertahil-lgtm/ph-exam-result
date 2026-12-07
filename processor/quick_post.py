@@ -170,7 +170,7 @@ title = TITLES.get(code, exam) if code else exam
 if code and code not in TITLES:
     tg(f"⚠️ Quick Post: no profession title for '{code}'. The exam name was used in the headline. "
        f"Add this code to TITLES in processor/quick_post.py.")
-headline_text = f"{title} ({code}) {year} RESULTS ARE OUT!" if code else f"{title} {year} RESULTS ARE OUT!"
+headline_text = f"{title.upper()} ({code}) {year} RESULTS ARE OUT!" if code else f"{title.upper()} {year} RESULTS ARE OUT!"
 headline = bold(headline_text)
 extra_tags = "#CivilServiceExam\n#CSC" if m.get("source_org") == "CSC" else "#BoardExamResult\n#PRC"
 msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}\n{extra_tags}"])
