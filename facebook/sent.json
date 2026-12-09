@@ -12,5 +12,12 @@
     "code": "OTLE",
     "tag": "OTLEResults2026",
     "at": 1796645167874
+  },
+  {
+    "slug": "december-2026-physical-therapists",
+    "exam": "Physical Therapists",
+    "code": "PTLE",
+    "tag": "PTLEResults2026",
+    "at": 1796813296874
   }
 ]
