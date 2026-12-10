@@ -100,7 +100,7 @@ def caption(profession, cbt, date_text, code, year, link):
         f"The target release date for {bold_italic(profession)}"
         f"{' Computer-Based' if cbt else ''} Licensure Examination is {bold_italic(date_text)}.",
         "",
-        f"• {bold_italic('View here')}: {link}",
+        f"{bold('► Full list available via the link in my bio ◄')}",
         "",
         f"{bold('Please Note')}: This is a provisional target schedule and remains subject to official release updates.",
         "",
