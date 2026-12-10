@@ -1,17 +1,24 @@
-"""Quick Post: builds one Facebook post for a results list and sends it to Make.
-Run by .github/workflows/quick-post.yml right after the list is live on the website.
+"""Quick Post: one Facebook post with the first two pages of the Successful Examinees roll.
+Runs in two steps (.github/workflows/quick-post.yml):
+  prepare  make the two picture files, the caption and a small manifest (nothing is sent)
+  send     after the pictures are saved on GitHub, send the post to Make
 Only this file and quick-post.yml touch Facebook. The site pipelines never post.
 """
-import json, os, re, time
+import json, os, re, sys, time
 from pathlib import Path
 import requests
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config.json").read_text())
 CODES = json.loads((ROOT / "facebook" / "exam_codes.json").read_text())
 SENT_F = ROOT / "facebook" / "sent.json"
+CARDS = ROOT / "posts" / "quick" / "cards"
 SITE = CFG["site_url"].rstrip("/")
+REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-result")
+PAGES_NEEDED = 2
 
+COMMAND = sys.argv[1] if len(sys.argv) > 1 else ""
 slug = os.environ.get("SLUG", "").strip()
 dry = os.environ.get("DRY_RUN") == "true"
 TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -120,6 +127,41 @@ def find_code(exam):
     return None, None
 
 
+def build_caption(meta, code, info):
+    """The caption: headline, details line and hashtags. No link in the caption."""
+    exam, month, year = meta["exam"], meta["month"], str(meta["year"])
+    full = info["full_name"] if info else exam
+    if code:
+        tag = re.sub(r"[^A-Za-z0-9]", "", code) + "Results" + year
+        details = f"{month} {year} {full} ({code}) Results"
+    else:
+        tag = re.sub(r"[^A-Za-z0-9]", "", exam) + "Results" + year
+        details = f"{month} {year} {exam} Results"
+        tg(f"⚠️ Quick Post: no exam code for '{exam}'. The plain-name fallback was used. "
+           f"Add this exam to facebook/exam_codes.json.")
+    title = TITLES.get(code, exam) if code else exam
+    if code and code not in TITLES:
+        tg(f"⚠️ Quick Post: no profession title for '{code}'. The exam name was used in the headline. "
+           f"Add this code to TITLES in processor/quick_post.py.")
+    headline_text = f"{title.upper()} ({code}) {year} RESULTS ARE OUT!" if code else f"{title.upper()} {year} RESULTS ARE OUT!"
+    extra_tags = "#CivilServiceExam\n#CSC" if meta.get("source_org") == "CSC" else "#BoardExamResult\n#PRC"
+    msg = "\n\n".join([bold(headline_text), details, f"#{tag}\n{extra_tags}"])
+    return msg, tag
+
+
+def picture_url(name):
+    return f"https://raw.githubusercontent.com/{REPO}/main/posts/quick/cards/{name}"
+
+
+def load_sent():
+    return json.loads(SENT_F.read_text()) if SENT_F.exists() else []
+
+
+def save_sent(sent):
+    SENT_F.parent.mkdir(parents=True, exist_ok=True)
+    SENT_F.write_text(json.dumps(sent[-500:], indent=2))
+
+
 def link_ok(url):
     """Check the results page opens. Tries 3 times, because a new deploy can take a moment."""
     for i in range(3):
@@ -133,82 +175,115 @@ def link_ok(url):
     return False
 
 
-if not slug:
-    print("no slug given, nothing to do")
-    raise SystemExit(0)
+def picture_ready(url):
+    """Check the picture is already on GitHub. Tries 8 times, because GitHub can take a moment."""
+    for i in range(8):
+        try:
+            r = requests.get(url, timeout=20)
+            if r.status_code == 200:
+                return True
+        except requests.RequestException:
+            pass
+        time.sleep(15)
+    return False
 
-src = ROOT / "data" / f"{slug}.json"
-if not src.exists():
-    print(f"no data file for {slug}, nothing to do")
-    raise SystemExit(0)
 
-sent = json.loads(SENT_F.read_text()) if SENT_F.exists() else []
-if not dry and any(x.get("slug") == slug for x in sent):
-    print(f"{slug} was already sent, skipping")
-    raise SystemExit(0)
+def prepare():
+    if not slug:
+        print("no slug given, nothing to do")
+        return
+    src = ROOT / "data" / f"{slug}.json"
+    if not src.exists():
+        print(f"no data file for {slug}, nothing to do")
+        return
+    if not dry and any(x.get("slug") == slug for x in load_sent()):
+        print(f"{slug} was already sent, skipping")
+        return
 
-m = json.loads(src.read_text())["meta"]
-exam, month, year = m["exam"], m["month"], str(m["year"])
-code, info = find_code(exam)
-full = info["full_name"] if info else exam
-short = info["short_name"] if info else exam.upper()
-link = f"{SITE}/{slug}/"
-image_url = f"{SITE}/posts/quick/IMG_1197.jpeg"
+    meta = json.loads(src.read_text())["meta"]
+    code, info = find_code(meta["exam"])
+    msg, tag = build_caption(meta, code, info)
 
-# Second line and hashtag. Hashtags keep only letters and numbers (hyphens and spaces removed).
-if code:
-    tag = re.sub(r"[^A-Za-z0-9]", "", code) + "Results" + year
-    details = f"{month} {year} {full} ({code}) Results"
-else:
-    tag = re.sub(r"[^A-Za-z0-9]", "", exam) + "Results" + year
-    details = f"{month} {year} {exam} Results"
-    tg(f"⚠️ Quick Post: no exam code for '{exam}'. The plain-name fallback was used. "
-       f"Add this exam to facebook/exam_codes.json.")
+    scans = (meta.get("scans") or [])[:PAGES_NEEDED]
+    if len(scans) < PAGES_NEEDED:
+        tg(f"⚠️ Quick Post HELD for {slug}: it has {len(scans)} roll page(s) and two are needed. Nothing was posted.")
+        raise SystemExit(1)
 
-# Headline: profession title, exam code, year, then RESULTS ARE OUT!
-title = TITLES.get(code, exam) if code else exam
-if code and code not in TITLES:
-    tg(f"⚠️ Quick Post: no profession title for '{code}'. The exam name was used in the headline. "
-       f"Add this code to TITLES in processor/quick_post.py.")
-headline_text = f"{title.upper()} ({code}) {year} RESULTS ARE OUT!" if code else f"{title.upper()} {year} RESULTS ARE OUT!"
-headline = bold(headline_text)
-extra_tags = "#CivilServiceExam\n#CSC" if m.get("source_org") == "CSC" else "#BoardExamResult\n#PRC"
-msg = "\n\n".join([headline, f"► View here: {link}", details, f"#{tag}\n{extra_tags}"])
+    CARDS.mkdir(parents=True, exist_ok=True)
+    images = []
+    for i, rel in enumerate(scans, start=1):
+        scan = ROOT / rel.lstrip("/")
+        if not scan.exists():
+            tg(f"⚠️ Quick Post HELD for {slug}: roll page {rel} is missing. Nothing was posted.")
+            raise SystemExit(1)
+        name = f"{slug}-{i}.jpeg"
+        Image.open(scan).convert("RGB").save(CARDS / name, "JPEG", quality=92)
+        images.append(picture_url(name))
 
-print("---- CAPTION ----")
-print(msg)
-print("---- PICTURE ----")
-print(image_url)
+    manifest = {"slug": slug, "exam": meta["exam"], "tag": tag, "code": code or "",
+                "message": msg, "images": images, "created": int(time.time() * 1000)}
+    (CARDS / f"{slug}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
 
-if not link_ok(link):
-    tg(f"⚠️ Quick Post HELD for {slug}: the results page did not open. Nothing was posted.")
-    print("results page did not open, post held")
-    raise SystemExit(1)
+    print("---- CAPTION ----")
+    print(msg)
+    print("---- PICTURES ----")
+    for u in images:
+        print(u)
+    if dry:
+        print("DRY RUN: pictures and caption made, nothing will be sent")
 
-if dry:
-    print("DRY RUN: nothing was sent and nothing was saved")
-    raise SystemExit(0)
 
-if not HOOK:
-    tg(f"⚠️ Quick Post failed for {slug}: FB_WEBHOOK_URL secret is missing.")
-    raise SystemExit(1)
+def send():
+    if not slug:
+        print("no slug given, nothing to do")
+        return
+    mf = CARDS / f"{slug}.json"
+    if not mf.exists():
+        print(f"no pictures prepared for {slug}, nothing to send")
+        return
+    man = json.loads(mf.read_text())
+    sent = load_sent()
+    if not dry and any(x.get("slug") == slug for x in sent):
+        print(f"{slug} was already sent, skipping")
+        return
+    if dry:
+        print("DRY RUN: nothing was sent and nothing was saved")
+        return
+    if not HOOK:
+        tg(f"⚠️ Quick Post failed for {slug}: FB_WEBHOOK_URL secret is missing.")
+        raise SystemExit(1)
+    for url in man["images"]:
+        if not picture_ready(url):
+            tg(f"⚠️ Quick Post HELD for {slug}: a picture is not on GitHub yet. Nothing was posted.")
+            raise SystemExit(1)
+    if not link_ok(f"{SITE}/{slug}/"):
+        tg(f"⚠️ Quick Post HELD for {slug}: the results page did not open. Nothing was posted.")
+        raise SystemExit(1)
 
-try:
-    r = requests.post(HOOK, json={"message": msg, "link": link, "image_url": image_url,
-                                  "exam": exam, "slug": slug}, timeout=30)
-    ok, status, body = r.ok, str(r.status_code), r.text[:150]
-except requests.RequestException as e:
-    ok, status, body = False, "error", str(e)[:150]
+    payload = {"message": man["message"], "image_url": man["images"][0],
+               "image_url_2": man["images"][1], "slug": slug, "exam": man["exam"]}
+    try:
+        r = requests.post(HOOK, json=payload, timeout=30)
+        ok, status, body = r.ok, str(r.status_code), r.text[:150]
+    except requests.RequestException as e:
+        ok, status, body = False, "error", str(e)[:150]
 
-if not ok:
-    tg(f"⚠️ Quick Post failed for {slug}: {status} {body}")
-    raise SystemExit(1)
+    if not ok:
+        tg(f"⚠️ Quick Post failed for {slug}: {status} {body}")
+        raise SystemExit(1)
 
-# Record the post only after Make accepted it, so a failed send can be retried.
-sent.append({"slug": slug, "exam": exam, "code": code or "", "tag": tag,
-             "at": int(time.time() * 1000)})
-SENT_F.parent.mkdir(parents=True, exist_ok=True)
-SENT_F.write_text(json.dumps(sent[-500:], indent=2))
+    # Record the post only after Make accepted it, so a failed send can be retried.
+    sent.append({"slug": slug, "exam": man["exam"], "code": man["code"], "tag": man["tag"],
+                 "at": int(time.time() * 1000)})
+    save_sent(sent)
+    tg(f"Quick Post sent: {man['exam']}\n{SITE}/{slug}/")
+    print("sent", slug)
 
-tg(f"Quick Post sent: {short}\n{link}")
-print("sent", slug)
+
+if __name__ == "__main__":
+    if COMMAND == "prepare":
+        prepare()
+    elif COMMAND == "send":
+        send()
+    else:
+        sys.exit("use: python processor/quick_post.py prepare   or   python processor/quick_post.py send")
