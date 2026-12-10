@@ -205,7 +205,7 @@ def cmd_send():
                 "message": msg,
                 "image_url": img_url,
                 "slug": f"{slug}-{kind}",
-                "comment": cmt,
+                "comment": "",
             }, timeout=30)
             ok, why = r.ok, f"HTTP {r.status_code} {r.text[:150]}"
         except requests.RequestException as e:
