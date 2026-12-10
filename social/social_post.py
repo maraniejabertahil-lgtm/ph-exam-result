@@ -207,7 +207,7 @@ def cmd_send():
             r = requests.post(HOOK, json={
                 "message": msg,
                 "image_url": urls[0],          # first page: what the current Make setup reads
-                "images": urls,                # all pages: for the multi-photo Make setup
+                "images": [{"type": "url", "url": u} for u in urls],  # all pages, in the form Make needs
                 "slug": f"{slug}-{kind}",
             }, timeout=30)
             ok, why = r.ok, f"HTTP {r.status_code} {r.text[:150]}"
