@@ -1,6 +1,7 @@
-"""Social posts: TOPNOTCHERS and TOP SCHOOLS, sent to Facebook via Make (LATE_WEBHOOK_URL).
+"""Social posts: TOPNOTCHERS and PERFORMANCE OF SCHOOLS, sent to Facebook via Make (LATE_WEBHOOK_URL).
 
-Each post is the site's scan converted to JPEG, with the approved caption. Its link goes in the first comment.
+Each post carries every page of the scan (up to MAX_PHOTOS) with the approved caption.
+Its link goes in the first comment.
 Stands alone: imports nothing from the other pipelines.
 The first run only records what already exists, so nothing old is posted again.
 Nothing posts while SOCIAL_POST_ON is not "true" (a manual FORCE_SLUG test is the only exception).
@@ -28,6 +29,7 @@ TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
 DRY = os.environ.get("DRY_RUN") == "true"
 FORCE = os.environ.get("FORCE_SLUG", "").strip()   # manual test only
+MAX_PHOTOS = 29                                     # Facebook allows 30 per post; one spare
 
 
 # ---------------------------------------------------------------- text styles (Facebook ignores normal bold from Make)
@@ -88,33 +90,33 @@ def lists():
 
 
 def jobs_for(meta):
-    """The two posts a list can have: topnotchers and schools, each with its first scan."""
+    """The two posts a list can have: topnotchers and schools, each with all its scan pages (up to MAX_PHOTOS)."""
     out = []
     for kind, field in (("topnotchers", "topnotchers_scans"), ("schools", "schools_scans")):
-        scans = meta.get(field) or []
+        scans = (meta.get(field) or [])[:MAX_PHOTOS]
         if scans:
-            out.append((kind, ROOT / scans[0].lstrip("/")))
+            out.append((kind, [ROOT / s.lstrip("/") for s in scans]))
     return out
 
 
-def card_file(slug, kind):
-    return CARDS / f"{slug}-{kind}.jpeg"
+def card_file(slug, kind, n):
+    return CARDS / f"{slug}-{kind}-{n:02d}.jpeg"
 
 
-def card_url(slug, kind):
-    return f"https://raw.githubusercontent.com/{REPO}/main/social/cards/{slug}-{kind}.jpeg"
+def card_url(slug, kind, n):
+    return f"https://raw.githubusercontent.com/{REPO}/main/social/cards/{slug}-{kind}-{n:02d}.jpeg"
 
 
 def pending_jobs(state):
-    """Yield (meta, kind, scan, key) for every job that still needs to be posted."""
+    """Yield (meta, kind, scans, key) for every job that still needs to be posted."""
     for meta in lists():
         slug = meta["slug"]
-        for kind, scan in jobs_for(meta):
+        for kind, scans in jobs_for(meta):
             key = f"{slug}|{kind}"
             status = state.get(key, {}).get("status")
             if status in ("posted", "baseline") and FORCE != slug:
                 continue
-            yield meta, kind, scan, key
+            yield meta, kind, scans, key
 
 
 # ---------------------------------------------------------------- the approved text
@@ -161,16 +163,17 @@ def cmd_prepare():
 
     state = json.loads(STATE_F.read_text())
     made = 0
-    for meta, kind, scan, key in pending_jobs(state):
-        if not scan.exists():
-            alert(f"⚠️ Social post: scan file missing for {key}")
+    for meta, kind, scans, key in pending_jobs(state):
+        missing = [s for s in scans if not s.exists()]
+        if missing:
+            alert(f"⚠️ Social post: scan file missing for {key}: {missing[0].name}")
             continue
-        out = card_file(meta["slug"], kind)
         if DRY:
-            print("DRY RUN prepare:", key, "->", out.name)
+            print("DRY RUN prepare:", key, "->", len(scans), "page(s)")
             continue
         CARDS.mkdir(parents=True, exist_ok=True)
-        Image.open(scan).convert("RGB").save(out, "JPEG", quality=92)
+        for n, scan in enumerate(scans, start=1):
+            Image.open(scan).convert("RGB").save(card_file(meta["slug"], kind, n), "JPEG", quality=92)
         made += 1
     print(f"cards prepared: {made}")
 
@@ -188,22 +191,23 @@ def cmd_send():
 
     state = json.loads(STATE_F.read_text())
     sent = 0
-    for meta, kind, scan, key in pending_jobs(state):
+    for meta, kind, scans, key in pending_jobs(state):
         slug = meta["slug"]
         msg = caption(meta, kind)
         cmt = comment_text(meta, kind)
-        img_url = card_url(slug, kind)
+        urls = [card_url(slug, kind, n) for n in range(1, len(scans) + 1)]
         if DRY:
             print("DRY RUN", key, "\n--- caption ---\n", msg,
-                  "\n--- first comment ---\n", cmt, "\n--- picture ---\n", img_url)
+                  "\n--- pictures (", len(urls), ") ---\n", "\n".join(urls))
             continue
-        if not card_file(slug, kind).exists():
+        if not all(card_file(slug, kind, n).exists() for n in range(1, len(scans) + 1)):
             alert(f"⚠️ Social post: JPEG card missing for {key}")
             continue
         try:
             r = requests.post(HOOK, json={
                 "message": msg,
-                "image_url": img_url,
+                "image_url": urls[0],          # first page: what the current Make setup reads
+                "images": urls,                # all pages: for the multi-photo Make setup
                 "slug": f"{slug}-{kind}",
             }, timeout=30)
             ok, why = r.ok, f"HTTP {r.status_code} {r.text[:150]}"
@@ -213,7 +217,7 @@ def cmd_send():
         if ok:
             state[key] = {"status": "posted"}
             sent += 1
-            alert(f"📣 Social post sent: {key}")
+            alert(f"📣 Social post sent: {key} ({len(urls)} picture(s))")
         else:
             alert(f"⚠️ Social post failed for {key}: {why}")
 
