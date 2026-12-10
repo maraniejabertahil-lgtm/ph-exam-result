@@ -122,7 +122,7 @@ def caption(meta, kind):
     exam, month, year = meta["exam"], meta["month"], str(meta["year"])
     code = code_for(exam)
     tag = f"#{code}Results{year}" if code else f"#{re.sub(r'[^A-Za-z0-9]', '', exam)}Results{year}"
-    heading = "TOPNOTCHERS" if kind == "topnotchers" else "TOP SCHOOLS"
+    heading = "TOPNOTCHERS" if kind == "topnotchers" else "PERFORMANCE OF SCHOOLS"
     return "\n".join([
         f"{bold(heading)}: {month} {year} {exam}",
         f"{bold('► Full list available via the link in my bio ◄')}",
