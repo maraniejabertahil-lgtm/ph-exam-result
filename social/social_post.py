@@ -125,7 +125,7 @@ def caption(meta, kind):
     heading = "TOPNOTCHERS" if kind == "topnotchers" else "TOP SCHOOLS"
     return "\n".join([
         f"{bold(heading)}: {month} {year} {exam}",
-        f"{bold_italic('View here')}: see the link in the comments ▼",
+        f"{bold('► Full list available via the link in my bio ◄')}",
         "",
         f"Congratulations to the new Registered {exam}!",
         "",
