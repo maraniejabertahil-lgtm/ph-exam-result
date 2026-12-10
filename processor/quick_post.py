@@ -145,7 +145,7 @@ def build_caption(meta, code, info):
            f"Add this code to TITLES in processor/quick_post.py.")
     headline_text = f"{title.upper()} ({code}) {year} RESULTS ARE OUT!" if code else f"{title.upper()} {year} RESULTS ARE OUT!"
     extra_tags = "#CivilServiceExam\n#CSC" if meta.get("source_org") == "CSC" else "#BoardExamResult\n#PRC"
-    msg = "\n\n".join([bold(headline_text), details, f"#{tag}\n{extra_tags}"])
+    msg = "\n\n".join([bold(headline_text), bold("► Full list available via the link in my bio ◄"), details, f"#{tag}\n{extra_tags}"])
     return msg, tag
 
 
