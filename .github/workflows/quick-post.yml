@@ -1,8 +1,7 @@
 name: quick-post
 
-# Quick Post: one Facebook post, sent right after a results list goes live on the website.
-# Started directly by process.yml (repository_dispatch), or by hand for testing.
-# The post is built by processor/quick_post.py and sent to the Make webhook (FB_WEBHOOK_URL).
+# Quick Post: one Facebook post with the two roll pictures, sent right after a results list goes live.
+# Steps: make the pictures and caption, save the pictures on GitHub, then send to Make.
 #
 # TEST WITHOUT POSTING: Actions -> quick-post -> Run workflow. Keep dry_run ticked.
 # Nothing is sent and nothing is saved. The caption is printed in the log.
@@ -13,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       slug:
-        description: "Results list slug, e.g. gle-november-2026 (required for a test)"
+        description: "Results list slug, e.g. december-2026-physical-therapists (required for a test)"
         required: false
         default: ""
       dry_run:
@@ -35,20 +34,35 @@ env:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
 
-      - name: Install the one library the script needs
-        run: pip install requests
+      - name: Install the libraries the script needs
+        run: pip install requests pillow
 
-      - name: Build the Quick Post and send it to Make
-        run: python processor/quick_post.py
-        env:
-          GH_EVENT: ${{ github.event_name }}
+      - name: Make the two pictures and the caption
+        run: python processor/quick_post.py prepare
+
+      - name: Save the pictures on GitHub so Facebook can fetch them
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A posts/quick/cards
+          if git diff --cached --quiet; then echo "no new pictures"; exit 0; fi
+          git commit -m "auto: quick post pictures $SLUG"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save the quick post pictures"; exit 1
+
+      - name: Send the post to Make
+        run: python processor/quick_post.py send
 
       - name: Save the sent record so the same post is never sent twice
         if: ${{ env.DRY_RUN != 'true' }}
