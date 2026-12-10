@@ -340,6 +340,8 @@ def main():
         urls.append("/" + rel.replace("index.html", ""))
 
     write("robots.txt", f'User-agent: *\nAllow: /\nSitemap: {CFG["site_url"]}/sitemap.xml\n')
+    if (ROOT / "ads.txt").exists():
+        shutil.copy(ROOT / "ads.txt", SITE / "ads.txt")
     write("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + "".join(f'<url><loc>{CFG["site_url"]}{u}</loc></url>' for u in urls) + "</urlset>")
     write("data/dashboard.json", json.dumps({
