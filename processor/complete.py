@@ -168,24 +168,28 @@ FIND_VIEWER = """() => {
 
 
 def open_page(br, did, dpr=DPR):
-    pg = br.new_page(viewport={"width": VW, "height": VH}, device_scale_factor=dpr)
-    pg.set_default_timeout(20000)
-    try:
-        pg.goto(f"https://drive.google.com/file/d/{did}/preview", wait_until="domcontentloaded", timeout=60000)
-    except Exception as e:
-        print("page load problem (continuing):", str(e)[:200])
-    for _ in range(30):
-        pg.wait_for_timeout(700)
-        for fr in pg.frames:
-            try:
-                info = fr.evaluate(FIND_VIEWER)
-            except Exception:
-                info = None
-            if info:
-                pg.wait_for_timeout(2000)
-                hide_ui(pg, fr)
-                return pg, fr, info
-    return pg, None, None
+    for attempt in range(3):
+        pg = br.new_page(viewport={"width": VW, "height": VH}, device_scale_factor=dpr)
+        pg.set_default_timeout(20000)
+        try:
+            pg.goto(f"https://drive.google.com/file/d/{did}/preview", wait_until="domcontentloaded", timeout=90000)
+        except Exception as e:
+            print("page load problem (continuing):", str(e)[:200])
+        for _ in range(90):
+            pg.wait_for_timeout(700)
+            for fr in pg.frames:
+                try:
+                    info = fr.evaluate(FIND_VIEWER)
+                except Exception:
+                    info = None
+                if info:
+                    pg.wait_for_timeout(2000)
+                    hide_ui(pg, fr)
+                    return pg, fr, info
+        print(f"viewer not ready (attempt {attempt + 1}/3); trying again")
+        pg.close()
+        time.sleep(15)
+    return None, None, None
 
 
 def positions(H, C):
