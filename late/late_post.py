@@ -1,12 +1,11 @@
 """Late Post: the 'results expected' photo post for Facebook.
-
 This file stands alone. Nothing imports it, and it imports nothing from the other pipelines.
-Each exam gets TWO posts on its first day in the 3-day window: one at 12:00 (Saturday 09:00) and one at 20:00 (Manila time).
+Each exam (including distinct phases like Practical vs Written on the same date) gets TWO posts
+on its first day in the 3-day window: one at 12:00 (Saturday 09:00) and one at 20:00 (Manila time).
 Commands:
   prepare  read the Worker's schedule, draw a card for each exam due within 3 days, record both posts as pending
   send     post the pending posts whose time has come (or all pending posts when SEND_NOW is "true")
-Test without posting: set TEST_EXAM and TEST_RELEASE_DATE (for example 2026-12-07). Nothing is recorded or posted.
-"""
+Test without posting: set TEST_EXAM and TEST_RELEASE_DATE (for example 2026-12-07). Nothing is recorded or posted."""
 import json, os, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -22,7 +21,6 @@ TEMPLATE = HERE / "IMG_1188.jpeg"                  # the blank card with the blu
 TEMPLATE_NO_PILL = HERE / "IMG_1232.jpeg"          # the same card without the pill (used when an exam has no code)
 MANILA = timezone(timedelta(hours=8))
 POST_DAYS = 3                                       # the 3-day window before the target release date
-
 CFG = json.loads((ROOT / "config.json").read_text())
 SITE = CFG["site_url"].rstrip("/")
 WATCHER = (os.environ.get("WATCHER_URL") or CFG.get("watcher_url")
@@ -31,7 +29,6 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-resul
 # Read-only copy of the exam code list (this file is never changed by Late Post)
 CODES = {k: v for k, v in json.loads((ROOT / "facebook" / "exam_codes.json").read_text()).items()
          if not k.startswith("_")}
-
 NAVY = (16, 47, 110)
 DATE_BLUE = (20, 60, 140)
 WHITE = (255, 255, 255)
@@ -72,13 +69,22 @@ def slugify(s):
 
 
 def parse(raw):
-    """'Occupational Therapists Computer-Based Licensure Examination' -> ('Occupational Therapists', True)."""
-    cbt = bool(re.search(r"computer[- ]based|\bCBLE\b", raw or "", re.I))
-    name = re.sub(r"\([^)]*\)", " ", raw or "")
+    """'Dental Technologists (Written-CBLE)' -> ('Dental Technologists', True, 'Written')."""
+    raw = raw or ""
+    cbt = bool(re.search(r"computer[- ]based|\bCBLE\b", raw, re.I))
+    phases = []
+    for grp in re.findall(r"\(([^)]*)\)", raw):
+        cleaned = re.sub(r"\b(?:computer[- ]based|cble)\b", " ", grp, flags=re.I)
+        cleaned = re.sub(r"[-/,]+", " ", cleaned)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if cleaned:
+            phases.append(cleaned)
+    phase = " ".join(phases)
+    name = re.sub(r"\([^)]*\)", " ", raw)
     name = re.sub(r"computer[- ]based", " ", name, flags=re.I)
     name = re.sub(r"licen[sc]ure\s+exam(?:ination)?s?", " ", name, flags=re.I)
     name = re.sub(r"\s+", " ", name).strip(" -,")
-    return name, cbt
+    return name, cbt, phase
 
 
 def find_code(profession):
@@ -93,11 +99,12 @@ def find_code(profession):
 
 
 # ---------------------------------------------------------------- the caption
-def caption(profession, cbt, date_text, code, year, link):
+def caption(profession, cbt, phase, date_text, code, year, link):
     """Layout approved: opening line, View here, Please Note, Stay updated, then one hashtag per line."""
     tag_base = re.sub(r"[^A-Za-z0-9]", "", code or profession)
+    phase_txt = f" ({bold_italic(phase)})" if phase else ""
     lines = [
-        f"The target release date for {bold_italic(profession)}"
+        f"The target release date for {bold_italic(profession)}{phase_txt}"
         f"{' Computer-Based' if cbt else ''} Licensure Examination is {bold_italic(date_text)}.",
         "",
         f"{bold('► Full list available via the link in my bio ◄')}",
@@ -216,26 +223,35 @@ def cmd_prepare():
         days = (rel - today).days
         if not test and not (0 <= days <= POST_DAYS):
             continue
-        profession, cbt = parse(it.get("exam", ""))
+        raw_exam = it.get("exam", "")
+        profession, cbt, phase = parse(raw_exam)
         if not profession:
             continue
         code, info = find_code(profession)
         short = info["short_name"] if info else profession.upper()
+        if phase:
+            short = f"{short} ({phase.upper()})"
         date_text = f"{rel.strftime('%B')} {rel.day}, {rel.year}"
-        key = f"{norm(profession)}|{rel.isoformat()}"
-        if not test and any(e["key"] == key for e in log):
+        key = f"{norm(profession)}|{norm(phase)}|{rel.isoformat()}" if phase else f"{norm(profession)}|{rel.isoformat()}"
+        already = any(
+            e.get("key") == key
+            or (norm(e.get("exam", "")) == norm(raw_exam) and e.get("release_date") == rel.isoformat())
+            for e in log
+        )
+        if not test and already:
             continue
         template = TEMPLATE if code else TEMPLATE_NO_PILL
         if not template.exists():
             alert(f"⚠️ Late Post: {template.name} is missing. Nothing was made for {profession}.")
             continue
-        slug = f"{code or slugify(profession)}-{rel.isoformat()}"
+        base_id = code or slugify(profession)
+        slug = f"{base_id}-{slugify(phase)}-{rel.isoformat()}" if phase else f"{base_id}-{rel.isoformat()}"
         CARDS.mkdir(exist_ok=True)
         card = CARDS / f"{slug}.jpeg"
         draw_card(template, short, code, date_text, card)
         if not code:
             alert(f"⚠️ Late Post: no exam code for '{profession}', so the card has no pill. Add it to facebook/exam_codes.json.")
-        message = caption(profession, cbt, date_text, code, rel.year, f"{SITE}/upcoming/")
+        message = caption(profession, cbt, phase, date_text, code, rel.year, f"{SITE}/upcoming/")
         image_url = f"https://raw.githubusercontent.com/{REPO}/main/late/cards/{card.name}"
         print("=" * 60)
         print(message)
@@ -243,7 +259,7 @@ def cmd_prepare():
         if test:
             continue
         for slot in ("day", "night"):
-            log.append({"key": key, "slot": slot, "exam": it["exam"], "release_date": rel.isoformat(), "slug": slug,
+            log.append({"key": key, "slot": slot, "exam": raw_exam, "release_date": rel.isoformat(), "slug": slug,
                         "message": message, "image_url": image_url, "status": "pending", "tries": 0,
                         "created": today.isoformat()})
         made += 1
