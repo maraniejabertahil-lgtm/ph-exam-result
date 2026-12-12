@@ -1,26 +1,26 @@
 """Second pipeline, stage 2: page images. Same stages as pipeline 1 (process.yml):
 
-  plan              page positions of the list viewer                (prepare job)   -> work/plan.json
-                    + how many shard jobs this list needs            (outputs total and matrix)
-  shard N T         capture this shard's slice of the pages          (shards)        -> work/captures/
+  plan              page count from direct PDF or Drive viewer      (prepare job)   -> work/plan.json (+ work/doc.pdf)
+                    + how many shard jobs this list needs            (outputs total, matrix, source_mode)
+  shard N T         render/capture this shard's slice of the pages   (shards)        -> work/captures/
   check             which pages nobody captured                      (gaps)          -> work/missing.json
-  fill N K          capture this fill job's share of the missing     (fill)
-  finish            merge, drop repeats, save to scans/<slug>/       (finish)
+  fill N K          render/capture this fill job's missing pages     (fill)
+  finish            merge, save all pages to scans/<slug>/           (finish)
   extras            schools and top-notchers pages, saved to scans   (extras)
   wait              late links only: wait until pipeline 1 has saved the release (add-links workflow)
 
-No OCR and no text reading. The Drive viewer is opened the same way as in pipeline 1 (ocr.FIND, ocr.launch).
-Each saved WebP holds one complete official page cropped cleanly to the white paper (no viewer bars or dark sides).
+Primary path downloads the official Google Drive PDF directly and renders every page cleanly with pypdfium2
+(no page limit, no Drive lazy-loading truncation, no viewer margins). When Drive blocks direct download,
+falls back to Playwright on the Drive preview viewer with full-page-count detection and scroll expansion.
 
 Late links (add-links workflow): "extras" runs with ONLY_MISSING=1, so a page that is already saved is not
 captured again, and it reports what it saved through the outputs "slug" and "saved"."""
-import hashlib, io, json, math, os, shutil, subprocess, sys, time
+import hashlib, io, json, math, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 from PIL import Image
 
-from common import out, tg
-from ocr import launch
+from common import download_drive_pdf, out, tg
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -28,16 +28,37 @@ DATA = ROOT / "data"
 SCANS = ROOT / "scans"
 WORK = HERE / "work"
 CAP = WORK / "captures"
+PDF_CACHE = WORK / "doc.pdf"
+
 VW, VH, DPR = 1200, 2000, 2
-STEP = 0.9          # fallback step when page boxes cannot be read
-MAX_VIEWS = 250     # maximum pages captured per document
-WAIT = 1100         # ms to let each view paint
+PDF_RENDER_SCALE = 2.0      # ~144 DPI crisp page images
+STEP = 0.9                  # fallback scroll step when page boxes cannot be read
+WAIT = 1100                 # ms to let each viewer scroll paint
 PER_FILL_JOB = 10
 MAX_FILL_JOBS = 20
-VIEWS_PER_SHARD = 8   # a small list gets 1 or 2 shard jobs instead of 20 (each job costs about a minute of set-up)
+PDF_VIEWS_PER_SHARD = 30    # direct PDF rendering is fast (~0.1s/page)
+VIEWER_VIEWS_PER_SHARD = 8  # Drive viewer screenshots are slower per page
 MAX_SHARDS = 20
-WAIT_TRIES = 40       # late links: 40 tries x 30 seconds = 20 minutes at most
+WAIT_TRIES = 40             # late links: 40 tries x 30 seconds = 20 minutes at most
 WORK.mkdir(parents=True, exist_ok=True)
+
+READ_PAGE_COUNT_JS = """() => {
+  const rx = /(?:^|\\b)(?:Page\\s*:?\\s*)?(\\d+)\\s*(?:\\/|of)\\s*(\\d+)(?:\\b|$)/i;
+  for (const el of document.querySelectorAll('div,span,button,p,label')) {
+    if (el.children.length > 3) continue;
+    const txt = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
+    const aria = (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('data-tooltip') || '');
+    for (const s of [txt, aria]) {
+      if (!s || s.length > 60) continue;
+      const m = s.match(rx);
+      if (m) {
+        const total = parseInt(m[2], 10);
+        if (total >= 1) return total;
+      }
+    }
+  }
+  return null;
+}"""
 
 HIDE_UI_JS = """() => {
   if (!document.getElementById('__ph_clean')) {
@@ -96,45 +117,6 @@ PAGES_JS = """() => {
   };
 }"""
 
-
-def load(name):
-    return json.loads((WORK / name).read_text())
-
-
-def releases():
-    out_list = []
-    for p in DATA.glob("*.json"):
-        if p.stem in ("state", "releases"):
-            continue
-        try:
-            d = json.loads(p.read_text())
-        except Exception:
-            continue
-        if isinstance(d, dict) and isinstance(d.get("meta"), dict):
-            out_list.append((p, d))
-    return out_list
-
-
-def save_webp(png, path, trim_paper=True):
-    im = Image.open(io.BytesIO(png)).convert("RGB")
-    if trim_paper:
-        box = im.convert("L").point(lambda p: 255 if p > 235 else 0).getbbox()
-        if box:
-            bw, bh = box[2] - box[0], box[3] - box[1]
-            # Crop out Drive's dark viewer margins/shadows while protecting real page content.
-            if bw >= im.width * 0.45 and bh >= im.height * 0.45:
-                im = im.crop(box)
-    im.save(path, "WEBP", lossless=True, quality=100, method=6)
-
-
-def hide_ui(pg, fr):
-    for target in (fr, pg):
-        try:
-            target.evaluate(HIDE_UI_JS)
-        except Exception:
-            pass
-
-
 FIND_VIEWER = """() => {
   let b = null, m = 0;
   for (const e of document.querySelectorAll('*')) {
@@ -167,6 +149,119 @@ FIND_VIEWER = """() => {
 }"""
 
 
+def load(name):
+    return json.loads((WORK / name).read_text())
+
+
+def releases():
+    out_list = []
+    for p in DATA.glob("*.json"):
+        if p.stem in ("state", "releases"):
+            continue
+        try:
+            d = json.loads(p.read_text())
+        except Exception:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("meta"), dict):
+            out_list.append((p, d))
+    return out_list
+
+
+def drive_view_url(did):
+    return f"https://drive.google.com/file/d/{did}/view"
+
+
+def download_pdf_by_id(did, timeout=60):
+    try:
+        return download_drive_pdf(drive_view_url(did), timeout=timeout)
+    except Exception as e:
+        print(f"direct PDF download error for {did}: {str(e)[:150]}")
+        return None
+
+
+def pdf_page_count(pdf_source):
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(pdf_source)
+    try:
+        return len(doc)
+    finally:
+        doc.close()
+
+
+def render_pdf_pages(pdf_source, idxs, folder, scale=PDF_RENDER_SCALE):
+    import pypdfium2 as pdfium
+    if not idxs:
+        return 0
+    folder.mkdir(parents=True, exist_ok=True)
+    doc = pdfium.PdfDocument(pdf_source)
+    rendered = 0
+    try:
+        total = len(doc)
+        for idx in idxs:
+            if idx < 0 or idx >= total:
+                continue
+            page = doc[idx]
+            try:
+                bitmap = page.render(scale=scale)
+                try:
+                    pil = bitmap.to_pil()
+                    if pil.mode == "RGBA":
+                        bg = Image.new("RGB", pil.size, (255, 255, 255))
+                        bg.paste(pil, mask=pil.split()[3])
+                        im = bg
+                    else:
+                        im = pil.convert("RGB")
+                    im.save(folder / f"v{idx:05d}.webp", "WEBP", lossless=True, quality=100, method=6)
+                    rendered += 1
+                finally:
+                    bitmap.close()
+            finally:
+                page.close()
+    finally:
+        doc.close()
+    return rendered
+
+
+def save_webp(png, path, trim_paper=True):
+    im = Image.open(io.BytesIO(png)).convert("RGB")
+    if trim_paper:
+        box = im.convert("L").point(lambda p: 255 if p > 235 else 0).getbbox()
+        if box:
+            bw, bh = box[2] - box[0], box[3] - box[1]
+            # Crop out Drive's dark viewer margins/shadows while protecting real page content.
+            if bw >= im.width * 0.45 and bh >= im.height * 0.45:
+                im = im.crop(box)
+    im.save(path, "WEBP", lossless=True, quality=100, method=6)
+
+
+def read_total_pages(pg, fr):
+    best = None
+    for target in (fr, pg):
+        try:
+            n = target.evaluate(READ_PAGE_COUNT_JS)
+            if isinstance(n, int) and n > (best or 0):
+                best = n
+        except Exception:
+            pass
+    return best
+
+
+def hide_ui(pg, fr):
+    for target in (fr, pg):
+        try:
+            target.evaluate(HIDE_UI_JS)
+        except Exception:
+            pass
+
+
+def launch(p):
+    """The runner's own Google Chrome when present (no download); else Playwright's Chromium."""
+    try:
+        return p.chromium.launch(channel="chrome")
+    except Exception:
+        return p.chromium.launch()
+
+
 def open_page(br, did, dpr=DPR):
     for attempt in range(3):
         pg = br.new_page(viewport={"width": VW, "height": VH}, device_scale_factor=dpr)
@@ -184,7 +279,16 @@ def open_page(br, did, dpr=DPR):
                     info = None
                 if info:
                     pg.wait_for_timeout(2000)
+                    total_hint = read_total_pages(pg, fr)
                     hide_ui(pg, fr)
+                    try:
+                        fresh = fr.evaluate("() => window.__sc ? { h: window.__sc.scrollHeight, c: window.__sc.clientHeight } : null")
+                        if fresh:
+                            info = fresh
+                    except Exception:
+                        pass
+                    if total_hint:
+                        info["total_hint"] = total_hint
                     return pg, fr, info
         print(f"viewer not ready (attempt {attempt + 1}/3); trying again")
         pg.close()
@@ -193,46 +297,64 @@ def open_page(br, did, dpr=DPR):
 
 
 def positions(H, C):
-    """Fallback scroll positions when page boxes cannot be read."""
+    """Fallback scroll positions when page boxes cannot be read (unbounded)."""
     last = max(0, H - C)
     if last == 0:
         return [0]
-    step = max(STEP * C, last / (MAX_VIEWS - 1))
+    step = max(100.0, STEP * C)
     n = math.ceil(last / step) + 1
     return [round(min(last, k * step)) for k in range(n)]
 
 
 def build_plan(pg, fr, info):
-    """Find every PDF page's vertical position so each screenshot holds one complete, uncut page."""
-    H, C = info["h"], info["c"]
+    """Find every PDF page's vertical position so each screenshot holds one complete, uncut page (no page limit)."""
+    total_hint = info.get("total_hint")
     try:
         snap = fr.evaluate(PAGES_JS)
     except Exception:
         snap = None
+    H = (snap or {}).get("h") or info["h"]
+    C = (snap or {}).get("c") or info["c"]
     pages = (snap or {}).get("pages") or []
-    if len(pages) == 1 and H > C * 1.15:
+
+    # Probe downward once when only 1-2 pages are visible so Drive expands lazy virtual scroll containers.
+    if len(pages) <= 2:
         try:
-            fr.evaluate("y => window.__sc.scrollTop = y", float(round(pages[0]["height"] * 0.75)))
-            pg.wait_for_timeout(1000)
+            probe_y = float(round(pages[0]["height"] * (1.6 if len(pages) == 2 else 0.75))) if pages else float(round(C * 0.85))
+            fr.evaluate("y => window.__sc.scrollTop = y", probe_y)
+            pg.wait_for_timeout(1200)
             snap2 = fr.evaluate(PAGES_JS)
-            if snap2 and len(snap2.get("pages") or []) >= 2:
-                pages = snap2["pages"]
+            if snap2:
+                H = max(H, snap2.get("h") or H)
+                if len(snap2.get("pages") or []) >= len(pages):
+                    pages = snap2["pages"]
             fr.evaluate("window.__sc.scrollTop = 0")
-            pg.wait_for_timeout(400)
+            pg.wait_for_timeout(500)
         except Exception:
             pass
+
     if len(pages) >= 2:
         p0, p1 = pages[0], pages[1]
         top0 = max(0.0, p0["docTop"])
         page_h = p0["height"]
         pitch = p1["docTop"] - p0["docTop"]
         if pitch > 200:
-            n = max(1, min(MAX_VIEWS, round((H - top0 - page_h) / pitch) + 1))
+            n_height = max(1, round((H - top0 - page_h) / pitch) + 1)
+            n = max(n_height, total_hint) if total_hint else n_height
             ys = [round(top0 + k * pitch) for k in range(n)]
-            return {"H": H, "C": C, "ys": ys, "page_h": round(page_h), "mode": "pages"}
+            return {"H": H, "C": C, "ys": ys, "page_h": round(page_h), "total_hint": total_hint, "mode": "pages", "source_mode": "viewer"}
+
+    if total_hint and total_hint > 1 and pages:
+        top0 = max(0.0, pages[0]["docTop"])
+        page_h = pages[0]["height"]
+        pitch = page_h + 24.0
+        ys = [round(top0 + k * pitch) for k in range(total_hint)]
+        return {"H": H, "C": C, "ys": ys, "page_h": round(page_h), "total_hint": total_hint, "mode": "pages", "source_mode": "viewer"}
+
     if len(pages) == 1:
-        return {"H": H, "C": C, "ys": [round(max(0.0, pages[0]["docTop"]))], "page_h": round(pages[0]["height"]), "mode": "pages"}
-    return {"H": H, "C": C, "ys": positions(H, C), "mode": "scroll"}
+        return {"H": H, "C": C, "ys": [round(max(0.0, pages[0]["docTop"]))], "page_h": round(pages[0]["height"]), "total_hint": total_hint, "mode": "pages", "source_mode": "viewer"}
+
+    return {"H": H, "C": C, "ys": positions(H, C), "total_hint": total_hint, "mode": "scroll", "source_mode": "viewer"}
 
 
 def frame_offset(pg, fr):
@@ -256,6 +378,31 @@ def pick_page(pages, idx, y_target):
     return min(pages, key=lambda p: abs(p["docTop"] - y_target))
 
 
+def scroll_to_target(pg, fr, idx, y_target, cur_vh):
+    """Scroll to y_target, stepping down if Drive's virtualized container hasn't expanded yet."""
+    scroll_to = max(0.0, y_target - 12.0)
+    fr.evaluate("y => window.__sc.scrollTop = y", scroll_to)
+    pg.wait_for_timeout(WAIT)
+    for _ in range(8):
+        snap = fr.evaluate(PAGES_JS)
+        if not snap:
+            return None, snap
+        cur_st = float(snap.get("st") or 0.0)
+        cur_h = float(snap.get("h") or 0.0)
+        pages = snap.get("pages") or []
+        target = pick_page(pages, idx, y_target)
+        if target and (target.get("pageNum") == idx + 1 or abs(cur_st - scroll_to) <= 120):
+            return target, snap
+        if cur_st + cur_vh < cur_h - 40 and cur_st < scroll_to - 120:
+            next_y = min(scroll_to, cur_st + cur_vh * 1.5)
+            fr.evaluate("y => window.__sc.scrollTop = y", next_y)
+            pg.wait_for_timeout(550)
+        else:
+            return target, snap
+    snap = fr.evaluate(PAGES_JS)
+    return pick_page((snap or {}).get("pages") or [], idx, y_target), snap
+
+
 def grab(pg, fr, plan, idxs, folder):
     folder.mkdir(parents=True, exist_ok=True)
     ys = plan["ys"]
@@ -264,11 +411,10 @@ def grab(pg, fr, plan, idxs, folder):
     for idx in idxs:
         try:
             y_target = float(ys[idx])
-            scroll_to = max(0.0, y_target - 12.0) if page_mode else y_target
-            fr.evaluate("y => window.__sc.scrollTop = y", scroll_to)
-            pg.wait_for_timeout(WAIT)
             target = None
+            snap = None
             if page_mode:
+                target, snap = scroll_to_target(pg, fr, idx, y_target, cur_vh)
                 for _ in range(5):
                     hide_ui(pg, fr)
                     snap = fr.evaluate(PAGES_JS)
@@ -285,12 +431,15 @@ def grab(pg, fr, plan, idxs, folder):
                         snap = fr.evaluate(PAGES_JS)
                         target = pick_page((snap or {}).get("pages") or [], idx, y_target)
                     if target and (target["top"] < 0 or target["top"] + target["height"] > cur_vh):
-                        adj = max(0.0, float((snap or {}).get("st", scroll_to)) + target["top"] - 12.0)
+                        adj = max(0.0, float((snap or {}).get("st", y_target)) + target["top"] - 12.0)
                         fr.evaluate("y => window.__sc.scrollTop = y", adj)
                         pg.wait_for_timeout(450)
                         hide_ui(pg, fr)
                         snap = fr.evaluate(PAGES_JS)
                         target = pick_page((snap or {}).get("pages") or [], idx, y_target)
+            else:
+                fr.evaluate("y => window.__sc.scrollTop = y", y_target)
+                pg.wait_for_timeout(WAIT)
             hide_ui(pg, fr)
             if target and target["width"] >= 200 and target["height"] >= 200:
                 fx, fy = frame_offset(pg, fr)
@@ -300,20 +449,32 @@ def grab(pg, fr, plan, idxs, folder):
                 h = min(float(cur_vh) - y, float(target["height"]))
                 if w >= 200 and h >= 200:
                     png = pg.screenshot(clip={"x": x, "y": y, "width": w, "height": h})
-                    save_webp(png, folder / f"v{idx:04d}.webp", trim_paper=True)
+                    save_webp(png, folder / f"v{idx:05d}.webp", trim_paper=True)
                     continue
-            save_webp(pg.screenshot(), folder / f"v{idx:04d}.webp", trim_paper=True)
+            save_webp(pg.screenshot(), folder / f"v{idx:05d}.webp", trim_paper=True)
         except Exception as e:
             print(f"view {idx} failed: {str(e)[:150]}")
 
 
 def capture(idxs):
-    """Open the names list and capture only the given view numbers into work/captures/."""
-    from playwright.sync_api import sync_playwright
+    """Render/capture only the given view numbers into work/captures/."""
     if not idxs:
         print("nothing to capture")
         return
     plan = load("plan.json")
+    if plan.get("source_mode") == "pdf":
+        if not PDF_CACHE.exists():
+            pdf_bytes = download_pdf_by_id(plan["did"], timeout=90)
+            if not pdf_bytes:
+                print("direct PDF re-download failed; falling back to Drive viewer")
+            else:
+                PDF_CACHE.write_bytes(pdf_bytes)
+        if PDF_CACHE.exists():
+            count = render_pdf_pages(PDF_CACHE, idxs, CAP)
+            print(f"rendered {count}/{len(idxs)} page(s) directly from PDF")
+            return
+
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         br = launch(p)
         try:
@@ -326,10 +487,14 @@ def capture(idxs):
             br.close()
 
 
+def sorted_views(files):
+    return sorted(files, key=lambda p: int(p.stem[1:]))
+
+
 def unique(files):
     """Keep the first of every identical picture, in view order."""
     seen, keep = set(), []
-    for f in sorted(files, key=lambda p: int(p.stem[1:])):
+    for f in sorted_views(files):
         h = hashlib.md5(f.read_bytes()).hexdigest()
         if h not in seen:
             seen.add(h)
@@ -341,19 +506,39 @@ def captured_numbers():
     return {int(p.stem[1:]) for p in CAP.glob("v*.webp")} if CAP.exists() else set()
 
 
-def shard_count(views):
+def shard_count(views, per_shard):
     """How many shard jobs a list with this many views needs (1 to MAX_SHARDS)."""
-    return max(1, min(MAX_SHARDS, math.ceil(views / VIEWS_PER_SHARD)))
+    return max(1, min(MAX_SHARDS, math.ceil(views / per_shard)))
 
 
 def cmd_plan():
-    from playwright.sync_api import sync_playwright
     links = load("links.json")
     names = links["links"].get("names") or []
     if not names:
         print("no names link on the article")
         sys.exit(1)
     did = names[0]
+
+    pdf_bytes = download_pdf_by_id(did, timeout=90)
+    if pdf_bytes:
+        PDF_CACHE.write_bytes(pdf_bytes)
+        total_pages = pdf_page_count(PDF_CACHE)
+        if total_pages >= 1:
+            plan = {
+                "did": did,
+                "source_mode": "pdf",
+                "mode": "pdf",
+                "total_pages": total_pages,
+                "ys": list(range(total_pages)),
+            }
+            (WORK / "plan.json").write_text(json.dumps(plan))
+            shards = shard_count(total_pages, PDF_VIEWS_PER_SHARD)
+            print(f"plan (direct PDF): {total_pages} page(s), {len(pdf_bytes) // 1024} KB, {shards} shard job(s)")
+            out(total=shards, matrix=json.dumps(list(range(shards))), source_mode="pdf")
+            return
+
+    print("direct PDF download unavailable; planning via Google Drive preview viewer")
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         br = launch(p)
         try:
@@ -363,19 +548,20 @@ def cmd_plan():
                 sys.exit(1)
             plan = build_plan(pg, frame, info)
             plan["did"] = did
+            plan["total_pages"] = len(plan["ys"])
         finally:
             br.close()
     (WORK / "plan.json").write_text(json.dumps(plan))
-    shards = shard_count(len(plan["ys"]))
-    print(f"plan ({plan.get('mode')}): {len(plan['ys'])} page(s), scroll box {plan['H']}px, visible {plan['C']}px, {shards} shard job(s)")
-    out(total=shards, matrix=json.dumps(list(range(shards))))
+    shards = shard_count(len(plan["ys"]), VIEWER_VIEWS_PER_SHARD)
+    print(f"plan (viewer {plan.get('mode')}, hint={plan.get('total_hint')}): {len(plan['ys'])} page(s), scroll box {plan['H']}px, visible {plan['C']}px, {shards} shard job(s)")
+    out(total=shards, matrix=json.dumps(list(range(shards))), source_mode="viewer")
 
 
 def cmd_shard(i, T):
     plan = load("plan.json")
     n = len(plan["ys"])
     idxs = list(range(i * n // T, (i + 1) * n // T))
-    print(f"shard {i}/{T}: views {idxs[:1]}..{idxs[-1:]} ({len(idxs)})")
+    print(f"shard {i}/{T} ({plan.get('source_mode', 'viewer')}): views {idxs[:1]}..{idxs[-1:]} ({len(idxs)})")
     capture(idxs)
 
 
@@ -404,7 +590,8 @@ def cmd_finish():
     target_slug = links.get("target_slug") or ""
     have = captured_numbers()
     gaps = [i for i in range(len(plan["ys"])) if i not in have]
-    keep = unique(list(CAP.glob("v*.webp")))
+    files = list(CAP.glob("v*.webp"))
+    keep = sorted_views(files) if plan.get("source_mode") == "pdf" else unique(files)
     if not keep:
         print("no page images captured")
         sys.exit(1)
@@ -414,6 +601,7 @@ def cmd_finish():
     if not rel:
         print("no release matches this article yet")
         sys.exit(1)
+    pad = max(3, len(str(len(keep))))
     for p, d in rel:
         m = d["meta"]
         folder = SCANS / m["slug"]
@@ -422,7 +610,7 @@ def cmd_finish():
             old.unlink()
         names = []
         for n, f in enumerate(keep, 1):
-            name = f"names-{n:03d}.webp"
+            name = f"names-{n:0{pad}d}.webp"
             shutil.copy(f, folder / name)
             names.append(f"/scans/{m['slug']}/{name}")
         m["scans"] = names
@@ -462,7 +650,6 @@ def cmd_wait():
 
 
 def cmd_extras():
-    from playwright.sync_api import sync_playwright
     only_missing = os.environ.get("ONLY_MISSING") == "1"
     links = load("links.json")
     article = links["article"]
@@ -496,21 +683,32 @@ def cmd_extras():
                 print(f"{kind}: already saved or no matching release, skipped")
                 continue
             tmp = WORK / "extras" / f"{kind}_{idx}"
-            with sync_playwright() as p:
-                br = launch(p)
-                try:
-                    pg, frame, info = open_page(br, did)
-                    if not frame:
-                        print(f"{kind}: viewer not found")
-                        continue
-                    plan = build_plan(pg, frame, info)
-                    grab(pg, frame, plan, list(range(len(plan["ys"]))), tmp)
-                finally:
-                    br.close()
-            keep = unique(list(tmp.glob("v*.webp"))) if tmp.exists() else []
+            if tmp.exists():
+                shutil.rmtree(tmp)
+            pdf_bytes = download_pdf_by_id(did, timeout=60)
+            keep = []
+            if pdf_bytes:
+                total_pages = pdf_page_count(pdf_bytes)
+                render_pdf_pages(pdf_bytes, list(range(total_pages)), tmp)
+                keep = sorted_views(list(tmp.glob("v*.webp"))) if tmp.exists() else []
+            if not keep:
+                from playwright.sync_api import sync_playwright
+                with sync_playwright() as p:
+                    br = launch(p)
+                    try:
+                        pg, frame, info = open_page(br, did)
+                        if not frame:
+                            print(f"{kind}: viewer not found")
+                            continue
+                        plan = build_plan(pg, frame, info)
+                        grab(pg, frame, plan, list(range(len(plan["ys"]))), tmp)
+                    finally:
+                        br.close()
+                keep = unique(list(tmp.glob("v*.webp"))) if tmp.exists() else []
             if not keep:
                 print(f"{kind}: no page images captured")
                 continue
+            pad = max(3, len(str(len(keep))))
             for p2, d in targets:
                 m = d["meta"]
                 folder = SCANS / m["slug"]
@@ -524,7 +722,7 @@ def cmd_extras():
                 start = len(existing) + 1
                 names = list(existing)
                 for n, f in enumerate(keep, start):
-                    name = f"{kind}-{n:03d}.webp"
+                    name = f"{kind}-{n:0{pad}d}.webp"
                     shutil.copy(f, folder / name)
                     names.append(f"/scans/{m['slug']}/{name}")
                 m[f"{kind}_scans"] = names
