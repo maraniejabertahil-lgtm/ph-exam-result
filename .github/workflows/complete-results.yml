@@ -47,6 +47,7 @@ jobs:
       mode: ${{ steps.p.outputs.mode }}
       total: ${{ steps.plan.outputs.total }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      source_mode: ${{ steps.plan.outputs.source_mode }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -74,14 +75,19 @@ jobs:
         if: ${{ steps.p.outputs.mode == 'screens' }}
         run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
       - id: plan
-        name: Plan the scroll positions and how many shard jobs this list needs
+        name: Plan the page positions (direct PDF or Drive viewer) and how many shard jobs this list needs
         if: ${{ steps.p.outputs.mode == 'screens' }}
         run: python complete.py plan
         working-directory: processor
         timeout-minutes: 5
       - uses: actions/upload-artifact@v4
         if: ${{ steps.p.outputs.mode == 'screens' }}
-        with: { name: pipeline2, path: "processor/work/*.json", if-no-files-found: error }
+        with:
+          name: pipeline2
+          path: |
+            processor/work/*.json
+            processor/work/*.pdf
+          if-no-files-found: error
 
   shards:
     needs: prepare
@@ -97,8 +103,12 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
-      - run: pip install -r processor/requirements.txt playwright==1.49.0
-      - run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
+      - if: ${{ needs.prepare.outputs.source_mode == 'viewer' }}
+        run: pip install -r processor/requirements.txt playwright==1.49.0
+      - if: ${{ needs.prepare.outputs.source_mode != 'viewer' }}
+        run: pip install -r processor/requirements.txt
+      - if: ${{ needs.prepare.outputs.source_mode == 'viewer' }}
+        run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with: { name: pipeline2, path: processor/work }
       - run: python complete.py shard ${{ matrix.shard }} ${{ needs.prepare.outputs.total }}
@@ -147,8 +157,12 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
-      - run: pip install -r processor/requirements.txt playwright==1.49.0
-      - run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
+      - if: ${{ needs.prepare.outputs.source_mode == 'viewer' }}
+        run: pip install -r processor/requirements.txt playwright==1.49.0
+      - if: ${{ needs.prepare.outputs.source_mode != 'viewer' }}
+        run: pip install -r processor/requirements.txt
+      - if: ${{ needs.prepare.outputs.source_mode == 'viewer' }}
+        run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with: { name: pipeline2, path: processor/work }
       - uses: actions/download-artifact@v4
@@ -212,7 +226,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: "part-*", path: processor/work/captures, merge-multiple: true }
       - id: f
-        name: Merge the page images and remove repeats
+        name: Merge the page images and save them to main
         run: python complete.py finish
         working-directory: processor
       - name: Save the images to main (retries if another run pushed at the same moment)
@@ -280,6 +294,7 @@ jobs:
           echo "::warning::could not save the release log (the site is already live)"
       - name: Start Social Post (Topnotchers & Top Schools)
         if: ${{ inputs.dry_run != true }}
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run social-post.yml --repo "$GITHUB_REPOSITORY" --ref main -f dry_run=false
