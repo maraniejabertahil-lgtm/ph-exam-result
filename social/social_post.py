@@ -92,7 +92,7 @@ def lists():
 def jobs_for(meta):
     """The two posts a list can have: topnotchers and schools, each with all its scan pages (up to MAX_PHOTOS)."""
     out = []
-    for kind, field in (("topnotchers", "topnotchers_scans"), ("schools", "schools_scans")):
+    for kind, field in (("topnotchers", "topnotchers_scans"),):  # ("schools", "schools_scans") paused
         scans = (meta.get(field) or [])[:MAX_PHOTOS]
         if scans:
             out.append((kind, [ROOT / s.lstrip("/") for s in scans]))
