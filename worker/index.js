@@ -386,7 +386,22 @@ async function refreshOfficialReleaseSchedule({ sources, kv, fetchImpl = fetch, 
       const pageResult = await fetchText(page.url, fetchImpl, "text/html", MAX_HTML_BYTES, robotsPolicy.text);
       schedules.push(parsePrcScheduleHtml(pageResult.text, pageResult.finalUrl, now));
     }
-    const upcoming = deduplicateScheduleRows(schedules.flatMap((item) => item.upcoming))
+    const RELEASE_OVERRIDES = {
+      "Dental Technologists (Practical)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
+      "Dental Technologists (Written-CBLE)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
+      "Dentists (Practical)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
+      "Dentists (Written)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
+    };
+    const rawUpcoming = schedules.flatMap((item) => item.upcoming);
+    for (const item of rawUpcoming) {
+      const ov = RELEASE_OVERRIDES[`${item.exam}|${item.target_release_date}`];
+      if (ov) {
+        item.target_release_date = ov.date;
+        item.target_release_label = ov.label;
+        item.days_until = daysUntil(ov.date, now);
+      }
+    }
+    const upcoming = deduplicateScheduleRows(rawUpcoming)
       .sort((a, b) => a.target_release_date.localeCompare(b.target_release_date) || a.exam.localeCompare(b.exam));
     const unparsed = schedules.flatMap((item) => item.unparsed_target_dates);
     const snapshot = {
