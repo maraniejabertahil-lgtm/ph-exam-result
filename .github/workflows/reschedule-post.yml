@@ -1,0 +1,66 @@
+name: reschedule-post
+
+on:
+  repository_dispatch:
+    types: [reschedule-post]
+  workflow_dispatch:
+    inputs:
+      test_exam:
+        description: "Test only (does not post): e.g. Radiologic Technologists"
+        required: false
+        default: ""
+      test_old_date:
+        description: "Test only: old target date YYYY-MM-DD"
+        required: false
+        default: "2026-12-16"
+      test_new_date:
+        description: "Test only: new target date YYYY-MM-DD (leave empty to test TBA)"
+        required: false
+        default: ""
+      test_status:
+        description: "Test only: TBA status label if test_new_date is empty"
+        required: false
+        default: "To Be Announced (TBA)"
+      dry_run:
+        description: "Dry run (skip posting)"
+        type: boolean
+        default: false
+
+permissions: { contents: write }
+concurrency: { group: reschedule-post, cancel-in-progress: false }
+
+env:
+  TEST_EXAM: ${{ inputs.test_exam }}
+  TEST_OLD_DATE: ${{ inputs.test_old_date }}
+  TEST_NEW_DATE: ${{ inputs.test_new_date }}
+  TEST_STATUS: ${{ inputs.test_status }}
+  DRY_RUN: ${{ inputs.dry_run }}
+  LATE_POST_ON: ${{ vars.LATE_POST_ON }}
+  LATE_WEBHOOK_URL: ${{ secrets.LATE_WEBHOOK_URL }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  reschedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - name: Send Reschedule Notice to Facebook
+        run: python late/reschedule_post.py
+      - name: Save reschedule log
+        if: ${{ inputs.test_exam == '' && inputs.dry_run != true }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A late
+          if git diff --cached --quiet; then echo "nothing to save"; exit 0; fi
+          git commit -m "auto: reschedule post record"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save reschedule record"; exit 1
