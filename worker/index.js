@@ -386,18 +386,17 @@ async function refreshOfficialReleaseSchedule({ sources, kv, fetchImpl = fetch, 
       const pageResult = await fetchText(page.url, fetchImpl, "text/html", MAX_HTML_BYTES, robotsPolicy.text);
       schedules.push(parsePrcScheduleHtml(pageResult.text, pageResult.finalUrl, now));
     }
-    const RELEASE_OVERRIDES = {
-      "Dental Technologists (Practical)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
-      "Dental Technologists (Written-CBLE)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
-      "Dentists (Practical)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
-      "Dentists (Written)|2026-12-14": { date: "2026-12-15", label: "December 15, 2026" },
-    };
+    let advisoryOverrides = {};
+    try {
+      const ovRes = await fetchImpl("https://raw.githubusercontent.com/maraniejabertahil-lgtm/ph-exam-result/main/data/advisory_overrides.json", { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(5000) });
+      if (ovRes.ok) advisoryOverrides = await ovRes.json();
+    } catch {}
     const rawUpcoming = schedules.flatMap((item) => item.upcoming);
     for (const item of rawUpcoming) {
-      const ov = RELEASE_OVERRIDES[`${item.exam}|${item.target_release_date}`];
-      if (ov) {
+      const ov = advisoryOverrides?.[`${item.exam}|${item.target_release_date}`];
+      if (ov && ov.date) {
         item.target_release_date = ov.date;
-        item.target_release_label = ov.label;
+        item.target_release_label = ov.label || ov.date;
         item.days_until = daysUntil(ov.date, now);
       }
     }
