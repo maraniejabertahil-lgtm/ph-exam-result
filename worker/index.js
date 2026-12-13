@@ -1655,6 +1655,54 @@ async function getAdvisoryPdfResponse(req, env) {
   });
 }
 
+async function syncAdvisories(req, env) {
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (!env.MANUAL_KEY) return new Response("MANUAL_KEY not configured", { status: 500 });
+  if (!safeEq(req.headers.get("x-manual-key") || "", env.MANUAL_KEY)) {
+    return new Response("Wrong key.", { status: 401 });
+  }
+
+  let overrides = null;
+  try {
+    overrides = await req.json();
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) {
+    return new Response("Invalid overrides payload", { status: 400 });
+  }
+
+  const snap = await readJsonKey(env, RELEASE_SCHEDULE_CACHE_KEY, null);
+  if (!snap || !Array.isArray(snap.upcoming)) {
+    return new Response(JSON.stringify({ ok: false, reason: "no_cached_schedule" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  const now = Date.now();
+  let updatedCount = 0;
+  for (const item of snap.upcoming) {
+    const ov = overrides[`${item.exam}|${item.target_release_date}`];
+    if (ov && ov.date) {
+      item.target_release_date = ov.date;
+      item.target_release_label = ov.label || ov.date;
+      item.days_until = daysUntil(ov.date, now);
+      updatedCount++;
+    }
+  }
+
+  snap.fetched_at = now;
+  await env.KV.put(RELEASE_SCHEDULE_CACHE_KEY, JSON.stringify(snap), {
+    expirationTtl: 14 * 86400,
+  });
+  await reconcileSchedule(env);
+
+  return new Response(JSON.stringify({ ok: true, updated: updatedCount }), {
+    headers: { "content-type": "application/json" },
+  });
+}
+
 export default {
   // event.cron is the exact cron string from wrangler.toml.
   // "*/30 * * * *" → runSchedule (release schedule tracker, every 30 min)
@@ -1674,6 +1722,7 @@ export default {
     if (p === "/api/upcoming-status") return new Response((await env.KV.get(UPCOMING_STATUS_KEY)) || '{"upcoming":[]}', { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
     if (p === "/api/releases/upcoming") return getReleaseScheduleResponse(req, { PEAK_WEEK: env.KV });   // schedule snapshot lives in KV
     if (p === "/api/advisory-pdf") return getAdvisoryPdfResponse(req, env);
+    if (p === "/api/sync-advisories") return syncAdvisories(req, env);
     return p.startsWith("/owner") ? owner(req, env) : new Response("ok");
   },
 };
