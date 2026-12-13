@@ -1,0 +1,47 @@
+[
+ {
+  "sig": "rescheduled:Dental Technologists (Practical):2026-12-14:2026-12-15|rescheduled:Dental Technologists (Written-CBLE):2026-12-14:2026-12-15|rescheduled:Dentists (Practical):2026-12-14:2026-12-15|rescheduled:Dentists (Written):2026-12-14:2026-12-15",
+  "slug": "resched-batch-20261214-0417",
+  "changes": [
+   {
+    "kind": "rescheduled",
+    "exam": "Dental Technologists (Practical)",
+    "exam_month": "December",
+    "exam_year": "2026",
+    "old_date": "2026-12-14",
+    "new_date": "2026-12-15",
+    "new_label": "December 15, 2026"
+   },
+   {
+    "kind": "rescheduled",
+    "exam": "Dental Technologists (Written-CBLE)",
+    "exam_month": "December",
+    "exam_year": "2026",
+    "old_date": "2026-12-14",
+    "new_date": "2026-12-15",
+    "new_label": "December 15, 2026"
+   },
+   {
+    "kind": "rescheduled",
+    "exam": "Dentists (Practical)",
+    "exam_month": "November",
+    "exam_year": "2026",
+    "old_date": "2026-12-14",
+    "new_date": "2026-12-15",
+    "new_label": "December 15, 2026"
+   },
+   {
+    "kind": "rescheduled",
+    "exam": "Dentists (Written)",
+    "exam_month": "November",
+    "exam_year": "2026",
+    "old_date": "2026-12-14",
+    "new_date": "2026-12-15",
+    "new_label": "December 15, 2026"
+   }
+  ],
+  "message": "𝐒𝐂𝐇𝐄𝐃𝐔𝐋𝐄 𝐀𝐃𝐕𝐈𝐒𝐎𝐑𝐘: 𝐔𝐏𝐃𝐀𝐓𝐄𝐃 𝐑𝐄𝐋𝐄𝐀𝐒𝐄 𝐃𝐀𝐓𝐄𝐒\n\nPRC has adjusted the target release dates for the following upcoming board examinations:\n\n• Dental Technologists (Practical) (December 2026): Dec 14, 2026 → Dec 15, 2026\n• Dental Technologists (Written) (December 2026): Dec 14, 2026 → Dec 15, 2026\n• Dentists (Practical) (November 2026): Dec 14, 2026 → Dec 15, 2026\n• Dentists (Written) (November 2026): Dec 14, 2026 → Dec 15, 2026\n\n► 𝐅𝐮𝐥𝐥 𝐥𝐢𝐬𝐭 𝐚𝐯𝐚𝐢𝐥𝐚𝐛𝐥𝐞 𝐯𝐢𝐚 𝐭𝐡𝐞 𝐥𝐢𝐧𝐤 𝐢𝐧 𝐦𝐲 𝐛𝐢𝐨 ◄\n\n𝐏𝐥𝐞𝐚𝐬𝐞 𝐍𝐨𝐭𝐞: Target release dates are provisional and remain subject to official PRC release updates.\n\n• 𝑺𝒕𝒂𝒚 𝒖𝒑𝒅𝒂𝒕𝒆𝒅: Follow PH Exam Result for timely notices.\n\n#BoardExamResult\n#PRCSchedule\n#PRC",
+  "status": "posted",
+  "at": "2026-12-14T04:17:47+08:00"
+ }
+]
