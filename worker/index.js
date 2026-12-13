@@ -476,12 +476,12 @@ async function getReleaseScheduleResponse(request, env) {
 
 // SCHEDULE_CRON must match the cron string in wrangler.toml exactly — Cloudflare passes event.cron
 // as the literal string from the config, so a mismatch means the schedule task never runs.
-const SCHEDULE_CRON = "0 */2 * * *";
+const SCHEDULE_CRON = "*/15 * * * *";
 
 const SCHEDULE_SOURCES = [{
   id: "PRC-OFFICIAL-SCHEDULE-INDEX", authority: "PRC", source_type: "official_schedule_index",
   enabled: true, authorized: true, url: "https://www.prc.gov.ph/exam-schedules-menu",
-  max_schedule_pages: 2, refresh_interval_minutes: 25   // must be < 30 so the 30-min cron slot always refreshes
+  max_schedule_pages: 2, refresh_interval_minutes: 12   // must be < 15 so every 15-min cron slot checks PRC
 }];
 
 // =====================================================================================================
@@ -1104,7 +1104,7 @@ async function reconcileSchedule(env) {
     exam: r.exam, month: r.month, year: r.year, release_date: r.target_release_date,
     release_text: r.target_release_date, published_at: r.released_on, slug: r.slug
   }));
-  const next = snap.upcoming.filter(it => it.target_release_date >= today && !done(it)).slice(0, 2).map(it => {
+  const next = snap.upcoming.filter(it => it.target_release_date >= today && !done(it)).slice(0, 15).map(it => {
     const d = new Date(targetMs(it.target_release_date));
     return {
       exam: it.exam, month: MONTH_NAMES[d.getUTCMonth()], year: String(d.getUTCFullYear()),
@@ -1169,20 +1169,162 @@ async function maybeDispatchExpectedPost(env) {
   }
 }
 
-// Runs the schedule refresh on the 30-minute cron.
+const TELEGRAM_YEAR_SENT_KEY = "telegram-year-sent:v1";
+const TELEGRAM_MONTH_SENT_KEY = "telegram-month-sent:v1";
+
+function fmtShortDate(iso, withYear = false) {
+  const [y, m, d] = String(iso || "").split("-").map(Number);
+  const base = `${(MONTH_NAMES[m - 1] || "").slice(0, 3)} ${d}`;
+  return withYear ? `${base}, ${y}` : base;
+}
+
+function examRowKey(it) {
+  return `${normName(it.exam)}|${normName(it.exam_month || "")}|${it.exam_year || ""}`;
+}
+
+function examDisplayName(it) {
+  const when = [it.exam_month, it.exam_year].filter(Boolean).join(" ");
+  return when ? `${it.exam} (${when})` : it.exam;
+}
+
+async function sendTelegramChunks(env, title, lines) {
+  const chunks = [];
+  let cur = [];
+  for (const line of lines) {
+    const joined = [...cur, line].join("\n");
+    if (cur.length && (title.length + 12 + joined.length) > 3700) {
+      chunks.push(cur);
+      cur = [line];
+    } else {
+      cur.push(line);
+    }
+  }
+  if (cur.length) chunks.push(cur);
+  for (let i = 0; i < chunks.length; i += 1) {
+    const head = chunks.length > 1 ? `${title} (${i + 1}/${chunks.length})` : title;
+    const text = `${head}\n\n${chunks[i].join("\n")}`;
+    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
+    });
+    if (!r.ok) return false;
+  }
+  return true;
+}
+
+async function maybeNotifyScheduleChanges(env, prevSnap, nextSnap) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  if (!prevSnap || !Array.isArray(prevSnap.upcoming) || !nextSnap || !Array.isArray(nextSnap.upcoming)) return;
+  const today = localManilaDate(new Date()).iso;
+  const released = await readJsonKey(env, RELEASED_KEY, []);
+  const done = it => released.some(r => r.exam === it.exam && r.target_release_date === it.target_release_date);
+  const prevMap = new Map();
+  for (const it of prevSnap.upcoming) {
+    if (it.target_release_date >= today && !done(it)) prevMap.set(examRowKey(it), it);
+  }
+  const nextMap = new Map();
+  for (const it of nextSnap.upcoming) {
+    if (it.target_release_date >= today) nextMap.set(examRowKey(it), it);
+  }
+  const unparsedMap = new Map();
+  for (const u of nextSnap.unparsed_target_dates || []) {
+    unparsedMap.set(normName(u.exam), u.label || "unreadable date");
+  }
+  const nextYear = localManilaDate(new Date()).year + 1;
+  const sentYears = await readJsonKey(env, TELEGRAM_YEAR_SENT_KEY, []);
+  const bulkNewYearPending = !sentYears.includes(String(nextYear)) &&
+    nextSnap.upcoming.filter(it => it.schedule_year === nextYear || String(it.target_release_date || "").startsWith(`${nextYear}-`)).length >= 20;
+
+  const changes = [];
+  for (const [k, oldIt] of prevMap) {
+    const newIt = nextMap.get(k);
+    if (newIt) {
+      if (oldIt.target_release_date !== newIt.target_release_date) {
+        changes.push(`🔄 Rescheduled: ${examDisplayName(newIt)}\n   ${fmtShortDate(oldIt.target_release_date, true)} → ${fmtShortDate(newIt.target_release_date, true)}`);
+      }
+    } else {
+      const unparsedLabel = unparsedMap.get(normName(oldIt.exam));
+      if (unparsedLabel) {
+        changes.push(`⚠️ Changed: ${examDisplayName(oldIt)}\n   ${fmtShortDate(oldIt.target_release_date, true)} → "${unparsedLabel}"`);
+      } else {
+        changes.push(`⚠️ Removed from PRC table: ${examDisplayName(oldIt)} (was ${fmtShortDate(oldIt.target_release_date, true)})`);
+      }
+    }
+  }
+  for (const [k, newIt] of nextMap) {
+    if (!prevMap.has(k)) {
+      const isBulkYear = bulkNewYearPending && (newIt.schedule_year === nextYear || String(newIt.target_release_date || "").startsWith(`${nextYear}-`));
+      if (!isBulkYear) {
+        changes.push(`➕ Added: ${examDisplayName(newIt)} — ${fmtShortDate(newIt.target_release_date, true)}`);
+      }
+    }
+  }
+  if (changes.length) {
+    await sendTelegramChunks(env, `🚨 PRC Schedule Change Detected (${changes.length})`, changes);
+    note("info", `Sent Telegram reschedule notice (${changes.length} change(s)).`);
+  }
+}
+
+async function maybeSendScheduleTelegrams(env, snap) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  if (!snap || !Array.isArray(snap.upcoming) || !snap.upcoming.length) return;
+  const now = new Date();
+  const manila = localManilaDate(now);
+  const [y, m] = manila.iso.split("-").map(Number);
+
+  // 1. Send full next-year schedule once when next year has a full schedule (>= 20 rows).
+  const nextYear = y + 1;
+  const sentYears = await readJsonKey(env, TELEGRAM_YEAR_SENT_KEY, []);
+  if (!sentYears.includes(String(nextYear))) {
+    const yearRows = snap.upcoming.filter(it =>
+      it.schedule_year === nextYear || String(it.target_release_date || "").startsWith(`${nextYear}-`)
+    );
+    if (yearRows.length >= 20) {
+      const lines = yearRows.map(it => `• ${fmtShortDate(it.target_release_date)} — ${it.exam}`);
+      const ok = await sendTelegramChunks(env, `📅 PRC ${nextYear} Full Release Schedule (${yearRows.length} exams)`, lines);
+      if (ok) await env.KV.put(TELEGRAM_YEAR_SENT_KEY, JSON.stringify([String(nextYear), ...sentYears].slice(0, 10)));
+    }
+  }
+
+  // 2. Send upcoming month list 1 week (1..7 days) before the 1st of next month, at/after 8:00 AM Manila time.
+  const nextM = m === 12 ? 1 : m + 1;
+  const nextY = m === 12 ? y + 1 : y;
+  const daysToNextMonth = (Date.UTC(nextY, nextM - 1, 1) - manila.ordinal) / DAY_MS;
+  if (daysToNextMonth >= 1 && daysToNextMonth <= 7 && manilaMinuteOfDay(now.getTime()) >= 480) {
+    const monthKey = `${nextY}-${String(nextM).padStart(2, "0")}`;
+    const sentMonths = await readJsonKey(env, TELEGRAM_MONTH_SENT_KEY, []);
+    if (!sentMonths.includes(monthKey)) {
+      const monthRows = snap.upcoming.filter(it => String(it.target_release_date || "").startsWith(`${monthKey}-`));
+      const monthLabel = `${MONTH_NAMES[nextM - 1]} ${nextY}`;
+      const lines = monthRows.length
+        ? monthRows.map(it => `• ${fmtShortDate(it.target_release_date)} — ${it.exam}`)
+        : ["No PRC releases scheduled for this month."];
+      const ok = await sendTelegramChunks(env, `📅 Upcoming PRC Releases: ${monthLabel} (${monthRows.length})`, lines);
+      if (ok) await env.KV.put(TELEGRAM_MONTH_SENT_KEY, JSON.stringify([monthKey, ...sentMonths].slice(0, 24)));
+    }
+  }
+}
+
+// Runs the schedule refresh on the 15-minute cron.
 async function runSchedule(env) {
   const ev = []; EV = ev;
+  const prevSnap = await readJsonKey(env, RELEASE_SCHEDULE_CACHE_KEY, null);
+  let refreshedSnap = prevSnap;
   try {
     const r = await refreshOfficialReleaseSchedule({ sources: SCHEDULE_SOURCES, kv: env.KV, now: new Date() });
+    if (r.snapshot) refreshedSnap = r.snapshot;
     if (r.status === "updated" || r.status === "updated_with_unparsed_rows") {
       const n = r.snapshot.nearest;
       note("info", `PRC schedule updated: ${r.snapshot.upcoming_count} upcoming, nearest ${n ? n.exam + " on " + n.target_release_date : "none"}${r.snapshot.unparsed_count ? `, ${r.snapshot.unparsed_count} unreadable dates` : ""}.`);
+      try { await maybeNotifyScheduleChanges(env, prevSnap, r.snapshot); } catch (e) { console.log("reschedule telegram failed:", String(e)); }
     } else if (r.status !== "cached") {
       note("warning", `PRC schedule check: ${r.status}${r.error ? " - " + r.error : ""}`);
       console.log("schedule:", r.status, r.error || "");
     }
   } catch (e) { note("error", "Schedule refresh crashed: " + String(e).slice(0, 200)); }
   try { await reconcileSchedule(env); } catch (e) { console.log("reconcile failed:", String(e)); }
+  try { await maybeSendScheduleTelegrams(env, refreshedSnap); } catch (e) { console.log("schedule telegram failed:", String(e)); }
   try { await maybeDispatchExpectedPost(env); } catch (e) { console.log("expected-post dispatch failed:", String(e)); }
   try { await recordEvents(env, ev); } catch (e) { console.log("event log failed:", String(e)); }
   EV = null;
