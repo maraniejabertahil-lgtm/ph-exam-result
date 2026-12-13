@@ -1214,7 +1214,6 @@ async function sendTelegramChunks(env, title, lines) {
 }
 
 async function maybeNotifyScheduleChanges(env, prevSnap, nextSnap) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   if (!prevSnap || !Array.isArray(prevSnap.upcoming) || !nextSnap || !Array.isArray(nextSnap.upcoming)) return;
   const today = localManilaDate(new Date()).iso;
   const released = await readJsonKey(env, RELEASED_KEY, []);
@@ -1237,18 +1236,34 @@ async function maybeNotifyScheduleChanges(env, prevSnap, nextSnap) {
     nextSnap.upcoming.filter(it => it.schedule_year === nextYear || String(it.target_release_date || "").startsWith(`${nextYear}-`)).length >= 20;
 
   const changes = [];
+  const fbChanges = [];
   for (const [k, oldIt] of prevMap) {
     const newIt = nextMap.get(k);
     if (newIt) {
       if (oldIt.target_release_date !== newIt.target_release_date) {
         changes.push(`🔄 Rescheduled: ${examDisplayName(newIt)}\n   ${fmtShortDate(oldIt.target_release_date, true)} → ${fmtShortDate(newIt.target_release_date, true)}`);
+        fbChanges.push({
+          kind: "rescheduled", exam: newIt.exam,
+          exam_month: newIt.exam_month || "", exam_year: newIt.exam_year || "",
+          old_date: oldIt.target_release_date, new_date: newIt.target_release_date, new_label: ""
+        });
       }
     } else {
       const unparsedLabel = unparsedMap.get(normName(oldIt.exam));
       if (unparsedLabel) {
         changes.push(`⚠️ Changed: ${examDisplayName(oldIt)}\n   ${fmtShortDate(oldIt.target_release_date, true)} → "${unparsedLabel}"`);
+        fbChanges.push({
+          kind: "tba", exam: oldIt.exam,
+          exam_month: oldIt.exam_month || "", exam_year: oldIt.exam_year || "",
+          old_date: oldIt.target_release_date, new_date: "", new_label: unparsedLabel
+        });
       } else {
         changes.push(`⚠️ Removed from PRC table: ${examDisplayName(oldIt)} (was ${fmtShortDate(oldIt.target_release_date, true)})`);
+        fbChanges.push({
+          kind: "removed", exam: oldIt.exam,
+          exam_month: oldIt.exam_month || "", exam_year: oldIt.exam_year || "",
+          old_date: oldIt.target_release_date, new_date: "", new_label: "Removed / Postponed"
+        });
       }
     }
   }
@@ -1260,9 +1275,27 @@ async function maybeNotifyScheduleChanges(env, prevSnap, nextSnap) {
       }
     }
   }
-  if (changes.length) {
+  if (changes.length && env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
     await sendTelegramChunks(env, `🚨 PRC Schedule Change Detected (${changes.length})`, changes);
     note("info", `Sent Telegram reschedule notice (${changes.length} change(s)).`);
+  }
+  const repo = repoOf(env.GITHUB_REPO);
+  if (fbChanges.length && env.GITHUB_TOKEN && /^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    const r = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "ph-exam-result",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      body: JSON.stringify({
+        event_type: "reschedule-post",
+        client_payload: { changes: fbChanges.slice(0, 20), detected_at: Date.now() },
+      }),
+    });
+    note(r.status === 204 ? "dispatched" : "warning",
+      r.status === 204 ? `Triggered reschedule-post for ${fbChanges.length} change(s)` : `reschedule-post dispatch failed (HTTP ${r.status})`);
   }
 }
 
