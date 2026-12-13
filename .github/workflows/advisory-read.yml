@@ -46,3 +46,14 @@ jobs:
             sleep $((i * 2))
           done
           echo "::error::could not save advisory update"; exit 1
+      - name: Sync Worker /api/upcoming-status
+        if: success()
+        run: |
+          if [ ! -f data/advisory_overrides.json ]; then
+            echo "no advisory_overrides.json found"
+            exit 0
+          fi
+          curl -fsS -X POST "https://ph-exam-result-watcher.maranie-jaber-tahil.workers.dev/api/sync-advisories" \
+            -H "Content-Type: application/json" \
+            -H "x-manual-key: ${{ secrets.MANUAL_KEY }}" \
+            --data-binary @data/advisory_overrides.json
