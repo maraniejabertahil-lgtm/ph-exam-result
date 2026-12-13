@@ -1339,6 +1339,73 @@ async function maybeSendScheduleTelegrams(env, snap) {
   }
 }
 
+const ADVISORY_SEEN_KEY = "prc-advisory-seen:v1";
+const ADVISORY_PAGES = [
+  "https://www.prc.gov.ph/issuances",
+  "https://www.prc.gov.ph/important-advisory",
+  "https://www.prc.gov.ph/news",
+];
+const ADVISORY_TOPIC_RE = /\b(reschedul\w*|postpon\w*|additional\s+days?|defer\w*|suspend\w*|reset\w*|target\s+(?:date|release)|moved\s+to|new\s+schedule)\b/i;
+
+async function maybeWatchScheduleAdvisories(env) {
+  const st = await readJsonKey(env, UPCOMING_STATUS_KEY, null);
+  const slotItems = Array.isArray(st?.upcoming) ? st.upcoming.filter(x => !x.published_at) : [];
+  if (!slotItems.length) return;
+
+  const rawSeen = await env.KV.get(ADVISORY_SEEN_KEY);
+  const firstRun = rawSeen === null;
+  let seen = [];
+  try { seen = JSON.parse(rawSeen || "[]"); } catch {}
+  const seenSet = new Set(Array.isArray(seen) ? seen : []);
+  const freshLinks = [];
+
+  for (const pageUrl of ADVISORY_PAGES) {
+    let html = "";
+    try {
+      const res = await fetch(pageUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PHExamResultBot/1.0)" }, signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      html = await res.text();
+    } catch { continue; }
+
+    for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      let fullUrl;
+      try { fullUrl = new URL(decodeEntities(m[1]), pageUrl); } catch { continue; }
+      if (!/(\.pdf$|\/article\/|\/sites\/default\/files\/)/i.test(fullUrl.pathname)) continue;
+      if (!/prc\.gov\.ph$/i.test(fullUrl.hostname)) continue;
+      const key = fullUrl.pathname;
+      if (seenSet.has(key)) continue;
+
+      let decodedPath = key;
+      try { decodedPath = decodeURIComponent(key); } catch {}
+      const label = cleanText(m[2]);
+      const hay = normName(`${decodedPath} ${label}`);
+      if (!ADVISORY_TOPIC_RE.test(hay)) continue;
+
+      const matched = slotItems.filter(it => {
+        const base = normName(String(it.exam || "").replace(/\([^)]*\)/g, " "));
+        return base.length >= 4 && hay.includes(base);
+      });
+      if (!matched.length) continue;
+
+      seenSet.add(key);
+      seen.unshift(key);
+      freshLinks.push({ url: fullUrl.href, title: label || decodedPath.split("/").pop(), exams: [...new Set(matched.map(x => x.exam))] });
+    }
+  }
+
+  if (!firstRun && !freshLinks.length) return;
+  await env.KV.put(ADVISORY_SEEN_KEY, JSON.stringify(seen.slice(0, 120)));
+  if (firstRun) {
+    note("info", `Advisory watch initialized (${freshLinks.length} existing PDF/notice recorded silently).`);
+    return;
+  }
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    const lines = freshLinks.map(a => `• ${a.title}\n  Exams: ${a.exams.join(", ")}\n  ${a.url}`);
+    await sendTelegramChunks(env, `📄 PRC Schedule Advisory Detected (${freshLinks.length})`, lines);
+    note("info", `Sent Telegram advisory alert (${freshLinks.length} item(s)).`);
+  }
+}
+
 // Runs the schedule refresh on the 15-minute cron.
 async function runSchedule(env) {
   const ev = []; EV = ev;
@@ -1358,6 +1425,7 @@ async function runSchedule(env) {
   } catch (e) { note("error", "Schedule refresh crashed: " + String(e).slice(0, 200)); }
   try { await reconcileSchedule(env); } catch (e) { console.log("reconcile failed:", String(e)); }
   try { await maybeSendScheduleTelegrams(env, refreshedSnap); } catch (e) { console.log("schedule telegram failed:", String(e)); }
+  try { await maybeWatchScheduleAdvisories(env); } catch (e) { console.log("advisory watch failed:", String(e)); }
   try { await maybeDispatchExpectedPost(env); } catch (e) { console.log("expected-post dispatch failed:", String(e)); }
   try { await recordEvents(env, ev); } catch (e) { console.log("event log failed:", String(e)); }
   EV = null;
