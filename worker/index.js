@@ -1418,8 +1418,40 @@ async function maybeWatchScheduleAdvisories(env) {
     await sendTelegramChunks(env, `📄 PRC Schedule Advisory Detected (${freshLinks.length})`, lines);
     note("info", `Sent Telegram advisory alert (${freshLinks.length} item(s)).`);
   }
+  const repo = repoOf(env.GITHUB_REPO);
+  if (env.GITHUB_TOKEN && /^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    for (const a of freshLinks.slice(0, 3)) {
+      try {
+        const res = await fetch(a.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PHExamResultBot/1.0)" }, signal: AbortSignal.timeout(10000) });
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength <= 8 * 1024 * 1024) {
+            const pdfId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            await env.KV.put(`advisory-pdf:${pdfId}`, buf, {
+              expirationTtl: 3600,
+              metadata: { contentType: res.headers.get("content-type") || "application/pdf" },
+            });
+            a.pdf_id = pdfId;
+          }
+        }
+      } catch {}
+    }
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "ph-exam-result",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ event_type: "advisory-read", client_payload: { advisories: freshLinks.slice(0, 3) } }),
+      });
+      note("info", r.status === 204 ? `Triggered advisory-read for ${freshLinks.length} advisory(s)` : `advisory-read dispatch failed (HTTP ${r.status})`);
+    } catch (e) { note("warn", `advisory-read dispatch error: ${String(e)}`); }
+  }
 }
-
 // Runs the schedule refresh on the 15-minute cron.
 async function runSchedule(env) {
   const ev = []; EV = ev;
@@ -1601,6 +1633,28 @@ async function maybeWatchCscFeed(env) {
   }
 }
 
+async function getAdvisoryPdfResponse(req, env) {
+  const u = new URL(req.url);
+  const id = u.searchParams.get("id");
+  if (id) {
+    const item = await env.KV.getWithMetadata(`advisory-pdf:${id}`, { type: "arrayBuffer" });
+    if (!item?.value) return new Response("Not found", { status: 404 });
+    return new Response(item.value, {
+      headers: { "content-type": item.metadata?.contentType || "application/pdf", "cache-control": "no-store" },
+    });
+  }
+  const target = u.searchParams.get("url");
+  if (!target) return new Response("Missing id or url", { status: 400 });
+  let parsed;
+  try { parsed = new URL(target); } catch { return new Response("Invalid url", { status: 400 }); }
+  if (!/(^|\.)prc\.gov\.ph$/i.test(parsed.hostname)) return new Response("Forbidden host", { status: 403 });
+  const res = await fetch(parsed.href, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PHExamResultBot/1.0)" }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) return new Response(`Upstream HTTP ${res.status}`, { status: res.status });
+  return new Response(await res.arrayBuffer(), {
+    headers: { "content-type": res.headers.get("content-type") || "application/pdf", "cache-control": "no-store" },
+  });
+}
+
 export default {
   // event.cron is the exact cron string from wrangler.toml.
   // "*/30 * * * *" → runSchedule (release schedule tracker, every 30 min)
@@ -1619,6 +1673,7 @@ export default {
     if (p === "/health") return new Response(JSON.stringify({ last_run: JSON.parse((await env.KV.get("last_run")) || "null"), tracked: Object.keys(JSON.parse((await env.KV.get("tracked")) || "{}")).length }), { headers: { "content-type": "application/json" } });   // no secrets, just watcher status
     if (p === "/api/upcoming-status") return new Response((await env.KV.get(UPCOMING_STATUS_KEY)) || '{"upcoming":[]}', { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
     if (p === "/api/releases/upcoming") return getReleaseScheduleResponse(req, { PEAK_WEEK: env.KV });   // schedule snapshot lives in KV
+    if (p === "/api/advisory-pdf") return getAdvisoryPdfResponse(req, env);
     return p.startsWith("/owner") ? owner(req, env) : new Response("ok");
   },
 };
