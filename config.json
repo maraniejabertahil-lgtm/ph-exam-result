@@ -6,7 +6,7 @@
   "cf_beacon": "360eed577fcc4741a95b614872747406",
   "ad_mode": "adsterra",
   "adsense_client": "ca-pub-6945999269397644",
-  "adsterra_head_script": "",
+  "adsterra_head_script": "<script data-cfasync='false' src='https://bauval.org/14/e9770e77e43021e6aad5466ae2c7cc01'></script>",
   "adsterra_banner_html": "",
   "retention_days": 14,
   "facebook_url": "https://www.facebook.com/profile.php?id=61596168797932",
