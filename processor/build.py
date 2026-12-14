@@ -208,7 +208,14 @@ def ad_banner_top():
     if (CFG.get("ad_mode") or "").strip().lower() != "adsterra":
         return ""
     html = (CFG.get("adsterra_banner_html") or "").strip()
-    return f'<div style="text-align:center;margin:12px auto">{html}</div>' if html else ""
+    if not html:
+        return ""
+    return (
+        '<div id="ad-top" style="position:relative;max-width:300px;margin:16px auto 12px;text-align:center">'
+        '<button type="button" onclick="this.parentElement.remove()" aria-label="Close ad" '
+        'style="position:absolute;top:-12px;right:-6px;width:24px;height:24px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:15px;line-height:1;cursor:pointer;z-index:2">×</button>'
+        f'{html}</div>'
+    )
   
 
 def head(title, desc, path=""):
