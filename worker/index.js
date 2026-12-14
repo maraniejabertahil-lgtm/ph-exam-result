@@ -1107,26 +1107,42 @@ async function reportReleased(env, articleUrl, slug, info) {
 }
 
 // Schedule side: finds the next expected release that has no result yet, and writes what upcoming.py reads.
+function baseExamName(name) {
+  return String(name || "")
+    .replace(/\s*\((Practical|Written(?:-CBLE)?)\)\s*$/i, "")
+    .trim();
+}
+
 async function reconcileSchedule(env) {
   const snap = await readJsonKey(env, RELEASE_SCHEDULE_CACHE_KEY, null);
   if (!snap || !Array.isArray(snap.upcoming)) return;
   const released = await readJsonKey(env, RELEASED_KEY, []);
   const now = Date.now();
   const today = localManilaDate(new Date()).iso;
-  const done = it => released.some(r => r.exam === it.exam && r.target_release_date === it.target_release_date);
+  const done = it => released.some(r =>
+    baseExamName(r.exam) === baseExamName(it.exam) && r.target_release_date === it.target_release_date
+  );
   const recent = released.filter(r => now - Date.parse(r.released_on) <= 2 * DAY_MS).slice(0, 2).map(r => ({
-    exam: r.exam, month: r.month, year: r.year, release_date: r.target_release_date,
+    exam: baseExamName(r.exam), month: r.month, year: r.year, release_date: r.target_release_date,
     release_text: r.target_release_date, published_at: r.released_on, slug: r.slug
   }));
-  const next = snap.upcoming.filter(it => it.target_release_date >= today && !done(it)).slice(0, 15).map(it => {
+  const seen = new Set();
+  const next = [];
+  for (const it of snap.upcoming) {
+    if (it.target_release_date < today || done(it)) continue;
+    const exam = baseExamName(it.exam);
+    const key = `${exam}|${it.target_release_date}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const d = new Date(targetMs(it.target_release_date));
-    return {
-      exam: it.exam, month: MONTH_NAMES[d.getUTCMonth()], year: String(d.getUTCFullYear()),
+    next.push({
+      exam, month: MONTH_NAMES[d.getUTCMonth()], year: String(d.getUTCFullYear()),
       exam_month: it.exam_month || "", exam_year: it.exam_year || "",
       release_date: it.target_release_date, release_text: it.target_release_label || it.target_release_date,
       published_at: null, slug: ""
-    };
-  });
+    });
+    if (next.length >= 15) break;
+  }
   const upcoming = [...recent, ...next];
   const prev = await readJsonKey(env, UPCOMING_STATUS_KEY, null);
   if (JSON.stringify(prev?.upcoming) === JSON.stringify(upcoming)) return;   // no change, so no KV write
