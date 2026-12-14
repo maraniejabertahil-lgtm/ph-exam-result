@@ -207,5 +207,29 @@
   "tries": 0,
   "message": "𝑷𝑹𝑶𝑭𝑬𝑺𝑺𝑰𝑶𝑵𝑨𝑳 𝑴𝑬𝑪𝑯𝑨𝑵𝑰𝑪𝑨𝑳 𝑬𝑵𝑮𝑰𝑵𝑬𝑬𝑹𝑺 𝑹𝑬𝑺𝑼𝑳𝑻𝑺 𝟐𝟎𝟐𝟔\nThe August 2026 Professional Mechanical Engineers Licensure Exam (Technical Evaluation) results are expected this Thursday.",
   "link": "https://ph-exam-result.pages.dev/expected/professional-mechanical-engineers-august-2026-expected-2026-12-17/"
+ },
+ {
+  "key": "dental technologists|2026-12-15",
+  "exam_key": "dental technologists",
+  "exam": "Dental Technologists",
+  "release_date": "2026-12-15",
+  "slug": "dental-technologists-december-2026-expected-2026-12-15",
+  "created": "2026-12-14",
+  "status": "pending",
+  "tries": 0,
+  "message": "𝑫𝑬𝑵𝑻𝑨𝑳 𝑻𝑬𝑪𝑯𝑵𝑶𝑳𝑶𝑮𝑰𝑺𝑻𝑺 𝑹𝑬𝑺𝑼𝑳𝑻𝑺 𝟐𝟎𝟐𝟔\nThe December 2026 Dental Technologists Licensure Exam results are expected tomorrow.",
+  "link": "https://ph-exam-result.pages.dev/expected/dental-technologists-december-2026-expected-2026-12-15/"
+ },
+ {
+  "key": "dentists|2026-12-15",
+  "exam_key": "dentists",
+  "exam": "Dentists",
+  "release_date": "2026-12-15",
+  "slug": "dentists-november-2026-expected-2026-12-15",
+  "created": "2026-12-14",
+  "status": "pending",
+  "tries": 0,
+  "message": "𝑫𝑬𝑵𝑻𝑰𝑺𝑻𝑺 𝑹𝑬𝑺𝑼𝑳𝑻𝑺 𝟐𝟎𝟐𝟔\nThe November 2026 Dentists Licensure Exam results are expected tomorrow.",
+  "link": "https://ph-exam-result.pages.dev/expected/dentists-november-2026-expected-2026-12-15/"
  }
 ]
