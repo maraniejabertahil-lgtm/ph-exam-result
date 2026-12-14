@@ -204,11 +204,22 @@ def og_image_for(path):
     return f'{CFG["site_url"]}/og/{slug}.png'
 
 
+def ad_banner_top():
+    if (CFG.get("ad_mode") or "").strip().lower() != "adsterra":
+        return ""
+    html = (CFG.get("adsterra_banner_html") or "").strip()
+    return f'<div style="text-align:center;margin:12px auto">{html}</div>' if html else ""
+  
+
 def head(title, desc, path=""):
     ga = (f'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{{"token":"{CFG["cf_beacon"]}"}}\'></script>'
           if CFG.get("cf_beacon") else "")
-    ads = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={CFG["adsense_client"]}" crossorigin="anonymous"></script>'
-           if CFG.get("adsense_client") else "")
+    ad_mode = (CFG.get("ad_mode") or "none").strip().lower()
+    ads = ""
+    if ad_mode == "adsense" and CFG.get("adsense_client"):
+        ads = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={CFG["adsense_client"]}" crossorigin="anonymous"></script>'
+    elif ad_mode == "adsterra" and CFG.get("adsterra_head_script"):
+        ads = CFG["adsterra_head_script"]
     gsc = (f'<meta name="google-site-verification" content="{E(CFG["gsc_verification"])}">'
            if CFG.get("gsc_verification") else "")
     img = og_image_for(path)
@@ -222,8 +233,7 @@ def head(title, desc, path=""):
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{gsc}{og}'
             f'<link rel="canonical" href="{CFG["site_url"]}/{path}"><style>{CSS}</style>{ga}{ads}</head><body>'
-            f'{site_header(path)}<main class="wrap">')
-
+            f'{site_header(path)}<main class="wrap">{ad_banner_top()}')
 
 FOOT = (f'</main><footer>Independent site, not affiliated with PRC. Source: Professional Regulation Commission (prc.gov.ph). '
         f'Always verify at online.prc.gov.ph.</footer></body></html>')
@@ -369,3 +379,10 @@ def main():
 
 if __name__ == "__main__":
     main()
+   
+if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
+    blocked = ("adsterra", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
+    for html_file in SITE.rglob("*.html"):
+        txt = html_file.read_text(encoding="utf-8", errors="ignore").lower()
+        if any(b in txt for b in blocked):
+            raise RuntimeError(f"AdSense safety block: Adsterra trace found in {html_file}")
