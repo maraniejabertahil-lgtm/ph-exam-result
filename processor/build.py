@@ -181,10 +181,38 @@ def letter_of(name):
     return k if k in LETTERS else "#"
 
 
+def ad_banner_top():
+    if (CFG.get("ad_mode") or "").strip().lower() != "adsterra":
+        return ""
+    code = (CFG.get("adsterra_banner_html") or "").strip()
+    if not code:
+        return ""
+    return f'<div id="ad-top" style="max-width:320px;margin:6px auto 4px;text-align:center;overflow:hidden;">{code}</div>'
+
+
+def ad_banner_bottom():
+    if (CFG.get("ad_mode") or "").strip().lower() != "adsterra":
+        return ""
+    code = (CFG.get("adsterra_banner_bottom_html") or "").strip()
+    if not code:
+        return ""
+    return (
+        '<div id="ad-bottom" style="max-width:300px;margin:24px auto;text-align:center;">'
+        '<div style="display:flex;justify-content:flex-end;margin-bottom:6px;">'
+        '<button type="button" onclick="this.closest(\'#ad-bottom\').style.display=\'none\'" aria-label="Close ad" '
+        'style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:7px 14px;'
+        'border-radius:999px;border:1px solid #dfe6e2;background:#fff;color:#16211b;'
+        'font-size:14.5px;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.08);">'
+        '× Close Ad</button></div>'
+        f'{code}</div>'
+    )
+
+
 def site_header(path=""):
     home = ' aria-current="page"' if path == "" else ""
     return (
         '<header class="site-header">'
+        f'{ad_banner_top()}'
         '<a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><span class="p">P</span><span class="h">H</span></span><span class="brand__name">Exam Result</span></a>'
         '<nav class="nav" aria-label="Main"><ul class="nav__list">'
         f'<li><a class="nav__link" href="/?home=1"{home}>Home</a></li>'
@@ -203,20 +231,6 @@ def og_image_for(path):
     slug = next((s for s in path.strip("/").split("/") if s in OG_SLUGS), "default")
     return f'{CFG["site_url"]}/og/{slug}.png'
 
-
-def ad_banner_top():
-    if (CFG.get("ad_mode") or "").strip().lower() != "adsterra":
-        return ""
-    html = (CFG.get("adsterra_banner_html") or "").strip()
-    if not html:
-        return ""
-    return (
-        '<div id="ad-top" style="position:relative;max-width:300px;margin:16px auto 12px;text-align:center">'
-        '<button type="button" onclick="this.parentElement.remove()" aria-label="Close ad" '
-        'style="position:absolute;top:-12px;right:-6px;width:24px;height:24px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:15px;line-height:1;cursor:pointer;z-index:2">×</button>'
-        f'{html}</div>'
-    )
-  
 
 def head(title, desc, path=""):
     ga = (f'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{{"token":"{CFG["cf_beacon"]}"}}\'></script>'
@@ -240,9 +254,9 @@ def head(title, desc, path=""):
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{gsc}{og}'
             f'<link rel="canonical" href="{CFG["site_url"]}/{path}"><style>{CSS}</style>{ga}{ads}</head><body>'
-            f'{site_header(path)}<main class="wrap">{ad_banner_top()}')
+            f'{site_header(path)}<main class="wrap">')
 
-FOOT = (f'</main><footer>Independent site, not affiliated with PRC. Source: Professional Regulation Commission (prc.gov.ph). '
+FOOT = (f'</main>{ad_banner_bottom()}<footer>Independent site, not affiliated with PRC. Source: Professional Regulation Commission (prc.gov.ph). '
         f'Always verify at online.prc.gov.ph.</footer></body></html>')
 
 
@@ -272,7 +286,7 @@ def main():
     exams = [d for d in raw if live(d["meta"])]
     exams.sort(key=lambda d: d["meta"].get("updated", ""), reverse=True)
     print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window")
-  
+
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
     OG_SLUGS.clear()
     pics = [("default", "LICENSURE EXAM RESULTS", "Official lists of passers, topnotchers and schools")]
@@ -380,13 +394,13 @@ def main():
         print("WARNING: processor/owner.html not found, /owner/ was not built")
     posts_src = ROOT / "posts"
     if posts_src.exists():
-        shutil.copytree(posts_src, SITE / "posts", dirs_exist_ok=True)  
+        shutil.copytree(posts_src, SITE / "posts", dirs_exist_ok=True)
     print("built", len(urls), "pages")
 
 
 if __name__ == "__main__":
     main()
-   
+
 if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
     blocked = ("adsterra", "bauval.org", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
     for html_file in SITE.rglob("*.html"):
