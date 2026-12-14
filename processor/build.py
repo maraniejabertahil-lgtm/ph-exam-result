@@ -381,7 +381,7 @@ if __name__ == "__main__":
     main()
    
 if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
-    blocked = ("adsterra", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
+    blocked = ("adsterra", "bauval.org", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
     for html_file in SITE.rglob("*.html"):
         txt = html_file.read_text(encoding="utf-8", errors="ignore").lower()
         if any(b in txt for b in blocked):
