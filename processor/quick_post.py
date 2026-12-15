@@ -1,29 +1,33 @@
-"""Quick Post: one Facebook post with the first two pages of the Successful Examinees roll.
+"""Quick Post: one Facebook post with the reusable "Results Are Out!" graphic.
 Runs in two steps (.github/workflows/quick-post.yml):
-  prepare  make the two picture files, the caption and a small manifest (nothing is sent)
-  send     after the pictures are saved on GitHub, send the post to Make
+  prepare  validate the exam data, image, and caption (nothing is sent)
+  send     verify the live results page opens, then send the post to Make
 Only this file and quick-post.yml touch Facebook. The site pipelines never post.
 """
 import json, os, re, sys, time
 from pathlib import Path
+from urllib.parse import quote
 import requests
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config.json").read_text())
 CODES = json.loads((ROOT / "facebook" / "exam_codes.json").read_text())
 SENT_F = ROOT / "facebook" / "sent.json"
-CARDS = ROOT / "posts" / "quick" / "cards"
+QUICK_DIR = ROOT / "posts" / "quick"
+CARD_CANDIDATES = [
+    QUICK_DIR / "Schedule Advisory - Facebook announcement - Results are out.jpeg",
+    QUICK_DIR / "results-are-out.jpeg",
+]
+CARD = next((p for p in CARD_CANDIDATES if p.exists()), CARD_CANDIDATES[0])
 SITE = CFG["site_url"].rstrip("/")
 REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-result")
-PAGES_NEEDED = 2
 
 COMMAND = sys.argv[1] if len(sys.argv) > 1 else ""
 slug = os.environ.get("SLUG", "").strip()
 dry = os.environ.get("DRY_RUN") == "true"
 TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
-HOOK = os.environ.get("FB_WEBHOOK_URL")
+HOOK = os.environ.get("LATE_WEBHOOK_URL") or os.environ.get("FB_WEBHOOK_URL")
 
 # Profession title for the headline, by exam code (from the PRC reference list).
 TITLES = {
@@ -149,8 +153,8 @@ def build_caption(meta, code, info):
     return msg, tag
 
 
-def picture_url(name):
-    return f"https://raw.githubusercontent.com/{REPO}/main/posts/quick/cards/{name}"
+def picture_url():
+    return f"https://raw.githubusercontent.com/{REPO}/main/posts/quick/{quote(CARD.name)}"
 
 
 def load_sent():
@@ -176,92 +180,81 @@ def link_ok(url):
 
 
 def picture_ready(url):
-    """Check the picture is already on GitHub. Tries 8 times, because GitHub can take a moment."""
-    for i in range(8):
+    """Check the picture is reachable on GitHub."""
+    for i in range(3):
         try:
             r = requests.get(url, timeout=20)
             if r.status_code == 200:
                 return True
         except requests.RequestException:
             pass
-        time.sleep(15)
+        time.sleep(5 * (i + 1))
     return False
 
 
-def prepare():
+def build_manifest():
     if not slug:
         print("no slug given, nothing to do")
-        return
+        return None
     src = ROOT / "data" / f"{slug}.json"
     if not src.exists():
         print(f"no data file for {slug}, nothing to do")
-        return
+        return None
     if not dry and any(x.get("slug") == slug for x in load_sent()):
         print(f"{slug} was already sent, skipping")
-        return
+        return None
+    if not CARD.exists():
+        tg(f"⚠️ Quick Post HELD for {slug}: {CARD.name} is missing in posts/quick/. Nothing was posted.")
+        raise SystemExit(1)
 
     meta = json.loads(src.read_text())["meta"]
     code, info = find_code(meta["exam"])
     msg, tag = build_caption(meta, code, info)
+    return {
+        "slug": slug,
+        "exam": meta["exam"],
+        "tag": tag,
+        "code": code or "",
+        "message": msg,
+        "image_url": picture_url(),
+    }
 
-    scans = (meta.get("scans") or [])[:PAGES_NEEDED]
-    if len(scans) < PAGES_NEEDED:
-        tg(f"⚠️ Quick Post HELD for {slug}: it has {len(scans)} roll page(s) and two are needed. Nothing was posted.")
-        raise SystemExit(1)
 
-    CARDS.mkdir(parents=True, exist_ok=True)
-    images = []
-    for i, rel in enumerate(scans, start=1):
-        scan = ROOT / rel.lstrip("/")
-        if not scan.exists():
-            tg(f"⚠️ Quick Post HELD for {slug}: roll page {rel} is missing. Nothing was posted.")
-            raise SystemExit(1)
-        name = f"{slug}-{i}.jpeg"
-        Image.open(scan).convert("RGB").save(CARDS / name, "JPEG", quality=92)
-        images.append(picture_url(name))
-
-    manifest = {"slug": slug, "exam": meta["exam"], "tag": tag, "code": code or "",
-                "message": msg, "images": images, "created": int(time.time() * 1000)}
-    (CARDS / f"{slug}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
-
+def prepare():
+    man = build_manifest()
+    if not man:
+        return
     print("---- CAPTION ----")
-    print(msg)
-    print("---- PICTURES ----")
-    for u in images:
-        print(u)
+    print(man["message"])
+    print("---- PICTURE ----")
+    print(man["image_url"])
     if dry:
-        print("DRY RUN: pictures and caption made, nothing will be sent")
+        print("DRY RUN: caption and image checked, nothing will be sent")
 
 
 def send():
-    if not slug:
-        print("no slug given, nothing to do")
-        return
-    mf = CARDS / f"{slug}.json"
-    if not mf.exists():
-        print(f"no pictures prepared for {slug}, nothing to send")
-        return
-    man = json.loads(mf.read_text())
-    sent = load_sent()
-    if not dry and any(x.get("slug") == slug for x in sent):
-        print(f"{slug} was already sent, skipping")
+    man = build_manifest()
+    if not man:
         return
     if dry:
         print("DRY RUN: nothing was sent and nothing was saved")
         return
     if not HOOK:
-        tg(f"⚠️ Quick Post failed for {slug}: FB_WEBHOOK_URL secret is missing.")
+        tg(f"⚠️ Quick Post failed for {slug}: LATE_WEBHOOK_URL secret is missing.")
         raise SystemExit(1)
-    for url in man["images"]:
-        if not picture_ready(url):
-            tg(f"⚠️ Quick Post HELD for {slug}: a picture is not on GitHub yet. Nothing was posted.")
-            raise SystemExit(1)
+    if not picture_ready(man["image_url"]):
+        tg(f"⚠️ Quick Post HELD for {slug}: {CARD.name} is not reachable on GitHub. Nothing was posted.")
+        raise SystemExit(1)
     if not link_ok(f"{SITE}/{slug}/"):
         tg(f"⚠️ Quick Post HELD for {slug}: the results page did not open. Nothing was posted.")
         raise SystemExit(1)
 
-    payload = {"message": man["message"], "image_url": man["images"][0],
-               "image_url_2": man["images"][1], "slug": slug, "exam": man["exam"]}
+    payload = {
+        "message": man["message"],
+        "image_url": man["image_url"],
+        "slug": slug,
+        "exam": man["exam"],
+    }
     try:
         r = requests.post(HOOK, json=payload, timeout=30)
         ok, status, body = r.ok, str(r.status_code), r.text[:150]
@@ -273,6 +266,7 @@ def send():
         raise SystemExit(1)
 
     # Record the post only after Make accepted it, so a failed send can be retried.
+    sent = load_sent()
     sent.append({"slug": slug, "exam": man["exam"], "code": man["code"], "tag": man["tag"],
                  "at": int(time.time() * 1000)})
     save_sent(sent)
