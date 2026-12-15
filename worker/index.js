@@ -186,6 +186,7 @@ function parsePrcScheduleHtml(html, sourceUrl, now = new Date()) {
     upcoming_count: upcoming.length,
     unparsed_count: unparsedTargetDates.length,
     unparsed_target_dates: unparsedTargetDates.slice(0, 50),
+    parsed_rows: parsedRows,
     upcoming,
     nearest: upcoming[0] || null
   };
@@ -391,16 +392,17 @@ async function refreshOfficialReleaseSchedule({ sources, kv, fetchImpl = fetch, 
       const ovRes = await fetchImpl("https://raw.githubusercontent.com/maraniejabertahil-lgtm/ph-exam-result/main/data/advisory_overrides.json", { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(5000) });
       if (ovRes.ok) advisoryOverrides = await ovRes.json();
     } catch {}
-    const rawUpcoming = schedules.flatMap((item) => item.upcoming);
+    const rawUpcoming = schedules.flatMap((item) => item.parsed_rows || item.upcoming);
     for (const item of rawUpcoming) {
       const ov = advisoryOverrides?.[`${item.exam}|${item.target_release_date}`];
       if (ov && ov.date) {
         item.target_release_date = ov.date;
         item.target_release_label = ov.label || ov.date;
         item.days_until = daysUntil(ov.date, now);
+        item.status = item.days_until >= 0 ? "scheduled" : "past";
       }
     }
-    const upcoming = deduplicateScheduleRows(rawUpcoming)
+    const upcoming = deduplicateScheduleRows(rawUpcoming.filter((item) => item.days_until >= 0))
       .sort((a, b) => a.target_release_date.localeCompare(b.target_release_date) || a.exam.localeCompare(b.exam));
     const unparsed = schedules.flatMap((item) => item.unparsed_target_dates);
     const snapshot = {
