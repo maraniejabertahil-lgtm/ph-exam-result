@@ -1,0 +1,92 @@
+name: summary-post
+
+# Summary Post: After-release passing rate infographic card (1080x1350).
+# Runs 6 minutes after social-post finishes (and verifies quick-post already ran).
+# Backup hourly check at :30 catches any missed release.
+# Nothing is posted unless repository variable SUMMARY_POST_ON is "true".
+
+on:
+  workflow_run:
+    workflows: ["social-post"]
+    types: [completed]
+  schedule:
+    - cron: "30 * * * *"
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Test or force slug, e.g. december-2026-agriculturists (leave empty for recent releases)"
+        required: false
+        default: ""
+      skip_wait:
+        description: "Skip 6-minute wait (automatic on manual runs)"
+        type: boolean
+        default: true
+      dry_run:
+        description: "Test only: build card and caption without committing or posting to Facebook"
+        type: boolean
+        default: true
+
+permissions: { contents: write }
+concurrency: { group: summary-post, cancel-in-progress: false }
+
+env:
+  FORCE_SLUG: ${{ inputs.slug }}
+  DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'true' || 'false' }}
+  SUMMARY_POST_ON: ${{ vars.SUMMARY_POST_ON }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  summary:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Wait 6 minutes after social-post (automatic runs only)
+        if: ${{ github.event_name == 'workflow_run' && env.DRY_RUN != 'true' }}
+        run: sleep 360
+      - name: Install Pillow, requests and sans font
+        run: |
+          pip install requests pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation >/dev/null 2>&1 || true
+      - name: Build passing-rate summary card(s)
+        run: python summary/summary_post.py prepare
+      - name: Upload preview cards on dry run
+        if: ${{ env.DRY_RUN == 'true' }}
+        uses: actions/upload-artifact@v4
+        with: { name: summary-card-preview, path: summary/cards/, if-no-files-found: ignore }
+      - name: Save cards to GitHub first so Facebook can download the image
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A summary
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: summary post cards"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save summary post cards"; exit 1
+      - name: Post pending summary cards to Facebook
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: python summary/summary_post.py send
+      - name: Save posted record so nothing is sent twice
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A summary
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: summary post record"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save summary post record"; exit 1
