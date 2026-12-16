@@ -1,0 +1,86 @@
+name: commando
+# Unified Smart Commando (Training/Testing Ready).
+# Only installs the hidden browser (Playwright) if Stage 1 says Google Drive blocked downloading.
+# Switch: set repository variable COMMANDO_ON = "true" to enable live runs.
+
+on:
+  repository_dispatch:
+    types: [commando]
+  workflow_dispatch:
+    inputs:
+      list_url:
+        description: "Google Drive file URL or direct PRC .pdf URL"
+        required: true
+      passed:
+        description: "Expected number of passers (optional)"
+        required: false
+        default: ""
+      slug:
+        description: "Optional exam slug for output naming"
+        required: false
+        default: "commando-exact"
+      dry_run:
+        description: "Test only: read & report stats without saving output"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commando-${{ github.event.client_payload.slug || inputs.slug || 'default' }}
+  cancel-in-progress: false
+
+env:
+  COMMANDO_ON: ${{ vars.COMMANDO_ON }}
+  DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'true' || 'false' }}
+  LIST_URL: ${{ github.event.client_payload.list_url || inputs.list_url }}
+  PASSED: ${{ github.event.client_payload.passed || inputs.passed }}
+  SLUG: ${{ github.event.client_payload.slug || inputs.slug || 'commando-exact' }}
+
+jobs:
+  run:
+    if: ${{ vars.COMMANDO_ON == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            commando/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install lightweight Stage 1 libraries
+        run: pip install -q requests beautifulsoup4 pypdfium2
+
+      - name: Stage 1 — Try fast direct PDF reading
+        id: s1
+        run: |
+          set +e
+          python commando/commando.py --stage pdf --out "work/${SLUG}.json"
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Install hidden browser (only if Stage 1 was blocked)
+        if: ${{ steps.s1.outputs.rc == '3' }}
+        run: |
+          pip install -q playwright
+          playwright install chromium
+
+      - name: Stage 2 — Read view-only Google Drive page directly
+        id: s2
+        if: ${{ steps.s1.outputs.rc == '3' }}
+        run: python commando/commando.py --stage dom --out "work/${SLUG}.json"
+
+      - name: Upload extracted JSON
+        if: ${{ env.DRY_RUN != 'true' && (steps.s1.outputs.rc == '0' || steps.s2.outcome == 'success') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: commando-${{ env.SLUG }}
+          path: work/${{ env.SLUG }}.json
+          retention-days: 7
