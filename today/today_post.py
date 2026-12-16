@@ -39,10 +39,10 @@ CARDS = HERE / "cards"
 LOG = HERE / "posts.json"
 RELEASES_F = ROOT / "data" / "releases.json"
 TEMPLATE_CANDIDATES = [
+    HERE / "Schedule Advisory - Facebook announcement - Today target release.png",
     HERE / "template.png",
     HERE / "template.jpg",
     HERE / "template.jpeg",
-    HERE / "Schedule_Advisory_-_Facebook_announcement_-_Today_target_release.png",
 ]
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
