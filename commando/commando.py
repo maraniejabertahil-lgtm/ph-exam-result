@@ -117,9 +117,7 @@ def is_switch_on(force: bool = False) -> bool:
     if force:
         return True
     val = os.environ.get("COMMANDO_ON", "").strip().lower()
-    if not val:
-        return "GITHUB_ACTIONS" not in os.environ
-    return val == "true"
+    return val != "false"
 
 
 # ------------------------------------------------------------------ text parsing
@@ -251,6 +249,46 @@ def audit_rows(rows: dict[int, str], passed: int | None, saw_eof: bool) -> dict:
         "short_or_no_comma": short_names,
         "confidence": confidence,
     }
+
+
+def split_by_letter_groups(rows: dict[int, str]) -> dict[str, dict[str, str]]:
+    """Split extracted rows into A-G, H-O, P-Z buckets by first letter of surname."""
+    groups: dict[str, dict[str, str]] = {"A-G": {}, "H-O": {}, "P-Z": {}}
+    for k in sorted(rows):
+        name = rows[k]
+        ch = re.sub(r"[^A-ZÑ]", "", name.upper())[:1]
+        if ch == "Ñ":
+            ch = "N"
+        if "A" <= ch <= "G":
+            bucket = "A-G"
+        elif "H" <= ch <= "O":
+            bucket = "H-O"
+        else:
+            bucket = "P-Z"
+        groups[bucket][str(k)] = name
+    return groups
+
+
+def write_split_outputs(rows: dict[int, str], split_dir: str, out_path: Path, audit: dict) -> dict[str, int]:
+    """Write A-G, H-O, P-Z JSON files plus summary stats JSON."""
+    sdir = Path(split_dir)
+    sdir.mkdir(parents=True, exist_ok=True)
+    stem = out_path.stem
+    groups = split_by_letter_groups(rows)
+    counts: dict[str, int] = {}
+    for label, data in groups.items():
+        counts[label] = len(data)
+        (sdir / f"{stem}-{label}.json").write_text(
+            json.dumps([data], ensure_ascii=False), encoding="utf-8"
+        )
+    stats = {
+        "total": len(rows),
+        "groups": counts,
+        "has_nothing_follows": audit.get("has_nothing_follows", False),
+        "confidence": audit.get("confidence", "low"),
+    }
+    (sdir / f"{stem}-stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
+    return counts
 
 
 def predict_page_for_row(row_num: int, rows_per_page: int = 50, first_page_num: int = 2) -> int:
@@ -735,6 +773,8 @@ def main() -> int:
     parser.add_argument("--shard", type=int, default=0, help="0-based shard index for parallel mode")
     parser.add_argument("--total-shards", type=int, default=1, help="Total number of parallel shards (1 = single runner)")
     parser.add_argument("--merge", default="", help="Directory containing part-*.json files to stitch together")
+    parser.add_argument("--save-part", action="store_true", help="Always save part JSON (for matrix read -> merge)")
+    parser.add_argument("--split-dir", default="", help="Optional folder to also write A-G / H-O / P-Z split files")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -755,13 +795,18 @@ def main() -> int:
         print(json.dumps(res, indent=2))
         if not rows:
             return 1
+        groups_preview = {label: len(d) for label, d in split_by_letter_groups(rows).items()}
         if args.dry_run:
             sample = [{str(k): rows[k]} for k in sorted(rows)[:5]]
+            print("DRY RUN split counts:", json.dumps(groups_preview))
             print("DRY RUN sample (first 5):", json.dumps(sample, ensure_ascii=False))
             return 0 if res["ok"] else 2
         out_path = Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps([{str(k): v for k, v in sorted(rows.items())}], ensure_ascii=False))
+        if args.split_dir:
+            write_split_outputs(rows, args.split_dir, out_path, res.get("audit", {}))
+            print(f"wrote split files -> {args.split_dir} {groups_preview}")
         print(f"wrote {len(rows)} rows -> {out_path}")
         return 0 if res["ok"] else 2
 
@@ -781,8 +826,8 @@ def main() -> int:
     )
     rows = res.pop("rows", {})
 
-    # In parallel shard mode, always write part JSON (even in dry-run) so merge can verify 100%.
-    if args.total_shards > 1:
+    # In read->merge mode, always write part JSON (even for 1 shard or dry-run).
+    if args.save_part or args.total_shards > 1:
         part_payload = {
             **res,
             "rows": {str(k): v for k, v in sorted(rows.items())},
@@ -812,6 +857,9 @@ def main() -> int:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps([{str(k): v for k, v in sorted(rows.items())}], ensure_ascii=False))
+    if args.split_dir:
+        groups_preview = write_split_outputs(rows, args.split_dir, out_path, res.get("audit", {}))
+        print(f"wrote split files -> {args.split_dir} {groups_preview}")
     print(f"wrote {len(rows)} rows -> {out_path}")
     return 0 if res["ok"] else 2
 
