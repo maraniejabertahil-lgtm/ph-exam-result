@@ -431,17 +431,23 @@ def hunt_missing_gaps(
     rows: dict[int, str],
     passed: int | None,
     rows_per_page: int = 50,
-    max_jumps: int = 8,
+    max_jumps: int = 20,
+    range_lo: int | None = None,
+    range_hi: int | None = None,
 ) -> int:
     """Self-healing gap hunter: jumps back to exact scroll positions of any missing row numbers."""
-    target = passed or max(rows, default=0)
-    if not target or not frame:
+    if not frame or not rows:
         return 0
-    missing = [i for i in range(1, target + 1) if i not in rows]
+    lo = range_lo if range_lo is not None else 1
+    hi = range_hi if range_hi is not None else (passed or max(rows, default=0))
+    if not hi or hi < lo:
+        return 0
+    missing = [i for i in range(lo, hi + 1) if i not in rows]
     if not missing:
         return 0
 
-    total_pages = max(1, math.ceil(target / rows_per_page))
+    total_est = passed or max(rows, default=hi)
+    total_pages = max(1, math.ceil(total_est / rows_per_page))
     target_page_idxs: list[int] = []
     for m in missing:
         idx = (m - 1) // rows_per_page
@@ -453,8 +459,8 @@ def hunt_missing_gaps(
         before = len(rows)
         y = max(0.0, min(scroll_h, (idx / total_pages) * scroll_h))
         frame.evaluate("y => window.__sc.scrollTop = y", y)
-        for _ in range(5):
-            pg.wait_for_timeout(260)
+        for _ in range(6):
+            pg.wait_for_timeout(240)
             read_frames_dom([frame], seen_pages, rows, passed)
             if len(rows) > before:
                 break
@@ -531,7 +537,7 @@ def run_stage2_dom(
             while time.perf_counter() - t0 < budget_sec:
                 frame.evaluate("y => window.__sc.scrollTop = y", y)
                 empty_n = 0
-                for _ in range(4):
+                for _ in range(6):
                     pg.wait_for_timeout(180)
                     _, empty_n, eof = read_frames_dom([frame], seen_pages, rows, passed)
                     saw_eof = saw_eof or eof
@@ -550,11 +556,20 @@ def run_stage2_dom(
                     break
                 y += step
 
-            # Self-healing pass only when running as a single full reader
-            if not sharded and not is_complete(rows, passed) and time.perf_counter() - t0 < budget_sec:
-                healed_rows = hunt_missing_gaps(
-                    frame, pg, H, seen_pages, rows, passed, rows_per_page=rows_per_page
-                )
+            # Self-healing pass: fill any skipped pages inside this runner's range
+            if rows and time.perf_counter() - t0 < budget_sec:
+                if sharded:
+                    lo = 1 if shard == 0 else min(rows)
+                    hi = passed if (shard == total_shards - 1 and passed) else max(rows)
+                    healed_rows = hunt_missing_gaps(
+                        frame, pg, H, seen_pages, rows, passed,
+                        rows_per_page=rows_per_page, max_jumps=35,
+                        range_lo=lo, range_hi=hi,
+                    )
+                elif not is_complete(rows, passed):
+                    healed_rows = hunt_missing_gaps(
+                        frame, pg, H, seen_pages, rows, passed, rows_per_page=rows_per_page
+                    )
         else:
             pg.mouse.move(viewport_w // 2, viewport_h // 2)
             stagnant = 0
@@ -583,6 +598,7 @@ def run_stage2_dom(
             "scroll_box_found": scroll_box_found,
             "dom_pages_read": len(seen_pages),
             "extracted": len(rows),
+            "healed_rows": healed_rows,
             "first_row": min(rows) if rows else None,
             "last_row": max(rows) if rows else None,
             "has_nothing_follows": saw_eof,
