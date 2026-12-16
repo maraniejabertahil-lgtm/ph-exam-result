@@ -1590,7 +1590,11 @@ async function maybeDispatchLatePost(env) {
   if (r.status === 204) {
     await env.KV.put(LATE_POST_DISPATCHED_KEY, slotKey);
   } else {
-    const TODAY_POST_DISPATCHED_KEY = "today-post-dispatched:v1";
+    console.log("late-post dispatch failed:", r.status);
+  }
+}
+
+const TODAY_POST_DISPATCHED_KEY = "today-post-dispatched:v1";
 
 async function maybeDispatchTodayPost(env) {
   const repo = repoOf(env.GITHUB_REPO);
@@ -1618,6 +1622,7 @@ async function maybeDispatchTodayPost(env) {
   }
 }
 
+const CSC_RSS_CHECKED_KEY = "csc-rss-checked:v1";
 async function extractCscDriveId(rawItem) {
   let txt = decodeEntities(rawItem).replace(/https?:\/\/l\.facebook\.com\/l\.php\?[^"\s<]*u=([^"&\s<]+)/gi, (_m, u) => {
     try { return decodeURIComponent(u); } catch { return u; }
