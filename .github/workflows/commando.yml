@@ -42,7 +42,7 @@ jobs:
   run:
     if: ${{ vars.COMMANDO_ON == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
       - name: Stage 2 — Read view-only Google Drive page directly
         id: s2
         if: ${{ steps.s1.outputs.rc == '3' }}
-        run: python commando/commando.py --stage dom --out "work/${SLUG}.json"
+        run: python commando/commando.py --stage dom --budget 600 --out "work/${SLUG}.json"
 
       - name: Upload extracted JSON
         if: ${{ env.DRY_RUN != 'true' && (steps.s1.outputs.rc == '0' || steps.s2.outcome == 'success') }}
