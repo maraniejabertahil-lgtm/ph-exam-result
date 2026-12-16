@@ -35,7 +35,8 @@ env:
   TEST_RELEASE_DATE: ${{ inputs.test_release_date }}
   SEND_NOW: ${{ inputs.send_now }}
   LATE_POST_ON: ${{ vars.LATE_POST_ON }}
-  LATE_WEBHOOK_URL: ${{ secrets.LATE_WEBHOOK_URL }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
