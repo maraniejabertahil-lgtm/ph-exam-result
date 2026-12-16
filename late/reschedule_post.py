@@ -5,7 +5,7 @@ Stands alone. Nothing imports it, and it imports nothing from the other pipeline
 Triggered via repository_dispatch (type: reschedule-post) from the Cloudflare Worker,
 or manually via workflow_dispatch for testing.
 """
-import json, os, re
+import json, os, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -14,6 +14,9 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from facebook.fb_api import has_credentials, publish_photos
 LOG = HERE / "rescheduled.json"
 CARD = HERE / "Schedule Advisory - Facebook announcement.jpeg"
 MANILA = timezone(timedelta(hours=8))
@@ -115,7 +118,6 @@ def build_caption(changes):
         yr = str(c.get("new_date") or c.get("old_date") or datetime.now(MANILA).year)[:4]
         tag_base = re.sub(r"[^A-Za-z0-9]", "", code or prof)
         old_txt = fmt_date(c.get("old_date", ""))
-
         if c.get("kind") == "rescheduled":
             new_txt = fmt_date(c.get("new_date", ""))
             lines = [
@@ -169,7 +171,6 @@ def build_caption(changes):
         old_s = fmt_short(c.get("old_date", ""))
         new_s = fmt_short(c.get("new_date", "")) if c.get("kind") == "rescheduled" else (c.get("new_label") or "TBA")
         bullets.append(f"• {name}: {old_s} → {new_s}")
-
     lines = [
         bold("SCHEDULE ADVISORY: UPDATED RELEASE DATES"),
         "",
@@ -252,26 +253,23 @@ def main():
     print("image_url:", IMAGE_URL)
 
     if is_test or os.environ.get("DRY_RUN") == "true":
-        print("Dry/Test run: skipping Facebook webhook.")
+        print("Dry/Test run: skipping Facebook post.")
         return
     if os.environ.get("LATE_POST_ON") != "true":
-        print("LATE_POST_ON is not true: skipping Facebook webhook.")
+        print("LATE_POST_ON is not true: skipping Facebook post.")
         return
 
-    hook = os.environ.get("LATE_WEBHOOK_URL")
-    if not hook:
-        alert("⚠️ Reschedule Post failed: LATE_WEBHOOK_URL is not set.")
+    if not has_credentials():
+        alert("⚠️ Reschedule Post failed: FB_PAGE_TOKEN secret is missing.")
         return
 
     now = datetime.now(MANILA).isoformat(timespec="seconds")
-    try:
-        r = requests.post(hook, json={"message": message, "image_url": IMAGE_URL, "slug": slug}, timeout=30)
-        ok, why = r.ok, f"HTTP {r.status_code} {r.text[:120]}"
-    except Exception as ex:
-        ok, why = False, str(ex)[:150]
+    res = publish_photos(message, [IMAGE_URL])
+    ok, why = res["ok"], res["error"][:150]
 
     log.append({"sig": sig, "slug": slug, "changes": changes, "message": message,
-                "status": "posted" if ok else "failed", "error": "" if ok else why, "at": now})
+                "status": "posted" if ok else "failed", "error": "" if ok else why,
+                **({"post_id": res["post_id"]} if res.get("post_id") else {}), "at": now})
     save_log(log)
 
     if ok:
