@@ -2,7 +2,7 @@
 (pdfplumber + Tesseract OCR fallback for scanned PDFs), save any updated release
 date into data/advisory_overrides.json, and post the Reschedule Notice automatically.
 """
-import json, os, re, subprocess, tempfile
+import json, os, re, subprocess, sys, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -13,6 +13,9 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from facebook.fb_api import has_credentials, publish_photos
 OVERRIDES_PATH = ROOT / "data" / "advisory_overrides.json"
 MANILA = timezone(timedelta(hours=8))
 WATCHER = os.environ.get("WATCHER_URL", "https://ph-exam-result-watcher.maranie-jaber-tahil.workers.dev").rstrip("/")
@@ -160,14 +163,20 @@ def main():
     if any(e.get("sig") == sig and e.get("status") == "posted" for e in log):
         print("Already posted this exact reschedule notice:", sig)
         return
-    if CARD.exists() and os.environ.get("LATE_POST_ON") == "true" and os.environ.get("LATE_WEBHOOK_URL"):
+    if CARD.exists() and os.environ.get("LATE_POST_ON") == "true":
+        if not has_credentials():
+            alert("⚠️ Auto-read PRC advisory updated schedule, but FB_PAGE_TOKEN secret is missing.")
+            return
         message, slug = build_caption(changed_exams)
-        hook = os.environ["LATE_WEBHOOK_URL"]
-        resp = requests.post(hook, json={"message": message, "image_url": IMAGE_URL, "slug": slug}, timeout=30)
+        res = publish_photos(message, [IMAGE_URL])
+        ok = res["ok"]
         log.append({"sig": sig, "slug": slug, "changes": changed_exams, "message": message,
-                    "status": "posted" if resp.ok else "failed", "at": datetime.now(MANILA).isoformat(timespec="seconds")})
+                    "status": "posted" if ok else "failed",
+                    **({"error": res["error"][:150]} if not ok else {}),
+                    **({"post_id": res["post_id"]} if res.get("post_id") else {}),
+                    "at": datetime.now(MANILA).isoformat(timespec="seconds")})
         save_log(log)
-        alert(f"📣 Auto-read PRC advisory & updated {len(changed_exams)} exam(s) to {changed_exams[0]['new_label']} (Facebook: {'posted' if resp.ok else 'failed'}).")
+        alert(f"📣 Auto-read PRC advisory & updated {len(changed_exams)} exam(s) to {changed_exams[0]['new_label']} (Facebook: {'posted' if ok else 'failed'}).")
 
 
 if __name__ == "__main__":
