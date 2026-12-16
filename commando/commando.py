@@ -2,18 +2,19 @@
 
 Combines Stage 1 (Direct PDF + pypdfium2 in RAM) and Stage 2 (View-Only Browser DOM
 on Google Drive /preview) with smart self-healing, 50-row/Page-2 prediction, gap
-hunting, and automatic quality auditing.
+hunting, automatic quality auditing, and parallel shard + merge support.
 
 Leaves all existing repository files untouched.
 
 Switch:
   COMMANDO_ON=true   (required for live CI runs unless --force or --dry-run)
-  DRY_RUN=true       (test run: extract & report stats without writing output)
+  DRY_RUN=true       (test run: extract & report stats without writing final output)
 
 Modes:
   --stage auto       (default) Try Stage 1 first, auto-switch to Stage 2 if blocked
   --stage pdf        Run Stage 1 only (fast RAM PDF check)
   --stage dom        Run Stage 2 only (view-only Drive /preview DOM reader)
+  --merge DIR        Stitch parallel shard part-*.json files in DIR into one verified JSON
 """
 from __future__ import annotations
 
@@ -225,6 +226,7 @@ def audit_rows(rows: dict[int, str], passed: int | None, saw_eof: bool) -> dict:
             short_names += 1
         first_ch = re.sub(r"[^A-ZÑ]", "", nm)[:1]
         if first_ch and prev_first and first_ch < prev_first:
+            # Allow Ñ to sort near N in Philippine PRC lists
             if not (prev_first == "Ñ" and first_ch >= "N") and not (first_ch == "Ñ" and prev_first <= "O"):
                 order_warnings += 1
         prev_first = first_ch
@@ -260,6 +262,18 @@ def predict_total_rendered_pages(passed: int | None, rows_per_page: int = 50) ->
     if not passed or passed <= 0:
         return None
     return math.ceil(passed / max(1, rows_per_page))
+
+
+def compute_shard_bounds(scroll_h: float, view_h: float, shard: int, total_shards: int) -> tuple[float, float]:
+    """Return (y_start, y_end) with overlap so boundary pages are never skipped."""
+    if total_shards <= 1:
+        return 0.0, scroll_h
+    overlap = max(200.0, view_h * 0.8)
+    raw_start = (shard / total_shards) * scroll_h
+    raw_end = ((shard + 1) / total_shards) * scroll_h
+    y_start = max(0.0, raw_start - overlap)
+    y_end = min(scroll_h, raw_end + overlap)
+    return y_start, y_end
 
 
 # ------------------------------------------------------------------ Stage 1: Direct RAM PDF
@@ -451,10 +465,12 @@ def hunt_missing_gaps(
 def run_stage2_dom(
     url: str,
     passed: int | None = None,
-    budget_sec: int = 90,
+    budget_sec: int = 180,
     rows_per_page: int = 50,
     viewport_w: int = 1200,
     viewport_h: int = 1600,
+    shard: int = 0,
+    total_shards: int = 1,
 ) -> dict:
     try:
         from playwright.sync_api import sync_playwright
@@ -470,6 +486,7 @@ def run_stage2_dom(
     if not fid:
         return {"ok": False, "stage": "dom", "mode": "invalid_url", "reason": "Not a Google Drive URL."}
 
+    sharded = total_shards > 1
     preview_url = f"https://drive.google.com/file/d/{fid}/preview"
     t0 = time.perf_counter()
     rows: dict[int, str] = {}
@@ -508,7 +525,8 @@ def run_stage2_dom(
         if info and frame:
             scroll_box_found = True
             H, C = info["h"], info["c"]
-            y = 0.0
+            y_start, y_end = compute_shard_bounds(H, C, shard, total_shards)
+            y = y_start
             step = C * 0.6
             while time.perf_counter() - t0 < budget_sec:
                 frame.evaluate("y => window.__sc.scrollTop = y", y)
@@ -523,15 +541,17 @@ def run_stage2_dom(
                     empty_pages_total += empty_n
                 if len(seen_pages) == 0 and empty_pages_total >= 3:
                     break
-                if saw_eof and (not passed or is_complete(rows, passed)):
-                    break
-                if passed and is_complete(rows, passed):
-                    break
-                if y + C >= H:
+                if not sharded:
+                    if saw_eof and (not passed or is_complete(rows, passed)):
+                        break
+                    if passed and is_complete(rows, passed):
+                        break
+                if y + C >= H or (sharded and y >= y_end):
                     break
                 y += step
 
-            if not is_complete(rows, passed) and time.perf_counter() - t0 < budget_sec:
+            # Self-healing pass only when running as a single full reader
+            if not sharded and not is_complete(rows, passed) and time.perf_counter() - t0 < budget_sec:
                 healed_rows = hunt_missing_gaps(
                     frame, pg, H, seen_pages, rows, passed, rows_per_page=rows_per_page
                 )
@@ -553,6 +573,24 @@ def run_stage2_dom(
         br.close()
 
     elapsed = round(time.perf_counter() - t0, 2)
+    if sharded:
+        return {
+            "ok": bool(rows),
+            "stage": "dom_shard",
+            "mode": "shard" if rows else "empty_shard",
+            "shard": shard,
+            "total_shards": total_shards,
+            "scroll_box_found": scroll_box_found,
+            "dom_pages_read": len(seen_pages),
+            "extracted": len(rows),
+            "first_row": min(rows) if rows else None,
+            "last_row": max(rows) if rows else None,
+            "has_nothing_follows": saw_eof,
+            "empty_dom_pages": empty_pages_total,
+            "total_sec": elapsed,
+            "rows": rows,
+        }
+
     if not rows:
         return {
             "ok": False,
@@ -581,14 +619,61 @@ def run_stage2_dom(
     }
 
 
+# ------------------------------------------------------------------ Merge Parallel Shards
+def merge_parts(parts_dir: str, passed: int | None = None) -> dict:
+    pdir = Path(parts_dir)
+    part_files = sorted(pdir.rglob("part-*.json"))
+    if not part_files:
+        return {
+            "ok": False,
+            "stage": "merge",
+            "mode": "no_parts",
+            "reason": f"No part-*.json files found under {parts_dir}.",
+        }
+
+    rows: dict[int, str] = {}
+    saw_eof = False
+    shards_loaded = 0
+    shard_times: list[float] = []
+    pages_sum = 0
+    for pf in part_files:
+        try:
+            data = json.loads(pf.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        shards_loaded += 1
+        saw_eof = saw_eof or bool(data.get("has_nothing_follows"))
+        if data.get("total_sec") is not None:
+            shard_times.append(float(data["total_sec"]))
+        pages_sum += int(data.get("dom_pages_read") or 0)
+        for k, v in (data.get("rows") or {}).items():
+            rows.setdefault(int(k), v)
+
+    audit = audit_rows(rows, passed, saw_eof)
+    ok = is_complete(rows, passed)
+    return {
+        "ok": ok,
+        "stage": "dom_parallel_merge",
+        "mode": "exact" if ok else ("partial" if rows else "empty"),
+        "shards_loaded": shards_loaded,
+        "slowest_shard_sec": round(max(shard_times), 2) if shard_times else 0.0,
+        "fastest_shard_sec": round(min(shard_times), 2) if shard_times else 0.0,
+        "total_pages_seen_with_overlap": pages_sum,
+        "audit": audit,
+        "rows": rows,
+    }
+
+
 # ------------------------------------------------------------------ Unified Brain
 def run_commando(
     url: str,
     passed: int | None = None,
     stage: str = "auto",
     timeout: int = 45,
-    budget_sec: int = 90,
+    budget_sec: int = 180,
     rows_per_page: int = 50,
+    shard: int = 0,
+    total_shards: int = 1,
 ) -> dict:
     if stage in ("auto", "pdf"):
         res1 = run_stage1_pdf(url, passed=passed, timeout=timeout)
@@ -596,19 +681,29 @@ def run_commando(
             return res1
         if res1.get("mode") == "unavailable":
             res2 = run_stage2_dom(
-                url, passed=passed, budget_sec=budget_sec, rows_per_page=rows_per_page
+                url,
+                passed=passed,
+                budget_sec=budget_sec,
+                rows_per_page=rows_per_page,
+                shard=shard,
+                total_shards=total_shards,
             )
             res2["escalated_from"] = "pdf_unavailable"
             return res2
         return res1
 
     return run_stage2_dom(
-        url, passed=passed, budget_sec=budget_sec, rows_per_page=rows_per_page
+        url,
+        passed=passed,
+        budget_sec=budget_sec,
+        rows_per_page=rows_per_page,
+        shard=shard,
+        total_shards=total_shards,
     )
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Commando Unified Smart Extractor (PDF + View-Only DOM).")
+    parser = argparse.ArgumentParser(description="Commando Unified Smart Extractor (PDF + Parallel View-Only DOM).")
     parser.add_argument("--url", default=os.environ.get("LIST_URL", "").strip(), help="Google Drive or PDF URL")
     parser.add_argument(
         "--passed",
@@ -619,13 +714,16 @@ def main() -> int:
     parser.add_argument("--stage", choices=("auto", "pdf", "dom"), default="auto", help="Which stage to run")
     parser.add_argument("--out", default=os.environ.get("OUT_FILE", "work/commando_exact.json"), help="Output JSON path")
     parser.add_argument("--timeout", type=int, default=45, help="Stage 1 HTTP timeout (s)")
-    parser.add_argument("--budget", type=int, default=90, help="Stage 2 browser budget (s)")
+    parser.add_argument("--budget", type=int, default=180, help="Stage 2 browser budget (s)")
     parser.add_argument("--rows-per-page", type=int, default=50, help="Rows per page hint (PRC default: 50)")
+    parser.add_argument("--shard", type=int, default=0, help="0-based shard index for parallel mode")
+    parser.add_argument("--total-shards", type=int, default=1, help="Total number of parallel shards (1 = single runner)")
+    parser.add_argument("--merge", default="", help="Directory containing part-*.json files to stitch together")
     parser.add_argument(
         "--dry-run",
         action="store_true",
         default=os.environ.get("DRY_RUN", "").lower() == "true",
-        help="Test mode: inspect & report without writing output",
+        help="Test mode: inspect & report without writing final output",
     )
     parser.add_argument("--force", action="store_true", help="Bypass COMMANDO_ON switch")
     args = parser.parse_args()
@@ -633,6 +731,24 @@ def main() -> int:
     if not args.dry_run and not is_switch_on(force=args.force):
         print("COMMANDO_ON is not 'true': Commando is switched OFF.")
         return 0
+
+    # Merge mode: combine parallel shard outputs
+    if args.merge:
+        res = merge_parts(args.merge, passed=args.passed)
+        rows = res.pop("rows", {})
+        print(json.dumps(res, indent=2))
+        if not rows:
+            return 1
+        if args.dry_run:
+            sample = [{str(k): rows[k]} for k in sorted(rows)[:5]]
+            print("DRY RUN sample (first 5):", json.dumps(sample, ensure_ascii=False))
+            return 0 if res["ok"] else 2
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps([{str(k): v for k, v in sorted(rows.items())}], ensure_ascii=False))
+        print(f"wrote {len(rows)} rows -> {out_path}")
+        return 0 if res["ok"] else 2
+
     if not args.url:
         print("No --url / LIST_URL provided; nothing to do.")
         return 1
@@ -644,10 +760,30 @@ def main() -> int:
         timeout=args.timeout,
         budget_sec=args.budget,
         rows_per_page=args.rows_per_page,
+        shard=args.shard,
+        total_shards=args.total_shards,
     )
     rows = res.pop("rows", {})
+
+    # In parallel shard mode, always write part JSON (even in dry-run) so merge can verify 100%.
+    if args.total_shards > 1:
+        part_payload = {
+            **res,
+            "rows": {str(k): v for k, v in sorted(rows.items())},
+        }
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(part_payload, ensure_ascii=False))
+        print(json.dumps(res, indent=2))
+        return 0 if (rows or res.get("mode") == "empty_shard") else 1
+
     print(json.dumps(res, indent=2))
 
+    # Exit codes for GitHub Actions routing:
+    #   0 = exact success
+    #   2 = partial (missing some rows)
+    #   3 = unavailable (Stage 1 blocked, needs Stage 2)
+    #   1 = scanned / error (needs OCR fallback)
     if res.get("mode") == "unavailable":
         return 3
     if not rows:
