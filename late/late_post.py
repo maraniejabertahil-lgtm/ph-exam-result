@@ -15,6 +15,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from facebook.fb_api import has_credentials, publish_photos
 CARDS = HERE / "cards"
 LOG = HERE / "posts.json"
 TEMPLATE = HERE / "IMG_1188.jpeg"                  # the blank card with the blue pill
@@ -144,6 +147,7 @@ def draw_card(template, short, code, date_text, out):
     img = Image.open(template).convert("RGB")
     W, H = img.size
     d = ImageDraw.Draw(img)
+
     f = font(int(H * 0.085))
     words, lines, line = short.split(), [], ""
     for w in words:
@@ -158,11 +162,14 @@ def draw_card(template, short, code, date_text, out):
     for ln in lines:
         d.text((W / 2, y), ln, font=f, fill=NAVY, anchor="mm")
         y += H * 0.09
+
     if code:
         f = fit(d, code, W * 0.50, int(H * 0.034))
         d.text((W / 2, H * 0.418), code, font=f, fill=WHITE, anchor="mm")
+
     f = fit(d, date_text, W * 0.62, int(H * 0.055))
     d.text((W * 0.30, H * 0.607), date_text, font=f, fill=DATE_BLUE, anchor="lm")
+
     img.save(out, "JPEG", quality=92)
 
 
@@ -176,7 +183,7 @@ def load_log():
 
 
 def save_log(log):
-    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+    LOG.write_text(json.dumps(log[-400:], indent=1))
 
 
 def alert(text):
@@ -295,7 +302,6 @@ def cmd_send():
     if not send_now and slot is None:
         print(f"{now:%H:%M} Manila time is not a posting hour: nothing to do")
         return
-    hook = os.environ.get("LATE_WEBHOOK_URL")
     log = load_log()
     for e in log:
         if e["status"] != "pending":
@@ -306,18 +312,18 @@ def cmd_send():
             e["status"] = "cancelled"
             alert(f"ℹ️ Late Post cancelled for {e['exam']}: its results are already published.")
             continue
+        if not has_credentials():
+            alert(f"⚠️ Late Post failed for {e['exam']}: FB_PAGE_TOKEN secret is missing.")
+            save_log(log)
+            return
         e["tries"] += 1
-        try:
-            if not hook:
-                raise RuntimeError("LATE_WEBHOOK_URL is not set")
-            r = requests.post(hook, json={"message": e["message"], "image_url": e["image_url"], "slug": e["slug"]},
-                              timeout=30)
-            ok, why = r.ok, f"HTTP {r.status_code} {r.text[:120]}"
-        except Exception as ex:
-            ok, why = False, str(ex)[:150]
+        res = publish_photos(e["message"], [e["image_url"]])
+        ok, why = res["ok"], res["error"][:150]
         if ok:
             e["status"] = "posted"
             e["posted_at"] = now.isoformat(timespec="seconds")
+            if res.get("post_id"):
+                e["post_id"] = res["post_id"]
             alert(f"📣 Late Post sent: {e['exam']} ({e['release_date']}, {e.get('slot', 'manual')})")
         else:
             print(f"post failed ({e['tries']}/5): {why}")
