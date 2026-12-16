@@ -1,7 +1,7 @@
 """Quick Post: one Facebook post with the reusable "Results Are Out!" graphic.
 Runs in two steps (.github/workflows/quick-post.yml):
   prepare  validate the exam data, image, and caption (nothing is sent)
-  send     verify the live results page opens, then send the post to Make
+  send     verify the live results page opens, then post directly to Facebook via Graph API
 Only this file and quick-post.yml touch Facebook. The site pipelines never post.
 """
 import json, os, re, sys, time
@@ -10,6 +10,9 @@ from urllib.parse import quote
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from facebook.fb_api import has_credentials, publish_photos
 CFG = json.loads((ROOT / "config.json").read_text())
 CODES = json.loads((ROOT / "facebook" / "exam_codes.json").read_text())
 SENT_F = ROOT / "facebook" / "sent.json"
@@ -27,7 +30,6 @@ slug = os.environ.get("SLUG", "").strip()
 dry = os.environ.get("DRY_RUN") == "true"
 TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
-HOOK = os.environ.get("LATE_WEBHOOK_URL") or os.environ.get("FB_WEBHOOK_URL")
 
 # Profession title for the headline, by exam code (from the PRC reference list).
 TITLES = {
@@ -239,8 +241,8 @@ def send():
     if dry:
         print("DRY RUN: nothing was sent and nothing was saved")
         return
-    if not HOOK:
-        tg(f"⚠️ Quick Post failed for {slug}: LATE_WEBHOOK_URL secret is missing.")
+    if not has_credentials():
+        tg(f"⚠️ Quick Post failed for {slug}: FB_PAGE_TOKEN secret is missing.")
         raise SystemExit(1)
     if not picture_ready(man["image_url"]):
         tg(f"⚠️ Quick Post HELD for {slug}: {CARD.name} is not reachable on GitHub. Nothing was posted.")
@@ -249,25 +251,19 @@ def send():
         tg(f"⚠️ Quick Post HELD for {slug}: the results page did not open. Nothing was posted.")
         raise SystemExit(1)
 
-    payload = {
-        "message": man["message"],
-        "image_url": man["image_url"],
-        "slug": slug,
-        "exam": man["exam"],
-    }
-    try:
-        r = requests.post(HOOK, json=payload, timeout=30)
-        ok, status, body = r.ok, str(r.status_code), r.text[:150]
-    except requests.RequestException as e:
-        ok, status, body = False, "error", str(e)[:150]
-
-    if not ok:
-        tg(f"⚠️ Quick Post failed for {slug}: {status} {body}")
+    res = publish_photos(
+        man["message"],
+        [man["image_url"]],
+        comment=f"View full list here: {SITE}/{slug}/",
+    )
+    if not res["ok"]:
+        tg(f"⚠️ Quick Post failed for {slug}: {res['error'][:180]}")
         raise SystemExit(1)
 
-    # Record the post only after Make accepted it, so a failed send can be retried.
+    # Record the post only after Facebook accepted it, so a failed send can be retried.
     sent = load_sent()
     sent.append({"slug": slug, "exam": man["exam"], "code": man["code"], "tag": man["tag"],
+                 **({"post_id": res["post_id"]} if res.get("post_id") else {}),
                  "at": int(time.time() * 1000)})
     save_sent(sent)
     tg(f"Quick Post sent: {man['exam']}\n{SITE}/{slug}/")
