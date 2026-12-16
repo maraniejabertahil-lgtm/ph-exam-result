@@ -1,10 +1,12 @@
 name: commando
-# Unified Smart Commando — 12-Job Parallel Mode.
-# 1. "probe" tries fast direct PDF download first.
-# 2. Only if Google Drive blocks downloading (view-only), 12 "read" jobs run at the same time,
-#    each reading 1/12 of the pages with overlap so nothing is missed.
-# 3. "merge" stitches all 12 parts into one verified file and checks 100% accuracy.
-# Switch: set repository variable COMMANDO_ON = "true" to enable live runs.
+# Unified Smart Commando — Items 1, 2, and 3.
+# 1. Smart helper count: 1 helper for small lists (<= 5,000), 12 helpers for big lists (> 5,000).
+# 2. Saved browser copy (actions/cache) so GitHub skips re-downloading Chromium on future runs.
+# 3. Safety switch (vars.COMMANDO_ON):
+#      - Blank or "true" -> Commando is ON by default and runs first.
+#      - "false"         -> Commando stays OFF; your old system runs normally.
+#      - If a PDF is a scanned photo or incomplete,
+#                            it automatically triggers process.yml (your old OCR system) as backup.
 
 on:
   repository_dispatch:
@@ -22,13 +24,18 @@ on:
         description: "Optional exam slug for output naming"
         required: false
         default: "commando-exact"
+      article_url:
+        description: "Optional PRC article URL (used only if falling back to OCR)"
+        required: false
+        default: ""
       dry_run:
-        description: "Test only: read & report stats without saving final output"
+        description: "Test only: read & report stats without saving output"
         type: boolean
         default: true
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: commando-${{ github.event.client_payload.slug || inputs.slug || 'default' }}
@@ -38,17 +45,19 @@ env:
   COMMANDO_ON: ${{ vars.COMMANDO_ON }}
   DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'true' || 'false' }}
   LIST_URL: ${{ github.event.client_payload.list_url || inputs.list_url }}
+  ARTICLE_URL: ${{ github.event.client_payload.url || inputs.article_url }}
   PASSED: ${{ github.event.client_payload.passed || inputs.passed }}
   SLUG: ${{ github.event.client_payload.slug || inputs.slug || 'commando-exact' }}
-  TOTAL_SHARDS: "12"
 
 jobs:
   probe:
-    if: ${{ vars.COMMANDO_ON == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    if: ${{ vars.COMMANDO_ON != 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       rc: ${{ steps.s1.outputs.rc }}
+      matrix_json: ${{ steps.plan.outputs.matrix_json }}
+      total_shards: ${{ steps.plan.outputs.total_shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,8 +77,25 @@ jobs:
         run: |
           set +e
           python commando/commando.py --stage pdf --out "work/${SLUG}.json"
-          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" = "1" ] || [ "$rc" = "2" ]; then
+            echo "FALLBACK_OCR_NEEDED=true (Stage 1 rc=$rc)"
+          fi
           exit 0
+
+      - name: Pick smart helper count (1 for small lists, 12 for big lists)
+        id: plan
+        run: |
+          if [ -n "${PASSED}" ] && [ "${PASSED}" -gt 5000 ] 2>/dev/null; then
+            echo 'matrix_json=[0,1,2,3,4,5,6,7,8,9,10,11]' >> "$GITHUB_OUTPUT"
+            echo 'total_shards=12' >> "$GITHUB_OUTPUT"
+            echo "Big list (${PASSED}) -> using 12 parallel helpers"
+          else
+            echo 'matrix_json=[0]' >> "$GITHUB_OUTPUT"
+            echo 'total_shards=1' >> "$GITHUB_OUTPUT"
+            echo "Small/medium list (${PASSED:-unknown}) -> using 1 helper"
+          fi
 
       - name: Upload extracted JSON (if Stage 1 succeeded)
         if: ${{ env.DRY_RUN != 'true' && steps.s1.outputs.rc == '0' }}
@@ -79,6 +105,17 @@ jobs:
           path: work/${{ env.SLUG }}.json
           retention-days: 7
 
+      - name: Auto-fallback to existing OCR workflow (if Stage 1 found scanned/partial PDF)
+        if: ${{ env.DRY_RUN != 'true' && env.ARTICLE_URL != '' && (steps.s1.outputs.rc == '1' || steps.s1.outputs.rc == '2') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Commando Stage 1 cannot complete cleanly (rc=${{ steps.s1.outputs.rc }}). Handing off to process.yml..."
+          gh workflow run process.yml \
+            -f url="${ARTICLE_URL}" \
+            -f list_url="${LIST_URL}" \
+            -f passed="${PASSED}"
+
   read:
     needs: probe
     if: ${{ needs.probe.outputs.rc == '3' }}
@@ -87,7 +124,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: ${{ fromJson(needs.probe.outputs.matrix_json) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -99,17 +136,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Stage 2 browser libraries
-        run: |
-          pip install -q requests beautifulsoup4 playwright
-          playwright install chromium
+      - name: Restore saved hidden browser copy
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
 
-      - name: Read slice ${{ matrix.shard }} of 12
+      - name: Install Stage 2 browser libraries
+        run: pip install -q requests beautifulsoup4 playwright
+
+      - name: Download hidden browser (only if not cached yet)
+        if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+
+      - name: Read slice ${{ matrix.shard }} of ${{ needs.probe.outputs.total_shards }}
         run: |
           python commando/commando.py \
             --stage dom \
+            --save-part \
             --shard "${{ matrix.shard }}" \
-            --total-shards "${TOTAL_SHARDS}" \
+            --total-shards "${{ needs.probe.outputs.total_shards }}" \
             --budget 180 \
             --out "parts/part-${{ matrix.shard }}.json"
 
@@ -139,7 +186,7 @@ jobs:
       - name: Install minimal libraries
         run: pip install -q requests beautifulsoup4
 
-      - name: Download all 12 slices
+      - name: Download all slices
         uses: actions/download-artifact@v4
         with:
           pattern: commando-part-*
@@ -147,16 +194,39 @@ jobs:
           merge-multiple: true
 
       - name: Stitch & verify 100% accuracy
+        id: m
         run: |
+          set +e
           python commando/commando.py \
             --merge parts \
             --passed "${PASSED}" \
             --out "work/${SLUG}.json"
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" != "0" ]; then
+            echo "FALLBACK_OCR_NEEDED=true (merge rc=$rc)"
+          fi
+          exit 0
 
-      - name: Upload final merged JSON
-        if: ${{ env.DRY_RUN != 'true' }}
+      - name: Upload final merged JSON (if 100% exact)
+        if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.rc == '0' }}
         uses: actions/upload-artifact@v4
         with:
           name: commando-${{ env.SLUG }}
           path: work/${{ env.SLUG }}.json
           retention-days: 7
+
+      - name: Auto-fallback to existing OCR workflow (if incomplete)
+        if: ${{ env.DRY_RUN != 'true' && env.ARTICLE_URL != '' && steps.m.outputs.rc != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Commando merge incomplete (rc=${{ steps.m.outputs.rc }}). Handing off to process.yml..."
+          gh workflow run process.yml \
+            -f url="${ARTICLE_URL}" \
+            -f list_url="${LIST_URL}" \
+            -f passed="${PASSED}"
+
+      - name: Fail job if dry-run was incomplete
+        if: ${{ steps.m.outputs.rc != '0' }}
+        run: exit ${{ steps.m.outputs.rc }}
