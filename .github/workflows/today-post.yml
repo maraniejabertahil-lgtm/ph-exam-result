@@ -1,0 +1,93 @@
+name: today-post
+
+# Today Post: posts "TODAY" target-release updates at 08:00 AM and 06:00 PM Manila time,
+# strictly for exams due TODAY that are STILL PENDING.
+# Dispatched on the minute by Cloudflare Worker at 08:00 & 18:00 Manila time (with cron backup).
+# Stops and cancels immediately if results are already published.
+# Nothing is posted unless repository variable TODAY_POST_ON is "true".
+
+on:
+  repository_dispatch:
+    types: [today-post]
+  schedule:
+    - cron: "15 0,10 * * *"
+  workflow_dispatch:
+    inputs:
+      test_exam:
+        description: "Test only: exam name, e.g. Radiologic Technologists"
+        required: false
+        default: ""
+      test_release_date:
+        description: "Test only: target release date (YYYY-MM-DD, defaults to today Manila time)"
+        required: false
+        default: ""
+      send_now:
+        description: "Send now: post pending cards immediately, ignoring 08:00 / 18:00 hour check (manual use only)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Test only: build card and caption without committing or posting to Facebook"
+        type: boolean
+        default: true
+
+permissions: { contents: write }
+concurrency: { group: today-post, cancel-in-progress: false }
+
+env:
+  TEST_EXAM: ${{ inputs.test_exam }}
+  TEST_RELEASE_DATE: ${{ inputs.test_release_date }}
+  SEND_NOW: ${{ inputs.send_now }}
+  DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.test_exam != '')) && 'true' || 'false' }}
+  TODAY_POST_ON: ${{ vars.TODAY_POST_ON }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install Pillow, requests and bold sans font
+        run: |
+          pip install requests pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation >/dev/null 2>&1 || true
+      - name: Make 1 combined card per pending exam due TODAY
+        run: python today/today_post.py prepare
+      - name: Upload preview cards on test / dry run
+        if: ${{ env.DRY_RUN == 'true' }}
+        uses: actions/upload-artifact@v4
+        with: { name: today-card-preview, path: today/cards/, if-no-files-found: ignore }
+      - name: Save cards to GitHub first so Facebook can download the image
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A today
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: today post cards"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save today post cards"; exit 1
+      - name: Send pending TODAY cards (only if still pending, 08:00/18:00 Manila or send_now, and TODAY_POST_ON=true)
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: python today/today_post.py send
+      - name: Save post / cancel record so nothing is sent twice
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A today
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: today post record"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not save today post record"; exit 1
