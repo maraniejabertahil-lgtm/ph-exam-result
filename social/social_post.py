@@ -1,4 +1,4 @@
-"""Social posts: TOPNOTCHERS and PERFORMANCE OF SCHOOLS, sent to Facebook via Make (LATE_WEBHOOK_URL).
+"""Social posts: TOPNOTCHERS and PERFORMANCE OF SCHOOLS, sent directly to Facebook via Graph API.
 
 Each post carries every page of the scan (up to MAX_PHOTOS) with the approved caption.
 Its link goes in the first comment.
@@ -7,7 +7,7 @@ The first run only records what already exists, so nothing old is posted again.
 Nothing posts while SOCIAL_POST_ON is not "true" (a manual FORCE_SLUG test is the only exception).
 Commands:
   prepare  convert new topnotchers/schools scans into JPEG cards under social/cards/
-  send     post pending cards to LATE_WEBHOOK_URL (with first-comment link) and record in social/posted.json
+  send     post pending cards directly to Facebook (with optional first-comment link) and record in social/posted.json
 """
 import json, os, re, sys
 from pathlib import Path
@@ -16,6 +16,9 @@ import requests
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from facebook.fb_api import has_credentials, publish_photos
 CFG = json.loads((ROOT / "config.json").read_text())
 SITE = CFG["site_url"].rstrip("/")
 DATA = ROOT / "data"
@@ -24,7 +27,6 @@ STATE_F = ROOT / "social" / "posted.json"
 CODES = {k: v for k, v in json.loads((ROOT / "facebook" / "exam_codes.json").read_text()).items()
          if not k.startswith("_")}
 REPO = os.environ.get("GITHUB_REPOSITORY", "maraniejabertahil-lgtm/ph-exam-result")
-HOOK = os.environ.get("LATE_WEBHOOK_URL", "").strip()
 TG_T = os.environ.get("TELEGRAM_BOT_TOKEN")
 TG_C = os.environ.get("TELEGRAM_CHAT_ID")
 DRY = os.environ.get("DRY_RUN") == "true"
@@ -185,8 +187,8 @@ def cmd_send():
     if os.environ.get("SOCIAL_POST_ON") != "true" and not FORCE:
         print("SOCIAL_POST_ON is not 'true': nothing is posted")
         return
-    if not DRY and not HOOK:
-        alert("⚠️ Social post: LATE_WEBHOOK_URL secret is missing.")
+    if not DRY and not has_credentials():
+        alert("⚠️ Social post: FB_PAGE_TOKEN secret is missing.")
         sys.exit(1)
 
     state = json.loads(STATE_F.read_text())
@@ -203,19 +205,11 @@ def cmd_send():
         if not all(card_file(slug, kind, n).exists() for n in range(1, len(scans) + 1)):
             alert(f"⚠️ Social post: JPEG card missing for {key}")
             continue
-        try:
-            r = requests.post(HOOK, json={
-                "message": msg,
-                "image_url": urls[0],          # first page: what the current Make setup reads
-                "images": [{"type": "url", "url": u} for u in urls],  # all pages, in the form Make needs
-                "slug": f"{slug}-{kind}",
-            }, timeout=30)
-            ok, why = r.ok, f"HTTP {r.status_code} {r.text[:150]}"
-        except requests.RequestException as e:
-            ok, why = False, str(e)[:150]
+        res = publish_photos(msg, urls, comment=cmt)
+        ok, why = res["ok"], res["error"][:150]
 
         if ok:
-            state[key] = {"status": "posted"}
+            state[key] = {"status": "posted", **({"post_id": res["post_id"]} if res.get("post_id") else {})}
             sent += 1
             alert(f"📣 Social post sent: {key} ({len(urls)} picture(s))")
         else:
