@@ -1,6 +1,6 @@
 name: social-post
 
-# Topnotchers and school performance posts, sent to Facebook via Make (LATE_WEBHOOK_URL).
+# Topnotchers and school performance posts, sent directly to Facebook via Graph API.
 # Started by hand, by the hourly check (backup), or by complete-results once its publish succeeds.
 # social/social_post.py posts only lists it has not posted before, and only while SOCIAL_POST_ON is "true".
 
@@ -26,7 +26,9 @@ env:
   FORCE_SLUG: ${{ inputs.force_slug }}
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
   SOCIAL_POST_ON: ${{ vars.SOCIAL_POST_ON }}
-  LATE_WEBHOOK_URL: ${{ secrets.LATE_WEBHOOK_URL }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+  FB_FIRST_COMMENT: ${{ vars.FB_FIRST_COMMENT }}
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
@@ -46,7 +48,7 @@ jobs:
       - name: Convert new scans into JPEG cards
         run: python social/social_post.py prepare
 
-      - name: Save the JPEG cards to GitHub first, so Make/Facebook can download the picture
+      - name: Save the JPEG cards to GitHub first, so Facebook can download the picture
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
           git config user.name bot; git config user.email bot@users.noreply.github.com
