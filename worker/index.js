@@ -671,13 +671,7 @@ async function fire(env, repo, url, kind, info, extra = {}) {
   try {
     const r = await fetch(`https://api.github.com/repos/${repo}/dispatches`, { method: "POST",
       headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "ph-exam-result", "X-GitHub-Api-Version": "2022-11-28" },
-      body: JSON.stringify((() => {
-        const firstLink = (info.links || []).find(l => l.kind === "names")?.href || "";
-        const useCommando = env.COMMANDO_ON !== "false" && kind === "names" && firstLink;
-        return useCommando
-          ? { event_type: "commando", client_payload: { url, list_url: firstLink, passed: info.passed || "", slug: url.split("/").pop(), detected_at: Date.now() } }
-          : { event_type: "prc", client_payload: { url, kind, detected_at: Date.now(), info: { ...info, ...extra } } };
-      })()) });
+      body: JSON.stringify({ event_type: "prc", client_payload: { url, kind, detected_at: Date.now(), info: { ...info, ...extra } } }) });
     out = { ok: r.status === 204, status: r.status, body: r.status === 204 ? "" : (await r.text()).slice(0, 200) };
   } catch (e) { out = { ok: false, status: 0, body: String(e).slice(0, 200) }; }
   const what = `${kind} ${url.split("/").pop()} (${extra.change || "new"}${info.release_date ? ", release " + info.release_date : ""})`;
