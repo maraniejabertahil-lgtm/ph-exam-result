@@ -586,6 +586,9 @@ function labelOf(text, keyword) {
   const trim = s => s.replace(/^[\s\-:,]+|[\s\-:,]+$/g, "");
   let rest = clean.slice(at + keyword.length).replace(/^\s*(?:examinees?|passers?|candidates?)\b/i, "");
   rest = trim(rest).replace(/^(?:for|of|in)\s+/i, "");
+  rest = rest.replace(/^the\s+/i, "");
+  rest = rest.replace(/\s+(?:computer[- ]based\s+)?licen[sc]ure\s+examinations?(?:\s+for\s+.*)?$/i, "");
+  rest = rest.replace(/\s+examinations?$/i, "");
   return trim(rest);
 }
 
