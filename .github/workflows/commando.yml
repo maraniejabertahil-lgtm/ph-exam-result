@@ -1,12 +1,12 @@
 name: commando
-# Unified Smart Commando — Items 1, 2, and 3.
-# 1. Smart helper count: 1 helper for small lists (<= 5,000), 12 helpers for big lists (> 5,000).
-# 2. Saved browser copy (actions/cache) so GitHub skips re-downloading Chromium on future runs.
-# 3. Safety switch (vars.COMMANDO_ON):
-#      - Blank or "true" -> Commando is ON by default and runs first.
-#      - "false"         -> Commando stays OFF; your old system runs normally.
-#      - If a PDF is a scanned photo or incomplete,
-#                            it automatically triggers process.yml (your old OCR system) as backup.
+# Unified Smart Commando — Fast Single-Machine Mode (small lists) + 12-Helper Mode (big lists).
+# - Small lists (<= 5,000 or unknown): runs EVERYTHING inside "probe" (no waiting for read/merge -> ~25-30s).
+# - Big lists (> 5,000):               "probe" hands off to 12 parallel "read" jobs -> "merge".
+# - Saved browser copy (actions/cache) skips re-downloading Chromium after the first run.
+# - Safety switch (vars.COMMANDO_ON):
+#     Blank or "true" -> ON by default.
+#     "false"         -> OFF (your old system runs normally).
+#     Scanned/partial -> Automatically hands off to process.yml (OCR backup).
 
 on:
   repository_dispatch:
@@ -53,11 +53,9 @@ jobs:
   probe:
     if: ${{ vars.COMMANDO_ON != 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     outputs:
-      rc: ${{ steps.s1.outputs.rc }}
-      matrix_json: ${{ steps.plan.outputs.matrix_json }}
-      total_shards: ${{ steps.plan.outputs.total_shards }}
+      use_parallel: ${{ steps.plan.outputs.use_parallel }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,47 +82,80 @@ jobs:
           fi
           exit 0
 
-      - name: Pick smart helper count (1 for small lists, 12 for big lists)
+      - name: Decide fast path (1 machine) vs parallel (12 helpers)
         id: plan
         run: |
-          if [ -n "${PASSED}" ] && [ "${PASSED}" -gt 5000 ] 2>/dev/null; then
-            echo 'matrix_json=[0,1,2,3,4,5,6,7,8,9,10,11]' >> "$GITHUB_OUTPUT"
-            echo 'total_shards=12' >> "$GITHUB_OUTPUT"
-            echo "Big list (${PASSED}) -> using 12 parallel helpers"
+          if [ "${{ steps.s1.outputs.rc }}" = "3" ] && [ -n "${PASSED}" ] && [ "${PASSED}" -gt 5000 ] 2>/dev/null; then
+            echo "use_parallel=true" >> "$GITHUB_OUTPUT"
+            echo "Big list (${PASSED}) -> launching 12 parallel helpers"
           else
-            echo 'matrix_json=[0]' >> "$GITHUB_OUTPUT"
-            echo 'total_shards=1' >> "$GITHUB_OUTPUT"
-            echo "Small/medium list (${PASSED:-unknown}) -> using 1 helper"
+            echo "use_parallel=false" >> "$GITHUB_OUTPUT"
+            echo "Small/medium list (${PASSED:-unknown}) -> staying in this single machine"
           fi
 
-      - name: Upload extracted JSON (if Stage 1 succeeded)
-        if: ${{ env.DRY_RUN != 'true' && steps.s1.outputs.rc == '0' }}
+      # ---- Fast Single-Machine Stage 2 (runs ONLY for small lists when Drive blocked download) ----
+      - name: Restore saved hidden browser copy (small list)
+        id: pw-cache-small
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
+
+      - name: Install Playwright (small list)
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: pip install -q playwright
+
+      - name: Download hidden browser if not cached (small list)
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' && steps.pw-cache-small.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+
+      - name: Stage 2 — Read small list right here (no extra jobs)
+        id: s2-small
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: |
+          set +e
+          python commando/commando.py --stage dom --budget 180 --out "work/${SLUG}.json"
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" != "0" ]; then
+            echo "FALLBACK_OCR_NEEDED=true (small-list dom rc=$rc)"
+          fi
+          exit 0
+
+      - name: Upload extracted JSON (Stage 1 or small-list Stage 2 succeeded)
+        if: ${{ env.DRY_RUN != 'true' && (steps.s1.outputs.rc == '0' || steps.s2-small.outputs.rc == '0') }}
         uses: actions/upload-artifact@v4
         with:
           name: commando-${{ env.SLUG }}
           path: work/${{ env.SLUG }}.json
           retention-days: 7
 
-      - name: Auto-fallback to existing OCR workflow (if Stage 1 found scanned/partial PDF)
-        if: ${{ env.DRY_RUN != 'true' && env.ARTICLE_URL != '' && (steps.s1.outputs.rc == '1' || steps.s1.outputs.rc == '2') }}
+      - name: Auto-fallback to existing OCR workflow (if scanned or incomplete)
+        if: ${{ env.DRY_RUN != 'true' && env.ARTICLE_URL != '' && ((steps.s1.outputs.rc == '1' || steps.s1.outputs.rc == '2') || (steps.plan.outputs.use_parallel == 'false' && steps.s1.outputs.rc == '3' && steps.s2-small.outputs.rc != '0')) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Commando Stage 1 cannot complete cleanly (rc=${{ steps.s1.outputs.rc }}). Handing off to process.yml..."
+          echo "Commando could not complete cleanly. Handing off to process.yml..."
           gh workflow run process.yml \
             -f url="${ARTICLE_URL}" \
             -f list_url="${LIST_URL}" \
             -f passed="${PASSED}"
 
+      - name: Fail job if small-list dry-run was incomplete
+        if: ${{ steps.plan.outputs.use_parallel == 'false' && steps.s1.outputs.rc == '3' && steps.s2-small.outputs.rc != '0' }}
+        run: exit ${{ steps.s2-small.outputs.rc }}
+
+  # ---- 12 Parallel Helpers (runs ONLY for big lists > 5,000 when Drive blocked download) ----
   read:
     needs: probe
-    if: ${{ needs.probe.outputs.rc == '3' }}
+    if: ${{ needs.probe.outputs.use_parallel == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJson(needs.probe.outputs.matrix_json) }}
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,13 +181,13 @@ jobs:
         if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
         run: playwright install chromium
 
-      - name: Read slice ${{ matrix.shard }} of ${{ needs.probe.outputs.total_shards }}
+      - name: Read slice ${{ matrix.shard }} of 12
         run: |
           python commando/commando.py \
             --stage dom \
             --save-part \
             --shard "${{ matrix.shard }}" \
-            --total-shards "${{ needs.probe.outputs.total_shards }}" \
+            --total-shards 12 \
             --budget 180 \
             --out "parts/part-${{ matrix.shard }}.json"
 
@@ -186,7 +217,7 @@ jobs:
       - name: Install minimal libraries
         run: pip install -q requests beautifulsoup4
 
-      - name: Download all slices
+      - name: Download all 12 slices
         uses: actions/download-artifact@v4
         with:
           pattern: commando-part-*
