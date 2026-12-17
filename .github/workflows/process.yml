@@ -16,6 +16,7 @@ on:
 permissions: { contents: write, actions: write }
 
 env:
+  COMMANDO_ON: ${{ vars.COMMANDO_ON }}
   LIST: ${{ inputs.list }}
   LIST_URL: ${{ inputs.list_url }}
   TEST_PASSED: ${{ inputs.passed }}
@@ -52,9 +53,212 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: job, path: work/, if-no-files-found: ignore }
 
-  shards:
+  # ---- Commando (fast zero-OCR reader) tries first before the slow screenshot OCR jobs ----
+  # Safety switch (vars.COMMANDO_ON): blank or "true" = ON; "false" = skip straight to OCR backup.
+  commando_probe:
     needs: prepare
-    if: needs.prepare.outputs.mode == 'screens'
+    if: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.mode == 'screens' && vars.COMMANDO_ON != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      LIST_URL: ${{ needs.prepare.outputs.link }}
+      PASSED: ${{ needs.prepare.outputs.passed }}
+      DRY_RUN: "false"
+    outputs:
+      done: ${{ steps.status.outputs.done }}
+      use_parallel: ${{ steps.plan.outputs.use_parallel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            commando/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Install lightweight Commando libraries
+        run: pip install -q requests beautifulsoup4 pypdfium2
+
+      - name: Stage 1 — Try fast direct PDF reading
+        id: s1
+        run: |
+          set +e
+          python commando/commando.py --stage pdf --out work/exact.json
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Decide 1 machine (<= 5,000) vs 12 parallel helpers (> 5,000)
+        id: plan
+        run: |
+          if [ "${{ steps.s1.outputs.rc }}" = "3" ] && [ -n "${PASSED}" ] && [ "${PASSED}" -gt 5000 ] 2>/dev/null; then
+            echo "use_parallel=true" >> "$GITHUB_OUTPUT"
+            echo "Big list (${PASSED}) -> launching 12 parallel Commando helpers"
+          else
+            echo "use_parallel=false" >> "$GITHUB_OUTPUT"
+            echo "Small/medium list (${PASSED:-unknown}) -> running Commando in this single machine"
+          fi
+
+      - name: Restore saved hidden browser copy (small list)
+        id: pw-cache-small
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
+
+      - name: Install Playwright (small list)
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: pip install -q playwright
+
+      - name: Download hidden browser if not cached (small list)
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' && steps.pw-cache-small.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+
+      - name: Stage 2 — Read small list right here
+        id: s2-small
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: |
+          set +e
+          python commando/commando.py --stage dom --budget 180 --out work/exact.json
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Record Commando status
+        id: status
+        run: |
+          if [ "${{ steps.s1.outputs.rc }}" = "0" ] || [ "${{ steps.s2-small.outputs.rc }}" = "0" ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "Commando finished 100% exact -> skipping slow OCR jobs!"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+            echo "Commando did not finish here (s1=${{ steps.s1.outputs.rc }}, parallel=${{ steps.plan.outputs.use_parallel }}, s2=${{ steps.s2-small.outputs.rc }})."
+          fi
+
+      - name: Hand off exact.json to finish
+        if: ${{ steps.status.outputs.done == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: commando-exact
+          path: work/exact.json
+          retention-days: 1
+
+  commando_read:
+    needs: [prepare, commando_probe]
+    if: ${{ needs.commando_probe.outputs.use_parallel == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LIST_URL: ${{ needs.prepare.outputs.link }}
+      PASSED: ${{ needs.prepare.outputs.passed }}
+      DRY_RUN: "false"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            commando/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Restore saved hidden browser copy
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
+
+      - name: Install Commando browser libraries
+        run: pip install -q requests beautifulsoup4 playwright
+
+      - name: Download hidden browser if not cached
+        if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+
+      - name: Read slice ${{ matrix.shard }} of 12
+        run: |
+          python commando/commando.py \
+            --stage dom \
+            --save-part \
+            --shard "${{ matrix.shard }}" \
+            --total-shards 12 \
+            --budget 180 \
+            --out "parts/part-${{ matrix.shard }}.json"
+
+      - name: Save slice ${{ matrix.shard }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: commando-part-${{ matrix.shard }}
+          path: parts/part-${{ matrix.shard }}.json
+          retention-days: 1
+
+  commando_merge:
+    needs: [prepare, commando_probe, commando_read]
+    if: ${{ needs.commando_read.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PASSED: ${{ needs.prepare.outputs.passed }}
+      DRY_RUN: "false"
+    outputs:
+      done: ${{ steps.m.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            commando/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Install minimal libraries
+        run: pip install -q requests beautifulsoup4
+
+      - name: Download all 12 Commando slices
+        uses: actions/download-artifact@v4
+        with:
+          pattern: commando-part-*
+          path: parts
+          merge-multiple: true
+
+      - name: Stitch & verify 100% accuracy
+        id: m
+        run: |
+          set +e
+          python commando/commando.py \
+            --merge parts \
+            --passed "${PASSED}" \
+            --out work/exact.json
+          rc=$?
+          if [ "$rc" = "0" ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "Commando merge finished 100% exact -> skipping slow OCR jobs!"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+            echo "Commando merge incomplete (rc=$rc) -> falling back to slow OCR jobs."
+          fi
+          exit 0
+
+      - name: Hand off exact.json to finish
+        if: ${{ steps.m.outputs.done == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: commando-exact
+          path: work/exact.json
+          retention-days: 1
+
+  # ---- Existing OCR fallback (runs ONLY if Commando is OFF or couldn't get 100% exact) ----
+  shards:
+    needs: [prepare, commando_probe, commando_merge]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.mode == 'screens' && needs.commando_probe.outputs.done != 'true' && needs.commando_merge.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     strategy:
@@ -87,8 +291,8 @@ jobs:
         with: { name: "part-${{ matrix.shard }}", path: "work/reads_${{ matrix.shard }}.json\nwork/loose_${{ matrix.shard }}.json\nwork/obs_${{ matrix.shard }}.json\nwork/eof_${{ matrix.shard }}.flag", if-no-files-found: ignore }
 
   gaps:
-    needs: [prepare, shards]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.mode == 'screens' }}
+    needs: [prepare, commando_probe, commando_merge, shards]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.mode == 'screens' && needs.commando_probe.outputs.done != 'true' && needs.commando_merge.outputs.done != 'true' && needs.shards.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -143,7 +347,7 @@ jobs:
         with: { name: "part-fill-${{ matrix.shard }}", path: "work/reads_fill${{ matrix.shard }}.json\nwork/loose_fill${{ matrix.shard }}.json", if-no-files-found: ignore }
 
   finish:
-    needs: [prepare, shards, gaps, fill]
+    needs: [prepare, commando_probe, commando_merge, shards, gaps, fill]
     if: ${{ always() && needs.prepare.result == 'success' && contains(fromJSON('["exact","screens","state"]'), needs.prepare.outputs.mode) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -222,7 +426,7 @@ jobs:
             sleep $((i * 2))
           done
           echo "::warning::could not save the release log (the site is already live)"
-          
+
   # Runs started by the bot (the per-list runs, and runs from the run-from-article button) cannot wake pipeline 2
   # through workflow_run, so this last step starts it directly. Runs that GitHub already chains are left alone.
   start-pipeline-2:
