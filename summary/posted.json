@@ -1,35 +1,41 @@
 {
   "december-2026-radiologic-technologists-the-radiologic-technologists-licensure-examination": {
-    "status": "pending",
+    "status": "posted",
     "exam": "Radiologic Technologists (the Radiologic Technologists Licensure Examination)",
     "passed": 3306,
     "examinees": 4821,
     "pct": 68.6,
     "message": "\ud835\udfd1,\ud835\udfd1\ud835\udfce\ud835\udfd4 \ud835\udc90\ud835\udc96\ud835\udc95 \ud835\udc90\ud835\udc87 \ud835\udfd2,\ud835\udfd6\ud835\udfd0\ud835\udfcf (\ud835\udfd4\ud835\udfd6.\ud835\udfd4%) \ud835\udc86\ud835\udc99\ud835\udc82\ud835\udc8e\ud835\udc8a\ud835\udc8f\ud835\udc86\ud835\udc86\ud835\udc94 \ud835\udc91\ud835\udc82\ud835\udc94\ud835\udc94\ud835\udc86\ud835\udc85!\n\nPRC announced that 68.6% of the examinees passed in the December 2026 Radiologic Technologists Licensure Examination (RTLE)!\n\n\u25ba \ud835\udc05\ud835\udc2e\ud835\udc25\ud835\udc25 \ud835\udc25\ud835\udc22\ud835\udc2c\ud835\udc2d \ud835\udc2f\ud835\udc22\ud835\udc1a \ud835\udc25\ud835\udc22\ud835\udc27\ud835\udc24 \ud835\udc22\ud835\udc27 \ud835\udc1b\ud835\udc22\ud835\udc28 \u25c4\n\n~Source: PRC Official\n\n#RTLEResults2026\n#RadiologicTechnologistsTheRadiologicTechnologistsLicensureExamination\n#BoardExamResult\n#PRC",
     "image_url": "https://raw.githubusercontent.com/maraniejabertahil-lgtm/ph-exam-result/main/summary/cards/december-2026-radiologic-technologists-the-radiologic-technologists-licensure-examination.jpeg",
-    "tries": 0,
-    "created": "2026-12-17T10:31:45+08:00"
+    "tries": 1,
+    "created": "2026-12-17T10:31:45+08:00",
+    "posted_at": "2026-12-17T10:31:47+08:00",
+    "post_id": "1536691572851783_122121501969538959"
   },
   "november-2026-dentists": {
-    "status": "pending",
+    "status": "posted",
     "exam": "Dentists",
     "passed": 1465,
     "examinees": 1567,
     "pct": 93.5,
     "message": "\ud835\udfcf,\ud835\udfd2\ud835\udfd4\ud835\udfd3 \ud835\udc90\ud835\udc96\ud835\udc95 \ud835\udc90\ud835\udc87 \ud835\udfcf,\ud835\udfd3\ud835\udfd4\ud835\udfd5 (\ud835\udfd7\ud835\udfd1.\ud835\udfd3%) \ud835\udc86\ud835\udc99\ud835\udc82\ud835\udc8e\ud835\udc8a\ud835\udc8f\ud835\udc86\ud835\udc86\ud835\udc94 \ud835\udc91\ud835\udc82\ud835\udc94\ud835\udc94\ud835\udc86\ud835\udc85!\n\nPRC announced that 93.5% of the examinees passed in the November 2026 Dentists Licensure Examination (DLE)!\n\n\u25ba \ud835\udc05\ud835\udc2e\ud835\udc25\ud835\udc25 \ud835\udc25\ud835\udc22\ud835\udc2c\ud835\udc2d \ud835\udc2f\ud835\udc22\ud835\udc1a \ud835\udc25\ud835\udc22\ud835\udc27\ud835\udc24 \ud835\udc22\ud835\udc27 \ud835\udc1b\ud835\udc22\ud835\udc28 \u25c4\n\n~Source: PRC Official\n\n#DLEResults2026\n#Dentists\n#BoardExamResult\n#PRC",
     "image_url": "https://raw.githubusercontent.com/maraniejabertahil-lgtm/ph-exam-result/main/summary/cards/november-2026-dentists.jpeg",
-    "tries": 0,
-    "created": "2026-12-17T10:31:45+08:00"
+    "tries": 1,
+    "created": "2026-12-17T10:31:45+08:00",
+    "posted_at": "2026-12-17T10:31:47+08:00",
+    "post_id": "1536691572851783_122121502053538959"
   },
   "december-2026-dental-technologists": {
-    "status": "pending",
+    "status": "posted",
     "exam": "Dental Technologists",
     "passed": 134,
     "examinees": 135,
     "pct": 99.3,
     "message": "\ud835\udfcf\ud835\udfd1\ud835\udfd2 \ud835\udc90\ud835\udc96\ud835\udc95 \ud835\udc90\ud835\udc87 \ud835\udfcf\ud835\udfd1\ud835\udfd3 (\ud835\udfd7\ud835\udfd7.\ud835\udfd1%) \ud835\udc86\ud835\udc99\ud835\udc82\ud835\udc8e\ud835\udc8a\ud835\udc8f\ud835\udc86\ud835\udc86\ud835\udc94 \ud835\udc91\ud835\udc82\ud835\udc94\ud835\udc94\ud835\udc86\ud835\udc85!\n\nPRC announced that 99.3% of the examinees passed in the December 2026 Dental Technologists Licensure Examination (DTLE)!\n\n\u25ba \ud835\udc05\ud835\udc2e\ud835\udc25\ud835\udc25 \ud835\udc25\ud835\udc22\ud835\udc2c\ud835\udc2d \ud835\udc2f\ud835\udc22\ud835\udc1a \ud835\udc25\ud835\udc22\ud835\udc27\ud835\udc24 \ud835\udc22\ud835\udc27 \ud835\udc1b\ud835\udc22\ud835\udc28 \u25c4\n\n~Source: PRC Official\n\n#DTLEResults2026\n#DentalTechnologists\n#BoardExamResult\n#PRC",
     "image_url": "https://raw.githubusercontent.com/maraniejabertahil-lgtm/ph-exam-result/main/summary/cards/december-2026-dental-technologists.jpeg",
-    "tries": 0,
-    "created": "2026-12-17T10:31:45+08:00"
+    "tries": 1,
+    "created": "2026-12-17T10:31:45+08:00",
+    "posted_at": "2026-12-17T10:31:47+08:00",
+    "post_id": "1536691572851783_122121502131538959"
   }
 }
