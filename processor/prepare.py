@@ -34,6 +34,9 @@ def lists_from_info(info):
             continue
         seen.add(href)
         label = L["label"] if L.get("label") is not None else _label(L.get("text", ""))
+        label = re.sub(r"^the\s+", "", str(label).strip(), flags=re.I)
+        label = re.sub(r"\s+(?:computer[- ]based\s+)?licen[sc]ure\s+examinations?(?:\s+for\s+.*)?$", "", label, flags=re.I)
+        label = re.sub(r"\s+examinations?$", "", label, flags=re.I).strip(" -:,")
         if len(links) == 1:
             pick = next((c for c in counts if c[4]), counts[0] if counts else None)
         else:
