@@ -362,10 +362,9 @@ def main():
 
     # Homepage. The examination list is embedded so the selector works without a request.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
-
-    write("results/index.html", results_index(head, FOOT, exams, "prc"))
-    urls.append("/results/")
-    write("results/csc/index.html", results_index(head, FOOT, exams, "csc"))
+    for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
+    write(rpath + "index.html", results_index(head, FOOT, exams, ag))
+    urls.append("/" + rpath)
     urls.append("/results/csc/")
     write("index.html", landing_page(head, FOOT, CFG))
     status = build_status(state, exams)
