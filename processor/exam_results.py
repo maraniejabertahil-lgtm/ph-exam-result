@@ -30,11 +30,101 @@ def _excerpt(m):
     return f'Official list of passers for the {m["exam"]} examination, {m["month"]} {m["year"]}.'
 
 
+AGENCY_META = {
+    "prc": {
+        "org": "PRC",
+        "title": "PRC Exam Results",
+        "path": "results/",
+        "source_org": "PRC",
+        "empty_title": "No Recent PRC Releases Listed",
+        "empty_body": (
+            'No new PRC results fall within the current display window. '
+            'Each new licensure release appears here as soon as it is published officially. '
+            'You can also check <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
+            'or view <a href="/upcoming/">Upcoming Releases</a>.'
+        ),
+        "bullets": [],
+    },
+    "csc": {
+        "org": "CSC",
+        "title": "CSC Exam Results",
+        "path": "results/csc/",
+        "source_org": "CSC",
+        "empty_title": "Civil Service Examination Results",
+        "empty_body": (
+            'No recent CSC releases are currently listed in this window. '
+            'For official passers lists, individual ratings (OCSERGS), and verification of eligibility, '
+            'visit the Civil Service Commission directly at '
+            '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.'
+        ),
+        "bullets": [
+            "Career Service Examination – Pen and Paper Test (CSE-PPT), Professional and Subprofessional levels",
+            "Computerized Examination (COMEX) and Digital Examination (CSDEx)",
+            "Other Civil Service eligibility and non-CSE special examinations",
+        ],
+    },
+    "bar": {
+        "org": "Bar & Shari'ah",
+        "title": "Bar & Shari'ah Exam Results",
+        "path": "results/bar/",
+        "source_org": "SC-BAR",
+        "empty_title": "Supreme Court Bar &amp; Shari'ah Examinations",
+        "empty_body": (
+            'No Bar or Shari&#39;ah examination release is listed in the current display window yet. '
+            'Official Bar bulletins, notices, and passers lists are issued by the Supreme Court of the Philippines at '
+            '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>.'
+        ),
+        "bullets": [
+            "Philippine Bar Examinations (official roll of successful examinees &amp; topnotchers)",
+            "Shari'ah Special Bar Examinations announcements and results",
+            "Official Bar bulletins, oath-taking, and clearance notices",
+        ],
+    },
+    "dost": {
+        "org": "DOST-SEI",
+        "title": "DOST-SEI Scholarship Results",
+        "path": "results/dost/",
+        "source_org": "DOST",
+        "empty_title": "DOST-SEI Scholarship Qualifiers",
+        "empty_body": (
+            'No DOST-SEI qualifier list is listed in the current display window yet. '
+            'Check official scholarship announcements directly at '
+            '<a href="https://science-scholarships.ph/" rel="noopener" target="_blank">science-scholarships.ph</a> '
+            'and <a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a>.'
+        ),
+        "bullets": [
+            "DOST-SEI Undergraduate S&amp;T Scholarship qualifiers (RA 7687 &amp; Merit)",
+            "Junior Level Science Scholarship (JLSS) qualifiers",
+            "Official qualifying exam schedules and regional notices",
+        ],
+    },
+    "pnpa": {
+        "org": "PNPA",
+        "title": "PNPA (PNPACAT) Results",
+        "path": "results/pnpa/",
+        "source_org": "PNPA",
+        "empty_title": "PNPA Cadet Admission Test Results",
+        "empty_body": (
+            'No PNPACAT release is listed in the current display window yet. '
+            'Official Philippine National Police Academy notices and passers lists are published at '
+            '<a href="https://pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.'
+        ),
+        "bullets": [
+            "Philippine National Police Academy Cadet Admission Test (PNPACAT) passers",
+            "Qualified examinees lists and testing room advisories",
+            "Official links to publicly shared academy result folders",
+        ],
+    },
+}
+
+
 def results_index(head, FOOT, exams, agency="prc"):
-    is_csc = agency == "csc"
-    filtered = [d for d in exams if (d["meta"].get("source_org") == "CSC") == is_csc]
-    org = "CSC" if is_csc else "PRC"
-    path = "results/csc/" if is_csc else "results/"
+    key = agency if agency in AGENCY_META else "prc"
+    info = AGENCY_META[key]
+    org = info["org"]
+    path = info["path"]
+    want = info["source_org"]
+    filtered = [d for d in exams if (d["meta"].get("source_org") or "PRC").upper() == want]
     if filtered:
         inner = '<div class="grid">' + "".join(
             tile("list",
@@ -43,39 +133,28 @@ def results_index(head, FOOT, exams, agency="prc"):
                  "View results", f'/results/{d["meta"]["slug"]}/')
             for d in filtered) + "</div>"
     else:
-        if is_csc:
-            inner = (
-                '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
-                '<h2 style="margin-top:0;">Civil Service Examination Results</h2>'
-                '<p class="mu" style="line-height:1.65;">No recent CSC releases are currently listed in this window. '
-                'For official passers lists, individual ratings (OCSERGS), and verification of eligibility, '
-                'visit the Civil Service Commission directly at '
-                '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>'
-                '<h3 style="font-size:1.05rem;margin:18px 0 6px;">What CSC Results Cover</h3>'
+        bhtml = ""
+        if info["bullets"]:
+            bhtml = (
+                f'<h3 style="font-size:1.05rem;margin:18px 0 6px;">What {E(org)} Results Cover</h3>'
                 '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.65;color:var(--text);">'
-                '<li>Career Service Examination – Pen and Paper Test (CSE-PPT), Professional and Subprofessional levels</li>'
-                '<li>Computerized Examination (COMEX) and Digital Examination (CSDEx)</li>'
-                '<li>Other Civil Service eligibility and non-CSE special examinations</li>'
-                '</ul>'
-                '<p class="mu" style="margin-bottom:0;line-height:1.6;">While waiting for upcoming exam announcements, '
-                'browse our <a href="/study-tips/">Study Tips</a> or search free references in the '
-                '<a href="/books/">Academic Book Search</a>.</p>'
-                '</div>'
+                + "".join(f"<li>{b}</li>" for b in info["bullets"])
+                + "</ul>"
             )
-        else:
-            inner = (
-                '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
-                '<h2 style="margin-top:0;">No Recent PRC Releases Listed</h2>'
-                '<p class="mu" style="line-height:1.65;">No new PRC results fall within the current display window. '
-                'Each new licensure release appears here as soon as it is published officially. '
-                'You can also check <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
-                'or view <a href="/upcoming/">Upcoming Releases</a>.</p>'
-                '</div>'
-            )
-    return shell(head, FOOT, f"{org} Exam Results – PH Exam Result",
-                 f"Recent {org} examination results, official verification links, and passers lists.", path,
-                 "", f"{org} Exam Results", "Recent releases and official verification resources.", inner,
-                 main_page=True, subnav=results_subnav("csc" if is_csc else "prc"))
+        inner = (
+            '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
+            f'<h2 style="margin-top:0;">{info["empty_title"]}</h2>'
+            f'<p class="mu" style="line-height:1.65;">{info["empty_body"]}</p>'
+            + bhtml
+            + '<p class="mu" style="margin-bottom:0;line-height:1.6;">While waiting for new announcements, '
+              'browse our <a href="/study-tips/">Study Tips</a> or search free references in the '
+              '<a href="/books/">Academic Book Search</a>.</p>'
+            '</div>'
+        )
+    return shell(head, FOOT, f'{info["title"]} – PH Exam Result',
+                 f'Recent {org} examination results, official verification links, and passers lists.', path,
+                 "", info["title"], "Recent releases and official verification resources.", inner,
+                 main_page=True, subnav=results_subnav(key))
 
 
 def release_hub(head, FOOT, d):
