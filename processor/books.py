@@ -33,6 +33,12 @@ PAGE_CSS = """
 #reader iframe{width:100%;height:70vh;min-height:420px;border:0;border-radius:8px;background:var(--bg)}
 #reader .rsrc{font-size:13px;color:var(--mu);margin:8px 0 0}
 .note{color:var(--mu);font-size:13px;text-align:left;margin-top:16px}
+.bguide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:22px 0 6px;text-align:left;line-height:1.65}
+.bguide h2{font-size:1.15rem;margin:0 0 8px;color:var(--text)}
+.bguide h3{font-size:1rem;margin:16px 0 6px;color:var(--text)}
+.bguide p{margin:0 0 10px;color:var(--mu);font-size:14.5px}
+.bguide ul{margin:0 0 10px;padding-left:20px;color:var(--mu);font-size:14.5px}
+.bguide li{margin:4px 0}
 """
 
 BOOKS_JS = """
@@ -208,6 +214,23 @@ def books_page(head, FOOT):
         '<p class="note">Results come from the Internet Archive and the OAPEN Library. '
         '"Read here" opens the Internet Archive\'s reader on this page. "Open book" takes you to the OAPEN Library. '
         'Check each source for its current terms.</p>'
+        '<section class="bguide">'
+        '<h2>How to Use This Free Academic Library</h2>'
+        '<p>This search tool helps Philippine board exam reviewees and college students locate open-access textbooks, '
+        'classic reference manuals, and peer-reviewed academic volumes without creating an account or paying a fee.</p>'
+        '<h3>Search Tips for Better Results</h3>'
+        '<ul>'
+        '<li><strong>Use broad subject terms first:</strong> Try keywords such as &ldquo;anatomy,&rdquo; '
+        '&ldquo;structural engineering,&rdquo; &ldquo;Philippine taxation,&rdquo; or &ldquo;educational psychology.&rdquo;</li>'
+        '<li><strong>Combine with exam topics:</strong> Tap a subject button above to explore core disciplines, '
+        'then narrow your query with an author surname or 13-digit ISBN.</li>'
+        '<li><strong>Verify editions:</strong> Laws, clinical guidelines, and accounting standards change over time. '
+        'Always confirm whether a book matches the latest PRC syllabus or table of specifications.</li>'
+        '</ul>'
+        '<h3>About the Sources</h3>'
+        '<p>PH Exam Result does not host, copy, or redistribute book files. All titles are retrieved live from the '
+        'Internet Archive and the OAPEN Library, and each platform controls access and licensing terms.</p>'
+        '</section>'
         f"<script>{BOOKS_JS}</script>"
     )
     return shell(
