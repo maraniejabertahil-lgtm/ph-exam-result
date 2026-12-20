@@ -48,15 +48,22 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Wait 6 minutes after social-post (automatic runs only)
-        if: ${{ github.event_name == 'workflow_run' && env.DRY_RUN != 'true' }}
-        run: sleep 360
       - name: Install Pillow, requests and sans font
         run: |
           pip install requests pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation >/dev/null 2>&1 || true
       - name: Build passing-rate summary card(s)
-        run: python summary/summary_post.py prepare
+        id: prep
+        run: |
+          python summary/summary_post.py prepare
+          if [ -n "$(git status --porcelain summary)" ] || grep -q '"pending"' summary/posted.json 2>/dev/null; then
+            echo "has_pending=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pending=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Wait 6 minutes after social-post (only when a card is pending)
+        if: ${{ github.event_name == 'workflow_run' && env.DRY_RUN != 'true' && steps.prep.outputs.has_pending == 'true' }}
+        run: sleep 360
       - name: Upload preview cards on dry run
         if: ${{ env.DRY_RUN == 'true' }}
         uses: actions/upload-artifact@v4
