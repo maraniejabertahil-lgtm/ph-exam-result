@@ -1,5 +1,6 @@
 """Static pages for PH Exam Result: Home (landing), About, Mission, Policies, Contact.
-build.py passes in head() and FOOT so every page keeps the same header and footer."""
+build.py passes in head() and FOOT so every page keeps the same header and footer.
+"""
 import html
 from datetime import datetime
 
@@ -119,6 +120,14 @@ def static_pages(head, FOOT, CFG):
 <p>Official examination results and lists of passers are public records issued by the respective Philippine government agencies. However, original articles, editorial content, statistical summaries, website design, and other original materials published on PH Exam Result belong to this website.</p>
 <p>PH Exam Result shall not be held responsible for any losses, damages, errors, omissions, or delays resulting from the use of information published on this website. Visitors use the information provided at their own discretion and responsibility.</p>
 """)
+        + _card("""
+<h2 id="editorial">Editorial &amp; Accuracy Policy</h2>
+<p>All examination result listings on PH Exam Result are compiled directly from official public releases issued by the relevant Philippine government agency. When discrepancies are reported, we cross-check against the official source and update the page as quickly as possible.</p>
+<p>Our study guides and exam preparation articles are written independently to help examinees plan their review and understand post-exam requirements. Guides are reviewed periodically and updated when official rules or schedules change.</p>
+<h2 id="removal">Correction &amp; Name Removal Policy</h2>
+<p>If you spot an error or wish to request a correction or removal of a published entry, please reach out through our <a href="/contact/">Contact Us</a> page with your full name, the exam name and release date, and the exact page link. Valid correction requests are prioritized promptly.</p>
+<p><em>Last updated: December 2026</em></p>
+""")
         + FOOT)
 
     pages["contact/index.html"] = (
@@ -127,106 +136,4 @@ def static_pages(head, FOOT, CFG):
         + _card(f"""
 <p>PH Exam Result welcomes questions, suggestions, feedback, and reports regarding examination results and published information. If you find an error, need clarification, or wish to request the correction or removal of a published name, please contact us directly via Facebook at {fb}.</p>
 <p>For name removal or correction requests, please include your full name as published, the examination name and date, and the URL of the page where your name appears. This information will help us identify and review your request promptly.</p>
-<p>We appreciate your feedback and are committed to maintaining accurate, reliable, and accessible examination information for our visitors.</p>
-""")
-        + FOOT)
-
-    return pages
-
-# ---- Shared shell: the Home page look, reused by Upcoming Release and Exam Results ----
-ICON.update({
-    "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
-    "star": '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-    "school": '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5"/>',
-    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    "gov": '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"/>',
-})
-
-SUBNAV_CSS = """
-.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.snav--2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.snav__item{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.25;text-align:center;transition:border-color .15s,background-color .15s,color .15s}
-.snav__item:hover{border-color:#2f6fe0;color:#2f6fe0}
-.snav__ic{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:#eaf1ff;color:#2f6fe0;display:inline-flex;align-items:center;justify-content:center}
-.snav__ic svg{width:17px;height:17px}
-.snav__lbl{min-width:0}
-.snav__item[aria-current="page"]{background:#eaf1ff;border-color:#2f6fe0;color:#1b4fb8;font-weight:700}
-.snav__item[aria-current="page"] .snav__ic{background:#2f6fe0;color:#fff}
-.snav__item:focus-visible{outline:3px solid #0a7cff;outline-offset:2px}
-@media(max-width:600px){
-  .snav{gap:6px}
-  .snav__item{flex-direction:column;gap:5px;padding:8px 6px;font-size:12px}
-  .snav__ic{width:32px;height:32px}
-}
-@media(prefers-color-scheme:dark){
-  .snav__ic{background:rgba(47,111,224,.18);color:#7aa8ff}
-  .snav__item:hover{border-color:#5b92ff;color:#8bb4ff}
-  .snav__item[aria-current="page"]{background:rgba(47,111,224,.22);border-color:#5b92ff;color:#e6efff}
-  .snav__item[aria-current="page"] .snav__ic{background:#2f6fe0;color:#fff}
-}
-"""
-
-
-def results_subnav(active="prc"):
-    """Icon selector on /results/ and /results/csc/ to switch between PRC and CSC results."""
-    tabs = [
-        ("prc", "cap", "PRC Results", "/results/"),
-        ("csc", "gov", "CSC Results", "/results/csc/"),
-    ]
-    out = []
-    for key, icon, label, href in tabs:
-        cur = ' aria-current="page"' if key == active else ""
-        svg = (f'<span class="snav__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-               f'{ICON[icon]}</svg></span>')
-        out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
-    return '<nav class="snav snav--2" aria-label="Exam agency">' + "".join(out) + "</nav>"
-
-
-def exam_subnav(slug, active):
-    """Quick icon navigation placed between the main menu and the page heading."""
-    s = E(slug)
-    tabs = [
-        ("passers", "list", "Successful Examinees", f"/{s}/"),
-        ("topnotchers", "star", "Topnotchers", f"/results/{s}/topnotchers/"),
-        ("schools", "school", "Performance of Schools", f"/results/{s}/schools/"),
-    ]
-    out = []
-    for key, icon, label, href in tabs:
-        cur = ' aria-current="page"' if key == active else ""
-        svg = (f'<span class="snav__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-               f'{ICON[icon]}</svg></span>')
-        out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
-    return '<nav class="snav" aria-label="Exam sections">' + "".join(out) + "</nav>"
-
-
-TABLE_CSS = """
-.tablecard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 16px;margin-top:14px;text-align:left}
-.tablecard table{width:100%;border-collapse:collapse}
-.tablecard th,.tablecard td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-.tablecard th{color:var(--mu);font-weight:600}
-.tablecard tr:last-child td{border-bottom:none}
-"""
-
-
-def tile(icon, title, desc, cta="", href=None):
-    inner = (f'{_icon(icon)}<h2>{E(title)}</h2><p>{E(desc)}</p>'
-             + (f'<span class="go">{E(cta)} →</span>' if cta else ""))
-    return f'<a class="tile" href="{E(href)}">{inner}</a>' if href else f'<div class="tile">{inner}</div>'
-
-
-def shell(head, FOOT, title, desc, path, eyebrow, heading, sub, inner, extra_css="", main_page=False, subnav=""):
-    """main_page=True: no eyebrow, no brand card (Upcoming Release and Exam Results main pages)."""
-    eyebrow_html = "" if main_page else f'<p class="eyebrow">{E(eyebrow)}</p>'
-    card_html = "" if main_page else (
-        '<div class="brandcard">' + _icon("cap") + '<h2>PH Exam Result</h2>'
-        '<p>Connecting students with the information they need.</p><hr>'
-        f'<p class="copy">© {datetime.now().year} PH Exam Result. All rights reserved.</p></div>')
-    sub_css = SUBNAV_CSS if subnav else ""
-    body = (f'<style>{LANDING_CSS}{sub_css}{extra_css}</style>{subnav}<section class="lp">'
-            f'{eyebrow_html}<h1>{E(heading)}</h1><p class="sub">{E(sub)}</p>'
-            f'{inner}{card_html}</section>')
-    return head(title, desc, path) + body + FOOT
+<p>We appreciate your feedback and are committed to maintaining accurate, reliable, and
