@@ -43,7 +43,12 @@ CSS = """
 .official .pg{scroll-snap-align:start;margin-bottom:8px;background:#fff}
 .official .pg:last-child{margin-bottom:0}
 .official .pg img{display:block;width:100%;height:auto}
-.official .pg.ph{aspect-ratio:1 / var(--page-ratio);display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#5f6b78;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px dashed #cfd6de;box-sizing:border-box}
+.official .pg.ph{aspect-ratio:1 / var(--page-ratio);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#4f5d6b;font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px dashed #cfd6de;box-sizing:border-box;background:linear-gradient(110deg,#f7f9fb 30%,#eef2f7 50%,#f7f9fb 70%);background-size:200% 100%;animation:phShimmer 1.8s ease-in-out infinite}
+.official .pg.ph .ph-spin{width:32px;height:32px;border-radius:50%;border:3px solid #d7e1ec;border-top-color:#2f6fe0;animation:phSpin .9s linear infinite}
+.official .pg.ph strong{font-size:15px;color:#1f2d3d}
+@keyframes phSpin{to{transform:rotate(360deg)}}
+@keyframes phShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.official .pg.ph,.official .pg.ph .ph-spin{animation:none}}
 @media (max-width:600px){.official .viewer{height:calc((100vw - 32px - 16px) * var(--page-ratio) + 16px)}}
 """
 
@@ -143,8 +148,11 @@ def official_frame(scans, org="PRC"):
             f'loading="lazy" decoding="async"></div>'
             for i, u in enumerate(scans, 1))
     else:
-        pages = (f'<div class="pg ph">Official {org_lbl} pages appear here.<br>'
-                 'The screenshots are added automatically after each release.</div>')
+        pages = (f'<div class="pg ph" role="status" aria-live="polite">'
+                 '<span class="ph-spin" aria-hidden="true"></span>'
+                 f'<strong>Loading official {org_lbl} PDF pages&hellip;</strong>'
+                 '<span>Page images are added automatically after each release. You can search and browse all names above right now.</span>'
+                 '</div>')
     return (f'<section class="official" aria-label="Official {org_lbl} pages">'
             f'<div class="viewer">{pages}</div>'
             f'<p class="mu">Screenshots of the official {org_lbl} roll. Source: Official {org_lbl} announcement.</p>'
