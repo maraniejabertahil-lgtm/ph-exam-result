@@ -1,0 +1,52 @@
+name: watch-open-agencies
+
+# Watches official open government feeds (Supreme Court Bar/Shari'ah and PNPA).
+# Pure Python stdlib: zero extra packages, zero third parties, runs in ~5 seconds.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      bar_year:
+        description: "Bar examination year page to check (e.g. 2026)"
+        required: false
+        default: "2026"
+      dry_run:
+        description: "Test only: print alerts without saving state or sending Telegram"
+        type: boolean
+        default: true
+
+permissions: { contents: write }
+concurrency: { group: watch-open-agencies, cancel-in-progress: false }
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Check Bar, Shari'ah, and PNPA official sources
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          BAR_YEAR: ${{ inputs.bar_year || '2026' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python processor/watch_open_agencies.py
+      - name: Save seen list to main
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          [ -f data/open_agencies_seen.json ] || exit 0
+          git add data/open_agencies_seen.json
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: update open agencies seen list"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::warning::could not save open_agencies_seen.json"
