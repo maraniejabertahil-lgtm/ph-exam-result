@@ -4,7 +4,7 @@
   "watch": [],
   "min_match": 0.98,
   "cf_beacon": "360eed577fcc4741a95b614872747406",
-  "ad_mode": "adsterra",
+  "ad_mode": "none",
   "adsense_client": "ca-pub-6945999269397644",
   "adsterra_head_script": "",
   "adsterra_banner_html": "<script>atOptions = {'key' : '61bcecea355c54652a0eca03e0ee1873', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {}}; </script><script data-cfasync=\"false\" src=\"https://bauval.org/22/61bcecea355c54652a0eca03e0ee1873\"></script>",
