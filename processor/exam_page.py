@@ -175,7 +175,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     search_btn = ('<button class="sbtn" id="sb" type="button" aria-expanded="false" aria-label="Search names">'
                   + SEARCH_SVG + "</button>")
     search_box = ('<section class="sbox" id="sbox" hidden>'
-                  '<input id="q" type="search" placeholder="Type a passer\'s first name…" autocomplete="off">'
+                  '<input id="q" type="search" placeholder="Type a passer\'s surname…" autocomplete="off">'
                   '<p class="mu" id="c"></p></section>')
     body = (
         f'<style>{CSS}{SUBNAV_CSS}</style>'
