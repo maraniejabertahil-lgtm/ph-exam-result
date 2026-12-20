@@ -10,7 +10,7 @@ from pathlib import Path
 from pages import landing_page, static_pages
 from study_tips import study_tips_page
 from books import books_page
-from upcoming import upcoming_page, build_status, home_redirect_script
+from upcoming import upcoming_page, build_status
 from exam_results import results_index, exam_results_pages
 import exam_page
 
@@ -209,17 +209,23 @@ def ad_banner_bottom():
 
 
 def site_header(path=""):
-    home = ' aria-current="page"' if path == "" else ""
+    def _cur(match):
+        return ' aria-current="page"' if match else ""
+    home = _cur(path == "")
+    upcoming = _cur(path.startswith("upcoming/"))
+    results = _cur(path.startswith("results/"))
+    tips = _cur(path.startswith("study-tips/"))
+    books = _cur(path.startswith("books/"))
     return (
         '<header class="site-header">'
         f'{ad_banner_top()}'
         '<a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><span class="p">P</span><span class="h">H</span></span><span class="brand__name">Exam Result</span></a>'
         '<nav class="nav" aria-label="Main"><ul class="nav__list">'
-        f'<li><a class="nav__link" href="/?home=1"{home}>Home</a></li>'
-        '<li><a class="nav__link" href="/upcoming/">Upcoming Release</a></li>'
-        '<li><a class="nav__link" href="/results/">Exam Results</a></li>'
-        '<li><a class="nav__link" href="/study-tips/">Study Tips</a></li>'
-        '<li><a class="nav__link" href="/books/">Books</a></li>'
+        f'<li><a class="nav__link" href="/"{home}>Home</a></li>'
+        f'<li><a class="nav__link" href="/upcoming/"{upcoming}>Upcoming Release</a></li>'
+        f'<li><a class="nav__link" href="/results/"{results}>Exam Results</a></li>'
+        f'<li><a class="nav__link" href="/study-tips/"{tips}>Study Tips</a></li>'
+        f'<li><a class="nav__link" href="/books/"{books}>Books</a></li>'
         '</ul></nav></header>')
 
 
@@ -256,8 +262,10 @@ def head(title, desc, path=""):
             f'<link rel="canonical" href="{CFG["site_url"]}/{path}"><style>{CSS}</style>{ga}{ads}</head><body>'
             f'{site_header(path)}<main class="wrap">')
 
-FOOT = (f'</main>{ad_banner_bottom()}<footer>Independent site, not affiliated with PRC. Source: Professional Regulation Commission (prc.gov.ph). '
-        f'Always verify at online.prc.gov.ph.</footer></body></html>')
+FOOT = (f'</main>{ad_banner_bottom()}<footer>Independent site, not affiliated with PRC, CSC, or any Philippine government agency. '
+        f'Always verify official results directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
+        f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
+        f'<a href="/about/">About</a> &middot; <a href="/policies/">Policies</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
 
 
 def write(rel, content):
@@ -320,6 +328,7 @@ def main():
         for L in LETTERS:
             per[L].sort()
             write(f'letters/{m["slug"]}/{L}.json', json.dumps(per[L], ensure_ascii=False, separators=(",", ":")))
+
         exam_list.append({"slug": m["slug"], "label": label, "released": released(m)})
         dash_exams.append({
             "slug": m["slug"],
@@ -342,7 +351,9 @@ def main():
         # List pages: all names (200 per page), one page set per letter, frame on the first all-names page.
         # The design lives in processor/exam_page.py; it returns the paths it wrote, for the sitemap.
         scans = m.get("scans") or None
-        urls.extend(exam_page.write_list_pages(write, head, FOOT, m, rows, scans))
+        for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans):
+            if u.count("/") == 2:
+                urls.append(u)
 
     for d in exams:
         for rel, doc in exam_results_pages(head, FOOT, d).items():
@@ -356,7 +367,7 @@ def main():
     urls.append("/results/")
     write("results/csc/index.html", results_index(head, FOOT, exams, "csc"))
     urls.append("/results/csc/")
-    write("index.html", landing_page(head, FOOT, CFG).replace("</body>", home_redirect_script() + "</body>"))
+    write("index.html", landing_page(head, FOOT, CFG))
     status = build_status(state, exams)
     write("status.json", json.dumps(status, ensure_ascii=False))
     write("upcoming/index.html", upcoming_page(head, FOOT, INDEX_JS, exams_json, status))
