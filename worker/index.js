@@ -761,6 +761,7 @@ async function detect(env) {
     for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#?]*\/article\/([a-z0-9-]+))["'][^>]*>([\s\S]*?)<\/a>/gi)) {
       const articleUrl = new URL(m[1], "https://prc.gov.ph");
       articleUrl.hostname = "prc.gov.ph"; // Normalize discovered article links to the non-www host.
+      articleUrl.pathname = articleUrl.pathname.replace(/^\/index\.php(?=\/)/i, "").replace(/\/+$/, ""); // Strip /index.php/ and trailing slashes
       const url = articleUrl.href, slug = m[2], label = m[3].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), hay = `${slug} ${label}`;
       if (found.some(f => f.url === url)) continue;
       if (!(RESULT.test(slug) || SCHED.test(slug) || (ABOUT_EXAM.test(hay) && ABOUT_NEWS.test(hay)))) continue;
@@ -778,7 +779,8 @@ async function detect(env) {
   }
 
   // 3) Decide which articles to open this run.
-  const fresh = found.filter(f => !tracked[f.url])
+  const trackedSlugs = new Set(Object.values(tracked).map(r => r && r.slug).filter(Boolean));
+  const fresh = found.filter(f => !tracked[f.url] && !trackedSlugs.has(f.slug))
     .sort((a, b) => Number(RESULT.test(b.slug)) - Number(RESULT.test(a.slug)));
   const waiting = Object.entries(tracked).filter(([, r]) => r.sent === "waiting").map(([url, r]) => ({ url, slug: r.slug }));
   const slowWaiting = Object.entries(tracked).filter(([u, r]) => r.sent === "slow_waiting" && (minute + sum(u)) % RECHECK_EVERY === 0)
