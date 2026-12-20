@@ -106,11 +106,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-v1-${{ runner.os }}
+          key: playwright-chromium-1.49.0-${{ runner.os }}
 
       - name: Install Playwright (small list)
         if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
-        run: pip install -q playwright
+        run: pip install -q playwright==1.49.0
 
       - name: Download hidden browser if not cached (small list)
         if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' && steps.pw-cache-small.outputs.cache-hit != 'true' }}
@@ -173,10 +173,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-v1-${{ runner.os }}
+          key: playwright-chromium-1.49.0-${{ runner.os }}
 
       - name: Install Commando browser libraries
-        run: pip install -q requests beautifulsoup4 playwright
+        run: pip install -q requests beautifulsoup4 playwright==1.49.0
 
       - name: Download hidden browser if not cached
         if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
