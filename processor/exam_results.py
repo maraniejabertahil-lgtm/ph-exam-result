@@ -43,11 +43,38 @@ def results_index(head, FOOT, exams, agency="prc"):
                  "View results", f'/results/{d["meta"]["slug"]}/')
             for d in filtered) + "</div>"
     else:
-        inner = (f'<p class="sub">No {org} results in the last 14 days. Each new release appears here '
-                 f'as soon as the {org} publishes it.</p>')
+        if is_csc:
+            inner = (
+                '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
+                '<h2 style="margin-top:0;">Civil Service Examination Results</h2>'
+                '<p class="mu" style="line-height:1.65;">No recent CSC releases are currently listed in this window. '
+                'For official passers lists, individual ratings (OCSERGS), and verification of eligibility, '
+                'visit the Civil Service Commission directly at '
+                '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>'
+                '<h3 style="font-size:1.05rem;margin:18px 0 6px;">What CSC Results Cover</h3>'
+                '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.65;color:var(--text);">'
+                '<li>Career Service Examination – Pen and Paper Test (CSE-PPT), Professional and Subprofessional levels</li>'
+                '<li>Computerized Examination (COMEX) and Digital Examination (CSDEx)</li>'
+                '<li>Other Civil Service eligibility and non-CSE special examinations</li>'
+                '</ul>'
+                '<p class="mu" style="margin-bottom:0;line-height:1.6;">While waiting for upcoming exam announcements, '
+                'browse our <a href="/study-tips/">Study Tips</a> or search free references in the '
+                '<a href="/books/">Academic Book Search</a>.</p>'
+                '</div>'
+            )
+        else:
+            inner = (
+                '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
+                '<h2 style="margin-top:0;">No Recent PRC Releases Listed</h2>'
+                '<p class="mu" style="line-height:1.65;">No new PRC results fall within the current display window. '
+                'Each new licensure release appears here as soon as it is published officially. '
+                'You can also check <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
+                'or view <a href="/upcoming/">Upcoming Releases</a>.</p>'
+                '</div>'
+            )
     return shell(head, FOOT, f"{org} Exam Results – PH Exam Result",
-                 f"Recent {org} examination results, newest first.", path,
-                 "", f"{org} Exam Results", "Results from the last 14 days, newest first.", inner,
+                 f"Recent {org} examination results, official verification links, and passers lists.", path,
+                 "", f"{org} Exam Results", "Recent releases and official verification resources.", inner,
                  main_page=True, subnav=results_subnav("csc" if is_csc else "prc"))
 
 
