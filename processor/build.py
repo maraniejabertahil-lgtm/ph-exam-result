@@ -141,7 +141,7 @@ async function render() {
   }
   $("hd").textContent = head;
   $("cnt").textContent = items.length ? items.length + " name(s)" : "";
-  $("none").textContent = q ? "No passer's first name starts with that." : "No names published for this letter yet.";
+  $("none").textContent = q ? "No passer's surname starts with that." : "No names published for this letter yet.";
   $("none").hidden = items.length > 0;
   $("names").replaceChildren(...items.map(n => mk("li", n)));
 }
