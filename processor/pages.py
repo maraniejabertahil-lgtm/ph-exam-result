@@ -179,10 +179,10 @@ HOME_JS = """
 def landing_page(head, FOOT, CFG):
     agencies = [
         ("cap", "PRC Licensure", "Board exam passer lists, topnotchers, passing rates, and school performance.", "/results/"),
-        ("scale", "Bar & Shari'ah", "Supreme Court Bar and Shari'ah Special Bar announcements & official links.", "https://sc.judiciary.gov.ph/"),
+        ("scale", "Bar & Shari'ah", "Supreme Court Bar and Shari'ah Special Bar announcements & official links.", "/results/bar/"),
         ("gov", "CSC Civil Service", "Career Service Examination advisories, OCSERGS info, and official updates.", "/results/csc/"),
-        ("flask", "DOST-SEI Scholars", "Undergraduate and JLSS scholarship announcements and official updates.", "https://science-scholarships.ph/"),
-        ("badge", "PNPA Cadetship", "Philippine National Police Academy (PNPACAT) results and official notices.", "https://pnpa.edu.ph/"),
+        ("flask", "DOST-SEI Scholars", "Undergraduate and JLSS scholarship announcements and official updates.", "/results/dost/"),
+        ("badge", "PNPA Cadetship", "Philippine National Police Academy (PNPACAT) results and official notices.", "/results/pnpa/"),
         ("clock", "Upcoming Releases", "Track scheduled release windows and recent announcements in one place.", "/upcoming/"),
     ]
     agency_html = "".join(
@@ -311,6 +311,7 @@ def static_pages(head, FOOT, CFG):
 SUBNAV_CSS = """
 .snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .snav--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.snav--5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .snav__item{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.25;text-align:center;transition:border-color .15s,background-color .15s,color .15s}
 .snav__item:hover{border-color:#0a7cff;color:#0a7cff}
 .snav__ic{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:rgba(10,124,255,.1);color:#0a7cff;display:inline-flex;align-items:center;justify-content:center}
@@ -319,6 +320,11 @@ SUBNAV_CSS = """
 .snav__item[aria-current="page"]{background:rgba(10,124,255,.1);border-color:#0a7cff;color:#0667d8;font-weight:700}
 .snav__item[aria-current="page"] .snav__ic{background:#0a7cff;color:#fff}
 .snav__item:focus-visible{outline:3px solid #0a7cff;outline-offset:2px}
+@media(max-width:720px){
+  .snav--5{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .snav--5::-webkit-scrollbar{display:none}
+  .snav--5 .snav__item{flex:0 0 auto;min-width:112px}
+}
 @media(max-width:600px){
   .snav{gap:6px}
   .snav__item{flex-direction:column;gap:5px;padding:8px 6px;font-size:12px}
@@ -334,8 +340,14 @@ SUBNAV_CSS = """
 
 
 def results_subnav(active="prc"):
-    """Icon selector on /results/ and /results/csc/ to switch between PRC and CSC results."""
-    tabs = [("prc", "cap", "PRC Results", "/results/"), ("csc", "gov", "CSC Results", "/results/csc/")]
+    """Icon selector across /results/ pages to switch between all 5 exam agencies."""
+    tabs = [
+        ("prc", "cap", "PRC", "/results/"),
+        ("csc", "gov", "CSC", "/results/csc/"),
+        ("bar", "scale", "Bar & Shari'ah", "/results/bar/"),
+        ("dost", "flask", "DOST-SEI", "/results/dost/"),
+        ("pnpa", "badge", "PNPA", "/results/pnpa/"),
+    ]
     out = []
     for key, icon, label, href in tabs:
         cur = ' aria-current="page"' if key == active else ""
@@ -343,8 +355,7 @@ def results_subnav(active="prc"):
                f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                f'{ICON[icon]}</svg></span>')
         out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
-    return '<nav class="snav snav--2" aria-label="Exam agency">' + "".join(out) + "</nav>"
-
+    return '<nav class="snav snav--5" aria-label="Exam agency">' + "".join(out) + "</nav>"
 
 def exam_subnav(slug, active):
     """Quick icon navigation placed between the main menu and the page heading."""
