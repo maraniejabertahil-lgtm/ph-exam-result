@@ -137,7 +137,7 @@ HOME_JS = """
     var slug = sel.value, q = inp.value.trim().toUpperCase();
     out.replaceChildren();
     if (!slug || q.length < 2) {
-      note.textContent = "Pick an exam and type at least 2 letters of the first name (or surname/last format as published).";
+      note.textContent = "Pick an exam and type at least 2 letters of the surname (last name).";
       return;
     }
     note.textContent = "Searching official list…";
@@ -211,7 +211,7 @@ def landing_page(head, FOOT, CFG):
         '<div class="hsearch" role="search">'
         '<div class="hsearch-row">'
         '<select id="hsel" aria-label="Select examination"><option value="">Loading recent exams…</option></select>'
-        '<input id="hsq" type="search" placeholder="Did I pass? Type first name…" autocomplete="off" aria-label="Search passer name">'
+        '<input id="hsq" type="search" placeholder="Did I pass? Type surname…" autocomplete="off" aria-label="Search passer surname">'
         '</div>'
         '<p class="hsearch-note" id="hsnote">Pick an exam and type at least 2 letters to check quickly.</p>'
         '<ul class="hsearch-res" id="hsres"></ul>'
