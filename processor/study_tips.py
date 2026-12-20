@@ -1,21 +1,23 @@
-"""Study Tips page. Reads two plain-text files (English and Filipino) and shows them with a language switch."""
+"""Study Tips page. Displays the English study guide for Philippine board examinees."""
 import html
 import re
 from pathlib import Path
+from pages import shell
 
 E = html.escape
 CONTENT = Path(__file__).resolve().parent / "content"
-LANGS = [("en", "English", "study-tips-en.txt"), ("tl", "Filipino", "study-tips-tl.txt")]
+GUIDE_FILE = "study-tips-en.txt"
 
 CSS = """
-.lang{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
-.lang button{padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 14px system-ui;cursor:pointer}
-.lang button[aria-pressed="true"]{background:#2f6fe0;border-color:#2f6fe0;color:#fff}
-.tip-body h2{font-size:1.2rem;margin:18px 0 6px}
-.tip-body h3{font-size:1.05rem;margin:16px 0 4px}
-.tip-body p{margin:0 0 10px;line-height:1.6}
-.tip-body ul{margin:0 0 10px;padding-left:22px}
-.tip-body[hidden]{display:none}
+.tip-body{text-align:left}
+.tip-body h2{font-size:1.25rem;margin:22px 0 8px;color:var(--text)}
+.tip-body h3{font-size:1.06rem;margin:18px 0 6px;color:var(--text)}
+.tip-body p{margin:0 0 12px;line-height:1.68;color:var(--text)}
+.tip-body ul{margin:0 0 14px;padding-left:22px;line-height:1.65}
+.tip-body li{margin:4px 0}
+.tip-note{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px;color:var(--mu);line-height:1.6}
+.tip-note a{color:#2f6fe0;text-decoration:none;font-weight:600}
+.tip-note a:hover{text-decoration:underline}
 """
 
 
@@ -52,17 +54,26 @@ def _render(text):
 
 
 def study_tips_page(head, FOOT):
-    tabs, bodies = [], []
-    for i, (code, label, fname) in enumerate(LANGS):
-        f = CONTENT / fname
-        text = f.read_text(encoding="utf-8") if f.exists() else "Content coming soon."
-        tabs.append(f'<button type="button" data-lang="{code}" aria-pressed="{"true" if i == 0 else "false"}">{label}</button>')
-        hidden = "" if i == 0 else " hidden"
-        bodies.append(f'<section class="card tip-body" id="lang-{code}"{hidden}>{_render(text)}</section>')
-    js = ("<script>document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){"
-          "document.querySelectorAll('.lang button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});"
-          "document.querySelectorAll('.tip-body').forEach(function(s){s.hidden=s.id!=='lang-'+b.dataset.lang});"
-          "}});</script>")
-    return (head("Study Tips – PH Exam Result", "Study tips for board examinations, in English and Filipino.", "study-tips/")
-            + f'<style>{CSS}</style><h1>Study Tips</h1><div class="lang">{"".join(tabs)}</div>'
-            + "".join(bodies) + js + FOOT)
+    f = CONTENT / GUIDE_FILE
+    text = f.read_text(encoding="utf-8") if f.exists() else "Study guide content is being prepared."
+    inner = (
+        f'<section class="card tip-body">{_render(text)}'
+        '<div class="tip-note">'
+        'Looking for free open-access textbooks and review references? '
+        'Browse our <a href="/books/">Academic Book Search</a> or check recent '
+        '<a href="/results/">Exam Results</a> and <a href="/upcoming/">Upcoming Releases</a>.'
+        '</div></section>'
+    )
+    return shell(
+        head,
+        FOOT,
+        "Study Tips for Philippine Board Exams – PH Exam Result",
+        "Practical English study tips, review planning advice, and exam-day preparation for PRC and Philippine licensure examinees.",
+        "study-tips/",
+        "EXAM PREPARATION",
+        "Study Tips",
+        "Practical review strategies for Philippine licensure and board examinations.",
+        inner,
+        CSS,
+        main_page=True,
+    )
