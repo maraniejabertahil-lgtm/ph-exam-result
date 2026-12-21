@@ -9,7 +9,7 @@ Commands:
   prepare  convert new topnotchers/schools scans into JPEG cards under social/cards/
   send     post pending cards directly to Facebook (with optional first-comment link) and record in social/posted.json
 """
-import json, os, re, sys
+import json, os, re, sys, time
 from pathlib import Path
 
 import requests
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from facebook.fb_api import has_credentials, publish_photos
+
 CFG = json.loads((ROOT / "config.json").read_text())
 SITE = CFG["site_url"].rstrip("/")
 DATA = ROOT / "data"
@@ -109,14 +110,59 @@ def card_url(slug, kind, n):
     return f"https://raw.githubusercontent.com/{REPO}/main/social/cards/{slug}-{kind}-{n:02d}.jpeg"
 
 
+LOCK_DAYS = 30
+
+
+def _norm_exam(exam):
+    s = (exam or "").lower()
+    s = re.sub(r"\b(the|licensure|examination|examinations|exam|board|results?|for)\b", " ", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def fingerprint(meta, kind):
+    """30-day duplicate lock key: exam + month + year + post type + pass count."""
+    exam_n = _norm_exam(meta.get("exam", ""))
+    month_n = str(meta.get("month", "")).strip().lower()
+    year_n = str(meta.get("year", "")).strip()
+    pass_n = str(meta.get("passed") or meta.get("count") or "")
+    return f"{exam_n}|{month_n}|{year_n}|{kind}|{pass_n}"
+
+
+def _active_locks(state, all_lists):
+    by_slug = {m["slug"]: m for m in all_lists}
+    cutoff = time.time() - LOCK_DAYS * 86400
+    locks = {}
+    for k, v in (state or {}).items():
+        if not isinstance(v, dict) or v.get("status") not in ("posted", "baseline"):
+            continue
+        at = v.get("at")
+        if at and at < cutoff:
+            continue
+        fp = v.get("fp")
+        if not fp and "|" in k:
+            slug, kind = k.split("|", 1)
+            m = by_slug.get(slug)
+            if m:
+                fp = fingerprint(m, kind)
+        if fp:
+            locks[fp] = k
+    return locks
+
+
 def pending_jobs(state):
     """Yield (meta, kind, scans, key) for every job that still needs to be posted."""
-    for meta in lists():
+    all_lists = lists()
+    locks = _active_locks(state, all_lists)
+    for meta in all_lists:
         slug = meta["slug"]
         for kind, scans in jobs_for(meta):
             key = f"{slug}|{kind}"
             status = state.get(key, {}).get("status")
             if status in ("posted", "baseline") and FORCE != slug:
+                continue
+            fp = fingerprint(meta, kind)
+            if fp in locks and locks[fp] != key and FORCE != slug:
+                print(f"skipped duplicate (30-day lock): {key} matches {locks[fp]}")
                 continue
             yield meta, kind, scans, key
 
@@ -153,7 +199,7 @@ def cmd_prepare():
         if DRY:
             print("DRY RUN: first run would record baseline for existing lists")
             return
-        state = {f"{m['slug']}|{k}": {"status": "baseline"} for m in all_lists for k, _ in jobs_for(m)}
+        state = {f"{m['slug']}|{k}": {"status": "baseline", "fp": fingerprint(m, k), "at": int(time.time())} for m in all_lists for k, _ in jobs_for(m)}
         STATE_F.parent.mkdir(exist_ok=True)
         STATE_F.write_text(json.dumps(state, indent=1))
         print(f"first run: recorded {len(state)} existing post(s), nothing sent")
@@ -209,7 +255,7 @@ def cmd_send():
         ok, why = res["ok"], res["error"][:150]
 
         if ok:
-            state[key] = {"status": "posted", **({"post_id": res["post_id"]} if res.get("post_id") else {})}
+            state[key] = {"status": "posted", "fp": fingerprint(meta, kind), "at": int(time.time()), **({"post_id": res["post_id"]} if res.get("post_id") else {})}
             sent += 1
             alert(f"📣 Social post sent: {key} ({len(urls)} picture(s))")
         else:
