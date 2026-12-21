@@ -55,4 +55,4 @@ Do not gamble on whether a proctor might "let it slide." Enforcement varies less
 
 ## Related Exam-Day Guides
 
-Preparing for the rest of exam day? Read our [Board Exam Day Checklist](/guides/board-exam-day-checklist/) (coming in the next batch) and check your scheduled test dates and advisories directly at [prc.gov.ph](https://www.prc.gov.ph). For more review strategy, browse our [Study Tips](/study-tips/).
+Preparing for the rest of exam day? Read our [Board Exam Day Checklist](/guides/board-exam-day-checklist/) and check your scheduled test dates and advisories directly at [prc.gov.ph](https://www.prc.gov.ph). For more review strategy, browse our [Study Tips](/study-tips/).
