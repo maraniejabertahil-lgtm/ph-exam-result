@@ -62,6 +62,15 @@ RING_CSS = """
 .ic.done{background:var(--gbg,#e8f7ee);color:var(--g2,#17924a)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.prep i{animation:none}}
+.up-info{max-width:780px;margin:26px auto 0;text-align:left}
+.up-info h2{font-size:1.15rem;margin:18px 0 6px;color:var(--text)}
+.up-info h2:first-child{margin-top:0}
+.up-info p,.up-info li{font-size:14.5px;line-height:1.68;color:var(--text)}
+.up-info p{margin:0 0 10px}
+.up-info ul{margin:0 0 12px;padding-left:20px}
+.up-info li{margin:4px 0}
+.up-info a{color:#0a7cff;text-decoration:none;font-weight:600}
+.up-info a:hover{text-decoration:underline}
 """
 
 UPCOMING_JS = """
@@ -185,6 +194,27 @@ def upcoming_page(head, FOOT, index_js, exams_json, status):
             '<span class="prep">Preparing<i>.</i><i>.</i><i>.</i></span></div></div>')
     inner = ('<section id="wait" hidden>' + ring + '<p id="wexam" class="sub"></p></section>'
              '<section id="list" class="grid" hidden></section>'
+             '<section class="card up-info" aria-label="About upcoming exam releases">'
+             '<h2>How Target Release Dates Work</h2>'
+             '<p>Target release dates shown above are based on official examination schedules published by the '
+             'Professional Regulation Commission (PRC). Because checking test papers, resolving board review items, '
+             'and finalizing resolution approvals take careful review, actual release dates may occasionally move '
+             'earlier or later than the posted estimate.</p>'
+             '<h2>What Happens on Release Day</h2>'
+             '<ul>'
+             '<li>When an upcoming examination is within four days of its expected release date, the countdown ring tracks the window automatically.</li>'
+             '<li>As soon as the official agency announcement is posted, this page updates and links directly to the searchable list of passers, topnotchers, and school performance.</li>'
+             '<li>You can also check agency-specific hubs anytime for <a href="/results/">PRC</a>, '
+             '<a href="/results/csc/">CSC</a>, <a href="/results/bar/">Bar &amp; Shari\'ah</a>, '
+             '<a href="/results/dost/">DOST-SEI</a>, and <a href="/results/pnpa/">PNPA</a> updates.</li>'
+             '</ul>'
+             '<h2>What to Prepare While Waiting</h2>'
+             '<p>Avoid clicking unverified social media links that ask for your personal login details or payment to view results. '
+             'Keep your Notice of Admission (NOA) or examinee number handy so you can verify your individual rating on the official agency portal once released. '
+             'If you plan to register right after passing, review our <a href="/guides/">Exam Guides</a> for step-by-step PRC LERIS initial registration, '
+             'oath-taking requirements, and scam-prevention tips, or explore our <a href="/study-tips/">Study Tips</a> '
+             'and <a href="/books/">Academic Book Search</a> while preparing for future examinations.</p>'
+             '</section>'
              '<script>\n'
              + f'const EXAMS = {exams_json};\n'
              + f'const ST = {st};\n'
