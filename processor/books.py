@@ -33,12 +33,13 @@ PAGE_CSS = """
 #reader iframe{width:100%;height:70vh;min-height:420px;border:0;border-radius:8px;background:var(--bg)}
 #reader .rsrc{font-size:13px;color:var(--mu);margin:8px 0 0}
 .note{color:var(--mu);font-size:13px;text-align:left;margin-top:16px}
-.bguide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:22px 0 6px;text-align:left;line-height:1.65}
+.bguide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:22px 0 6px;text-align:left;line-height:1.68}
 .bguide h2{font-size:1.15rem;margin:0 0 8px;color:var(--text)}
 .bguide h3{font-size:1rem;margin:16px 0 6px;color:var(--text)}
 .bguide p{margin:0 0 10px;color:var(--mu);font-size:14.5px}
-.bguide ul{margin:0 0 10px;padding-left:20px;color:var(--mu);font-size:14.5px}
+.bguide ul{margin:0 0 12px;padding-left:20px;color:var(--mu);font-size:14.5px}
 .bguide li{margin:4px 0}
+.bguide a{color:#0a7cff;font-weight:600}
 """
 
 BOOKS_JS = """
@@ -184,8 +185,8 @@ async function run(raw) {
   else failed.push("OAPEN Library");
   const books = merge(list);
   ST.textContent = books.length
-    ? books.length + " result(s) for \\u201c" + q + "\\u201d"
-    : "No books found for \\u201c" + q + "\\u201d. Try another word or spelling.";
+    ? books.length + " result(s) for \u201c" + q + "\u201d"
+    : "No books found for \u201c" + q + "\u201d. Try another word or spelling.";
   if (failed.length) ST.textContent += " (" + failed.join(", ") + " did not respond.)";
   RES.replaceChildren(...books.map(card));
 }
@@ -216,30 +217,45 @@ def books_page(head, FOOT):
         'Check each source for its current terms.</p>'
         '<section class="bguide">'
         '<h2>How to Use This Free Academic Library</h2>'
-        '<p>This search tool helps Philippine board exam reviewees and college students locate open-access textbooks, '
-        'classic reference manuals, and peer-reviewed academic volumes without creating an account or paying a fee.</p>'
+        '<p>This search tool helps Philippine board exam reviewees, college students, and self-learners locate open-access textbooks, '
+        'classic reference manuals, and peer-reviewed academic volumes directly in the browser without creating an account or paying a fee.</p>'
         '<h3>Search Tips for Better Results</h3>'
         '<ul>'
-        '<li><strong>Use broad subject terms first:</strong> Try keywords such as &ldquo;anatomy,&rdquo; '
-        '&ldquo;structural engineering,&rdquo; &ldquo;Philippine taxation,&rdquo; or &ldquo;educational psychology.&rdquo;</li>'
-        '<li><strong>Combine with exam topics:</strong> Tap a subject button above to explore core disciplines, '
-        'then narrow your query with an author surname or 13-digit ISBN.</li>'
-        '<li><strong>Verify editions:</strong> Laws, clinical guidelines, and accounting standards change over time. '
-        'Always confirm whether a book matches the latest PRC syllabus or table of specifications.</li>'
+        '<li><strong>Use broad subject terms first:</strong> Try core concepts such as &ldquo;human anatomy,&rdquo; '
+        '&ldquo;structural analysis,&rdquo; &ldquo;organic chemistry,&rdquo; &ldquo;thermodynamics,&rdquo; or &ldquo;educational psychology.&rdquo;</li>'
+        '<li><strong>Combine topic + author or ISBN:</strong> Tap any subject button above to start with foundational references, '
+        'then narrow results with an author surname, discipline keyword, or 13-digit ISBN.</li>'
+        '<li><strong>Cross-check against current Philippine syllabi:</strong> Tax laws, Philippine Financial Reporting Standards (PFRS), '
+        'medical clinical guidelines, and national building codes update over time. Always verify older textbook editions against the '
+        'latest official Table of Specifications (TOS) from PRC or Supreme Court Bar syllabi.</li>'
         '</ul>'
-        '<h3>About the Sources</h3>'
-        '<p>PH Exam Result does not host, copy, or redistribute book files. All titles are retrieved live from the '
-        'Internet Archive and the OAPEN Library, and each platform controls access and licensing terms.</p>'
+        '<h3>Recommended Keywords by Philippine Exam Track</h3>'
+        '<ul>'
+        '<li><strong>Allied Health &amp; Medical Boards (Nursing, MedTech, PT/OT, RadTech, Pharmacy):</strong> Search &ldquo;anatomy physiology,&rdquo; '
+        '&ldquo;microbiology,&rdquo; &ldquo;pharmacology,&rdquo; &ldquo;kinesiology,&rdquo; or &ldquo;medical biochemistry.&rdquo;</li>'
+        '<li><strong>Engineering &amp; Architecture (CE, ME, EE, ECE, ChE, Architects):</strong> Search &ldquo;fluid mechanics,&rdquo; '
+        '&ldquo;strength of materials,&rdquo; &ldquo;electric circuits,&rdquo; &ldquo;thermodynamics,&rdquo; &ldquo;calculus,&rdquo; or &ldquo;architectural design.&rdquo;</li>'
+        '<li><strong>Accountancy, Business &amp; Criminology:</strong> Search &ldquo;financial accounting,&rdquo; &ldquo;cost accounting,&rdquo; '
+        '&ldquo;managerial economics,&rdquo; &ldquo;criminology,&rdquo; or &ldquo;forensic science.&rdquo;</li>'
+        '<li><strong>Education (LET), Civil Service &amp; DOST-SEI Scholarship:</strong> Search &ldquo;child development,&rdquo; '
+        '&ldquo;curriculum assessment,&rdquo; &ldquo;college algebra,&rdquo; &ldquo;statistics probability,&rdquo; or &ldquo;reading comprehension.&rdquo;</li>'
+        '</ul>'
+        '<h3>About the Sources &amp; Open Access</h3>'
+        '<p>PH Exam Result does not host, copy, or redistribute book files. All titles are queried live from the '
+        'Internet Archive and the OAPEN Library, and each platform manages lending rules and licensing. '
+        'Looking for official Philippine syllabi and curriculum guides? Read our guide on '
+        '<a href="/guides/free-official-syllabi-and-review-references/">Where to Find Official Exam Syllabi &amp; Legitimate Free References</a> '
+        'or explore our <a href="/study-tips/">Board Exam Study Tips</a>.</p>'
         '</section>'
         f"<script>{BOOKS_JS}</script>"
     )
     return shell(
         head, FOOT,
         "Academic Book Search – PH Exam Result",
-        "Search free academic books by title, author, ISBN, or subject, and read embedded copies here.",
+        "Search free academic books by title, author, ISBN, or subject, and read open-access references for Philippine board exams.",
         "books/",
         "ACADEMIC LIBRARY",
         "Academic Book Search",
-        "Search academic books from the Internet Archive and the OAPEN Library. No account needed.",
+        "Search open-access academic books from the Internet Archive and the OAPEN Library. No account needed.",
         inner,
     )
