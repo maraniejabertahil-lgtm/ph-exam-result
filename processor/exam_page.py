@@ -1,5 +1,6 @@
 """List page design: A-Z row with search; all names 200 per page with a pager;
-one-tap transparent Roll strip PNG preview/save/share beside each name + jump to photo maker;
+one-tap REAL cropped official screenshot PNG preview/save/share beside each name
+(uses /scans/<slug>/crop_index.json + official names-XXX.webp — zero fake text!);
 official-page frame below the names on the first all-names page only.
 Follows the site's light/dark mode."""
 import html
@@ -39,13 +40,19 @@ CSS = """
 .ex .dlbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cmod{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}
 .cmod[hidden]{display:none}
-.cmod__box{width:100%;max-width:560px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+.cmod__box{width:100%;max-width:580px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
 .cmod__hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .cmod__hd h2{margin:0;font-size:1.08rem}
 .cmod__x{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
-.cmod__prev{border:1px solid var(--line);border-radius:10px;padding:10px;background-color:#d8dde3;background-image:linear-gradient(45deg,#c2c9d1 25%,transparent 25%),linear-gradient(-45deg,#c2c9d1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#c2c9d1 75%),linear-gradient(-45deg,transparent 75%,#c2c9d1 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.cmod__prev{border:1px solid var(--line);border-radius:10px;padding:10px;background-color:#d8dde3;background-image:linear-gradient(45deg,#c2c9d1 25%,transparent 25%),linear-gradient(-45deg,#c2c9d1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#c2c9d1 75%),linear-gradient(-45deg,transparent 75%,#c2c9d1 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;min-height:92px;display:flex;align-items:center;justify-content:center}
+.cmod__prev[hidden]{display:none}
 .cmod__prev img{display:block;width:100%;height:auto}
-.cmod__tip{font-size:12.5px;color:var(--mu);margin:8px 0 12px;line-height:1.45}
+.cmod__msg{font-size:13.5px;color:var(--mu);margin:8px 0 10px;line-height:1.5;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--bg)}
+.cmod__msg[hidden]{display:none}
+.cmod__meta{font-size:12.5px;color:var(--g2);font-weight:600;margin:8px 0 4px}
+.cmod__meta[hidden]{display:none}
+.cmod__tip{font-size:12.5px;color:var(--mu);margin:4px 0 12px;line-height:1.45}
+.cmod__tip[hidden]{display:none}
 .cmod__btns{display:flex;flex-wrap:wrap;gap:8px}
 .cmod__btn{flex:1;min-width:130px;display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;text-decoration:none;cursor:pointer;min-height:44px;text-align:center}
 .cmod__btn--pri{background:#0a7cff;border-color:#0a7cff;color:#fff}
@@ -79,126 +86,119 @@ SEARCH_JS = """
 (function(){
   var sb=document.getElementById("sb"),box=document.getElementById("sbox"),q=document.getElementById("q"),
       tb=document.getElementById("tb"),c=document.getElementById("c"),orig=tb.innerHTML,all=null;
-  var mod=document.getElementById("cmod"),modImg=document.getElementById("cmimg"),modX=document.getElementById("cmx");
-  var modShare=document.getElementById("cmshare"),modDl=document.getElementById("cmdl"),modPhoto=document.getElementById("cmphoto");
-  var curBlob=null,curFname="passer-roll-card.png",curUrl="";
+  var mod=document.getElementById("cmod"),modPrev=document.getElementById("cmprev"),modImg=document.getElementById("cmimg"),modX=document.getElementById("cmx");
+  var modMsg=document.getElementById("cmmsg"),modMeta=document.getElementById("cmmeta"),modTip=document.getElementById("cmtip");
+  var modShare=document.getElementById("cmshare"),modDl=document.getElementById("cmdl"),modPhoto=document.getElementById("cmphoto"),modJump=document.getElementById("cmjump");
+  var curBlob=null,curFname="official-passer-crop.png",curUrl="",cropLoaded=false,cropIdx=null,imgCache={};
+
   function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
   function dlCell(seq,name){
-    return '<td class="dlcol"><button type="button" class="dlbtn" data-seq="'+esc(seq)+'" data-name="'+esc(name)+'" title="Get transparent card" aria-label="Get transparent card for '+esc(name)+'">' + DL_ICON + '</button></td>';
+    return '<td class="dlcol"><button type="button" class="dlbtn" data-seq="'+esc(seq)+'" data-name="'+esc(name)+'" title="Crop official screenshot" aria-label="Crop official screenshot for '+esc(name)+'">' + DL_ICON + '</button></td>';
   }
-  function makeCardCanvas(seq,name){
+  async function getCropIndex(){
+    if(cropLoaded) return cropIdx;
+    cropLoaded=true;
     var m=(typeof CARD_META==="object"&&CARD_META)?CARD_META:{};
-    var W=1200,H=380,padX=30,boxW=W-padX*2,inX=padX+42,topY=24,topH=222,gap=32,botH=70;
+    if(!m.slug) return null;
+    try{
+      var r=await fetch("/scans/"+encodeURIComponent(m.slug)+"/crop_index.json");
+      if(r.ok) cropIdx=await r.json();
+    }catch(e){ cropIdx=null; }
+    return cropIdx;
+  }
+  function loadScanImg(url){
+    if(imgCache[url]) return Promise.resolve(imgCache[url]);
+    return new Promise(function(resolve,reject){
+      var im=new Image();
+      im.onload=function(){ imgCache[url]=im; resolve(im); };
+      im.onerror=function(){ reject(new Error("img")); };
+      im.src=url;
+    });
+  }
+  function cropOfficialStrip(im,hdrRect,rowRect,nameStr){
+    var W=im.naturalWidth, H=im.naturalHeight;
+    var hx=Math.round(hdrRect[0]*W), hy=Math.round(hdrRect[1]*H), hw=Math.round((hdrRect[2]-hdrRect[0])*W), hh=Math.round((hdrRect[3]-hdrRect[1])*H);
+    var rx=Math.round(rowRect[1]*W), ry=Math.round(rowRect[2]*H), rw=Math.round((rowRect[3]-rowRect[1])*W), rh=Math.round((rowRect[4]-rowRect[2])*H);
+    var outW=Math.max(hw,rw), gap=Math.round(outW*0.028);
     var cv=document.createElement("canvas");
-    cv.width=W; cv.height=H;
+    cv.width=outW; cv.height=hh+gap+rh;
     var ctx=cv.getContext("2d");
-    ctx.clearRect(0,0,W,H);
-    ctx.fillStyle="#ffffff";
-    ctx.fillRect(padX,topY,boxW,topH);
-    ctx.fillRect(padX,topY+topH+gap,boxW,botH);
-
-    var MONO='"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace';
-    function fit(txt,maxW,startPx,minPx){
-      var sz=startPx;
-      while(sz>minPx){
-        ctx.font="400 "+sz+"px "+MONO;
-        if(ctx.measureText(txt).width<=maxW) break;
-        sz-=1;
-      }
-      return sz;
-    }
-
-    ctx.fillStyle="#111111";
-    ctx.textAlign="left";
-    ctx.textBaseline="alphabetic";
-
-    var maxTxtW=boxW-84;
-    var org=String(m.org||"PRC").toUpperCase();
-    var examRaw=String(m.exam||"").trim().toUpperCase();
-    var head1=(org==="PRC")?"Roll of Successful Examinees in the":("List of Successful Examinees ("+org+")");
-    var head2=(org==="PRC")?("LICENSURE EXAMINATION FOR "+examRaw):examRaw;
-    var yLine=topY+56;
-    ctx.font="400 "+fit(head1,maxTxtW,28,16)+"px "+MONO;
-    ctx.fillText(head1,inX,yLine);
-    yLine+=34;
-    ctx.font="400 "+fit(head2,maxTxtW,28,16)+"px "+MONO;
-    ctx.fillText(head2,inX,yLine);
-    if(m.held){
-      yLine+=34;
-      var hLine="Held on "+String(m.held).trim().toUpperCase();
-      ctx.font="400 "+fit(hLine,maxTxtW,27,16)+"px "+MONO;
-      ctx.fillText(hLine,inX,yLine);
-    }
-    if(m.released){
-      yLine+=34;
-      var rLine="Released on "+String(m.released).trim().toUpperCase();
-      ctx.font="400 "+fit(rLine,maxTxtW,27,16)+"px "+MONO;
-      ctx.fillText(rLine,inX,yLine);
-    }
-
-    var seqStr=String(seq==null?"":seq).trim();
-    var nameStr=String(name==null?"":name).trim().toUpperCase();
-    var nameColX=seqStr?(inX+260):inX;
-
-    ctx.font="400 26px "+MONO;
-    if(seqStr){
-      ctx.fillText("Seq. No.",inX,topY+topH-22);
-      ctx.fillText("N a m e",nameColX,topY+topH-22);
-    } else {
-      ctx.fillText("N a m e",inX,topY+topH-22);
-    }
-
-    var botBase=topY+topH+gap+48;
-    if(seqStr){
-      ctx.font="400 "+fit(seqStr,220,42,24)+"px "+MONO;
-      ctx.fillText(seqStr,inX,botBase);
-    }
-    var maxNameW=(padX+boxW-42)-nameColX;
-    ctx.font="400 "+fit(nameStr,maxNameW,42,20)+"px "+MONO;
-    ctx.fillText(nameStr,nameColX,botBase);
-
-    var safeSlug=nameStr.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"passer";
-    return {cv:cv, fname:safeSlug+"-roll-card.png"};
+    ctx.clearRect(0,0,cv.width,cv.height);
+    // Exact real pixels cropped from the official PDF page (watermark & Page # intact)
+    ctx.drawImage(im,hx,hy,hw,hh,0,0,hw,hh);
+    ctx.drawImage(im,rx,ry,rw,rh,0,hh+gap,rw,rh);
+    var slug=String(nameStr||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"passer";
+    return {cv:cv,fname:slug+"-official-crop.png"};
   }
-  function openCard(seq,name){
+  function resetModal(){
+    curBlob=null; curUrl="";
+    modPrev.hidden=true; modMeta.hidden=true; modTip.hidden=true;
+    modMsg.hidden=false; modMsg.textContent="Loading real official page screenshot…";
+    modShare.hidden=true; modDl.hidden=true; modPhoto.hidden=true; modJump.hidden=true;
+  }
+  async function openCard(seq,name){
     var m=(typeof CARD_META==="object"&&CARD_META)?CARD_META:{};
-    var out=makeCardCanvas(seq,name);
-    curFname=out.fname;
-    curUrl=out.cv.toDataURL("image/png");
-    modImg.src=curUrl;
-    modPhoto.href="/tools/share-card/?exam="+encodeURIComponent(m.slug||"")+"&seq="+encodeURIComponent(String(seq||""));
-    curBlob=null;
-    modShare.hidden=true;
-    if(out.cv.toBlob){
-      out.cv.toBlob(function(blob){
-        if(!blob) return;
-        curBlob=blob;
-        try{
-          var f=new File([blob],curFname,{type:"image/png"});
-          if(navigator.canShare && navigator.canShare({files:[f]})){
-            modShare.hidden=false;
-          }
-        }catch(e){}
-      },"image/png");
-    }
+    resetModal();
     mod.hidden=false;
+    var idx=await getCropIndex();
+    var seqKey=String(seq==null?"":seq).trim();
+    var rowRect=(idx && idx.rows && idx.rows[seqKey])?idx.rows[seqKey]:null;
+    if(!idx || !rowRect){
+      modMsg.textContent="Real cropped screenshot from the official "+String(m.org||"PRC")+" PDF isn't indexed for this release yet. No fake card is generated — view the official pages below.";
+      if(m.has_scans){ modJump.hidden=false; modJump.href="/"+encodeURIComponent(m.slug)+"/#official-frame"; }
+      return;
+    }
+    var pageNum=rowRect[0];
+    var pageUrl=(idx.pages && idx.pages[pageNum-1])?idx.pages[pageNum-1]:"";
+    var hdrRect=(idx.hdrs && (idx.hdrs[String(pageNum)] || idx.hdrs["1"]))? (idx.hdrs[String(pageNum)] || idx.hdrs["1"]) : null;
+    if(!pageUrl || !hdrRect){
+      modMsg.textContent="Official page image for page "+pageNum+" is not available yet.";
+      if(m.has_scans){ modJump.hidden=false; modJump.href="/"+encodeURIComponent(m.slug)+"/#official-frame"; }
+      return;
+    }
+    try{
+      var im=await loadScanImg(pageUrl);
+      var out=cropOfficialStrip(im,hdrRect,rowRect,name);
+      curFname=out.fname;
+      curUrl=out.cv.toDataURL("image/png");
+      modImg.src=curUrl;
+      modMsg.hidden=true;
+      modPrev.hidden=false;
+      modMeta.hidden=false;
+      modMeta.textContent="Cropped directly from official "+String(m.org||"PRC")+" PDF — Page "+pageNum+" of "+idx.total+" (watermark intact)";
+      modTip.hidden=false;
+      modDl.hidden=false;
+      modPhoto.hidden=false;
+      modPhoto.href="/tools/share-card/?exam="+encodeURIComponent(m.slug||"")+"&seq="+encodeURIComponent(seqKey);
+      if(out.cv.toBlob){
+        out.cv.toBlob(function(blob){
+          if(!blob) return;
+          curBlob=blob;
+          try{
+            var f=new File([blob],curFname,{type:"image/png"});
+            if(navigator.canShare && navigator.canShare({files:[f]})) modShare.hidden=false;
+          }catch(e){}
+        },"image/png");
+      }
+    }catch(e){
+      modMsg.textContent="Could not load official page "+pageNum+". Please try again.";
+    }
   }
   function closeCard(){ mod.hidden=true; }
   modX.addEventListener("click",closeCard);
   mod.addEventListener("click",function(ev){ if(ev.target===mod) closeCard(); });
   modDl.addEventListener("click",function(){
+    if(!curUrl) return;
     var a=document.createElement("a");
     a.download=curFname;
     a.href=curUrl;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    document.body.appendChild(a); a.click(); a.remove();
   });
   modShare.addEventListener("click",function(){
     if(!curBlob || !navigator.share) return;
     try{
       var f=new File([curBlob],curFname,{type:"image/png"});
-      navigator.share({files:[f],title:"Roll of Successful Examinees Card"}).catch(function(){});
+      navigator.share({files:[f],title:"Official List of Passers Screenshot"}).catch(function(){});
     }catch(e){}
   });
   tb.addEventListener("click",function(ev){
@@ -237,8 +237,8 @@ def _dl_btn(seq, name):
     n = E(str(name), quote=True)
     return (f'<td class="dlcol"><button type="button" class="dlbtn" '
             f'data-seq="{s}" data-name="{n}" '
-            f'title="Get transparent card" '
-            f'aria-label="Get transparent card for {n}">{DL_SVG}</button></td>')
+            f'title="Crop official screenshot" '
+            f'aria-label="Crop official screenshot for {n}">{DL_SVG}</button></td>')
 
 
 def letter_of(name):
@@ -304,7 +304,7 @@ def official_frame(scans, org="PRC", archived=False):
             f'loading="lazy" decoding="async"></div>'
             for i, u in enumerate(scans, 1))
     elif archived:
-        return (f'<section class="official" aria-label="Official {org_lbl} archive notice">'
+        return (f'<section class="official" id="official-frame" aria-label="Official {org_lbl} archive notice">'
                 f'<p class="mu">Official page image scans are archived after the image retention window to keep this site fast. '
                 f'All searchable text names remain available above.</p></section>')
     else:
@@ -313,7 +313,7 @@ def official_frame(scans, org="PRC", archived=False):
                  f'<strong>Loading official {org_lbl} PDF pages&hellip;</strong>'
                  '<span>Page images are added automatically after each release. You can search and browse all names above right now.</span>'
                  '</div>')
-    return (f'<section class="official" aria-label="Official {org_lbl} pages">'
+    return (f'<section class="official" id="official-frame" aria-label="Official {org_lbl} pages">'
             f'<div class="viewer">{pages}</div>'
             f'<p class="mu">Screenshots of the official {org_lbl} roll. Source: Official {org_lbl} announcement.</p>'
             "</section>")
@@ -332,9 +332,12 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         title += f" · Names starting with {letter}"
     if n > 1:
         title += f" (page {n})"
-    held_val = m.get("held_on") or f'{m["month"]} {m["year"]}'
-    rel_val = m.get("published_on") or ""
-    card_meta = {"slug": slug, "org": org, "exam": exam, "held": held_val, "released": rel_val}
+    card_meta = {
+        "slug": slug,
+        "org": org,
+        "exam": exam,
+        "has_scans": bool(m.get("scans")),
+    }
     card_meta_js = json.dumps(card_meta).replace("</", "<\\/")
     dl_icon_js = json.dumps(DL_SVG).replace("</", "<\\/")
     search_btn = ('<button class="sbtn" id="sb" type="button" aria-expanded="false" aria-label="Search names">'
@@ -345,14 +348,17 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     modal_html = (
         '<div id="cmod" class="cmod" hidden role="dialog" aria-modal="true" aria-labelledby="cmt">'
         '<div class="cmod__box">'
-        '<div class="cmod__hd"><h2 id="cmt">Transparent Roll Card</h2>'
+        '<div class="cmod__hd"><h2 id="cmt">Official Cropped Screenshot</h2>'
         '<button type="button" class="cmod__x" id="cmx" aria-label="Close">&times;</button></div>'
-        '<div class="cmod__prev"><img id="cmimg" alt="Transparent Roll of Successful Examinees strip"></div>'
-        '<p class="cmod__tip"><strong>Tip for iPhone/iPad:</strong> Tap <em>Save to Photos / Share</em> (then choose <em>Save Image</em>), or press &amp; hold the image above and tap <em>Save to Photos</em>. Background outside the white strips is transparent.</p>'
+        '<div class="cmod__msg" id="cmmsg">Loading real official page screenshot…</div>'
+        '<div class="cmod__prev" id="cmprev" hidden><img id="cmimg" alt="Cropped official Roll of Successful Examinees screenshot"></div>'
+        '<p class="cmod__meta" id="cmmeta" hidden></p>'
+        '<p class="cmod__tip" id="cmtip" hidden><strong>Tip for iPhone/iPad:</strong> Tap <em>Save to Photos / Share</em> &rarr; <em>Save Image</em>, or press &amp; hold the image above &rarr; <em>Save to Photos</em>. Background outside the cropped strips is transparent.</p>'
         '<div class="cmod__btns">'
         '<button type="button" class="cmod__btn cmod__btn--pri" id="cmshare" hidden>Save to Photos / Share</button>'
-        '<button type="button" class="cmod__btn" id="cmdl">Download PNG</button>'
-        '<a class="cmod__btn" id="cmphoto" href="/tools/share-card/">Add My Photo (MyDay / FB)</a>'
+        '<button type="button" class="cmod__btn" id="cmdl" hidden>Download PNG</button>'
+        '<a class="cmod__btn" id="cmphoto" href="/tools/share-card/" hidden>Add My Photo (MyDay / FB)</a>'
+        '<a class="cmod__btn" id="cmjump" href="#official-frame" hidden>Jump to Official Pages</a>'
         '</div></div></div>'
     )
     body = (
@@ -361,7 +367,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         + (f'{exam_subnav(slug, "passers")}' if not is_csc else "")
         + f'<h1>{E(title)}</h1>'
         + f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
-        + '<p class="tip">Tip: Tap the download icon beside any name to save a transparent PNG strip or add your own photo for MyDay / FB.</p>'
+        + '<p class="tip">Tip: Tap the download icon beside any name to crop the real official screenshot (with watermark &amp; page #) when indexed.</p>'
         + f'<div class="bar">{letter_row(slug, rows, letter)}{search_btn}</div>'
         + f'{search_box}'
         + '<section style="overflow-x:auto"><table><thead><tr><th>Seq. No.</th><th>Name</th>'
