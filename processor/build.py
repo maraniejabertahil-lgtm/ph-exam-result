@@ -262,6 +262,8 @@ def head(title, desc, path=""):
         ads = CFG["adsterra_head_script"]
     gsc = (f'<meta name="google-site-verification" content="{E(CFG["gsc_verification"])}">'
            if CFG.get("gsc_verification") else "")
+    if CFG.get("adsense_client"):
+        gsc += f'<meta name="google-adsense-account" content="{E(CFG["adsense_client"])}">'
     img = og_image_for(path)
     og = (f'<meta property="og:type" content="website"><meta property="og:site_name" content="PH Exam Result">'
           f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">'
