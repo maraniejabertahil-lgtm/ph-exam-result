@@ -244,6 +244,7 @@ jobs:
           else
             echo "done=false" >> "$GITHUB_OUTPUT"
             echo "Commando merge incomplete (rc=$rc) -> falling back to slow OCR jobs."
+            if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=⚠️ OCR fallback triggered (Commando rc=${rc}) for ${URL}" >/dev/null || true; fi
           fi
           exit 0
 
@@ -404,6 +405,11 @@ jobs:
       - run: python processor/build.py
       - name: Add the page images of live releases to the site
         run: python processor/copy_scans.py
+      - name: Cache npm/wrangler
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-wrangler3-${{ runner.os }}
       - name: Deploy to Cloudflare Pages (3 tries)
         run: |
           for i in 1 2 3; do
