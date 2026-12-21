@@ -138,15 +138,19 @@ def name_table(part, has_loc=False):
     return "".join(f"<tr><td>{r[0]}</td><td>{E(r[1])}</td></tr>" for r in part)
 
 
-def official_frame(scans, org="PRC"):
+def official_frame(scans, org="PRC", archived=False):
     """Frame of official page screenshots. Shown on the first all-names page only.
-    Until the pipeline supplies scans, one empty page-shaped placeholder shows the design."""
+    Shows a calm archive note once scans age past scan_retention_days."""
     org_lbl = E(org or "PRC")
     if scans:
         pages = "".join(
             f'<div class="pg"><img src="{E(u)}" alt="Official {org_lbl} roll, page {i} of {len(scans)}" '
             f'loading="lazy" decoding="async"></div>'
             for i, u in enumerate(scans, 1))
+    elif archived:
+        return (f'<section class="official" aria-label="Official {org_lbl} archive notice">'
+                f'<p class="mu">Official page image scans are archived after the image retention window to keep this site fast. '
+                f'All searchable text names remain available above.</p></section>')
     else:
         pages = (f'<div class="pg ph" role="status" aria-live="polite">'
                  '<span class="ph-spin" aria-hidden="true"></span>'
@@ -207,7 +211,7 @@ def write_list_pages(write, head, FOOT, m, rows, scans=None):
         if letter and not vrows:
             continue
         for n in range(1, page_count(vrows) + 1):
-            frame = official_frame(scans, m.get("source_org") or "PRC") if (letter is None and n == 1) else ""
+            frame = official_frame(scans, m.get("source_org") or "PRC", archived=bool(m.get("scans_archived"))) if (letter is None and n == 1) else ""
             p = page_path(m["slug"], letter, n)
             write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame))
             urls.append(p)
