@@ -10,6 +10,7 @@ from pathlib import Path
 from pages import landing_page, static_pages
 from study_tips import study_tips_page
 from guides import guide_pages
+from tools import tools_pages
 from books import books_page
 from upcoming import upcoming_page, build_status
 from exam_results import results_index, exam_results_pages
@@ -86,7 +87,7 @@ footer{color:var(--mu);font-size:12px;text-align:center;padding:24px 0 40px}
 .nav__link[aria-current="page"]{color:#0a7cff;font-weight:700}
 .nav__link[aria-current="page"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;border-radius:4px 4px 0 0;background:#0a7cff}
 .nav__link:focus-visible,.site-header .brand:focus-visible{outline:3px solid #0a7cff;outline-offset:4px;border-radius:4px}
-@media(max-width:680px){.site-header .brand{padding:16px 16px 14px}.brand__mark{font-size:2.4rem}.nav__list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow-x:visible}.nav__list li{border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.nav__list li:nth-child(3n){border-right:none}.nav__list li:nth-child(n+4){border-bottom:none}.nav__link{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 6px;font-size:.86rem;line-height:1.18;white-space:normal}.nav__link[aria-current="page"]{background:rgba(10,124,255,.07)}.nav__link[aria-current="page"]::after{bottom:0;height:3px;border-radius:0}}
+@media(max-width:680px){.site-header .brand{padding:16px 16px 14px}.brand__mark{font-size:2.4rem}.nav__list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow-x:visible}.nav__list li{border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.nav__list li:nth-child(3n){border-right:none}.nav__list li:nth-child(n+4){border-bottom:1px solid var(--line)}.nav__list li:last-child:nth-child(3n+1){grid-column:1 / -1;border-right:none;border-bottom:none}.nav__link{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 6px;font-size:.86rem;line-height:1.18;white-space:normal}.nav__link[aria-current="page"]{background:rgba(10,124,255,.07)}.nav__link[aria-current="page"]::after{bottom:0;height:3px;border-radius:0}}
 """
 
 FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3V14h2.8v8h3.4z"/></svg>'
@@ -225,6 +226,7 @@ def site_header(path=""):
     guides = _cur(path.startswith("guides/"))
     tips = _cur(path.startswith("study-tips/"))
     books = _cur(path.startswith("books/"))
+    tools = _cur(path.startswith("tools/"))
     return (
         '<header class="site-header">'
         f'{ad_banner_top()}'
@@ -236,6 +238,7 @@ def site_header(path=""):
         f'<li><a class="nav__link" href="/guides/"{guides}>Guides</a></li>'
         f'<li><a class="nav__link" href="/study-tips/"{tips}>Study Tips</a></li>'
         f'<li><a class="nav__link" href="/books/"{books}>Books</a></li>'
+        f'<li><a class="nav__link" href="/tools/"{tools}>Free Tools</a></li>'
         '</ul></nav></header>')
 
 
@@ -394,6 +397,9 @@ def main():
     write("books/index.html", books_page(head, FOOT))
     urls.append("/books/")
     for rel, doc in guide_pages(head, FOOT).items():
+        write(rel, doc)
+        urls.append("/" + rel.replace("index.html", ""))
+    for rel, doc in tools_pages(head, FOOT).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
 
