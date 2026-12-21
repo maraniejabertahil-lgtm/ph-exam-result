@@ -224,6 +224,15 @@ def landing_page(head, FOOT, CFG):
         '<div class="relgrid" id="relbox"><p class="sub">Loading latest results…</p></div>'
         '<div class="sec-h"><h2>Exam Agencies</h2></div>'
         f'<div class="agrid">{agency_html}</div>'
+        '<div class="sec-h"><h2>Featured Guides &amp; Free Tools</h2><a href="/guides/">All guides →</a></div>'
+        '<div class="grid">'
+        f'<a class="tile" href="/tools/rating-calculator/">{_icon("target")}<h2>Board Exam Rating Calculator</h2><p>Estimate your PRC weighted general average and check minimum subject score floors right in your browser.</p><span class="go">Open tool →</span></a>'
+        f'<a class="tile" href="/tools/csc-checker/">{_icon("list")}<h2>CSC Score Checker</h2><p>Check mock test scores using the official 150 (Pro) and 145 (Subpro) scored items or OCSERGS weights.</p><span class="go">Open tool →</span></a>'
+        f'<a class="tile" href="/guides/prc-leris-initial-registration/">{_icon("book")}<h2>PRC LERIS Registration Guide</h2><p>Step-by-step walkthrough for online appointments, required documents, fees, and claiming your PRC ID.</p><span class="go">Read guide →</span></a>'
+        f'<a class="tile" href="/guides/prc-oath-taking-guide/">{_icon("cap")}<h2>Oath-Taking Guide</h2><p>What to bring, dress code tips, online vs. face-to-face schedules, and how to book your oath slot early.</p><span class="go">Read guide →</span></a>'
+        f'<a class="tile" href="/guides/how-board-passing-rates-work/">{_icon("star")}<h2>How Passing Rates Work</h2><p>Understand national passing percentages, conditional status, and top-performing school rankings clearly.</p><span class="go">Read guide →</span></a>'
+        f'<a class="tile" href="/guides/how-to-spot-fake-exam-result-links/">{_icon("shield")}<h2>Spot Fake Result Links</h2><p>Protect your personal details from scam pages, phishing forms, and misleading social media announcements.</p><span class="go">Read guide →</span></a>'
+        '</div>'
         '<div class="sec-h"><h2>Guides &amp; Transparency</h2><a href="/about/">About Us →</a></div>'
         f'<div class="grid">{tile_html}</div>'
         '<div class="brandcard">' + _icon("cap") + '<h2>PH Exam Result</h2>'
@@ -289,6 +298,8 @@ def static_pages(head, FOOT, CFG):
 <h2 id="editorial">Editorial &amp; Accuracy Policy</h2>
 <p>All examination result listings on PH Exam Result are compiled directly from official public releases issued by the relevant Philippine government agency. When discrepancies are reported, we cross-check against the official source and update the page as quickly as possible.</p>
 <p>Our study guides and exam preparation articles are written independently to help examinees plan their review and understand post-exam requirements. Guides are reviewed periodically and updated when official rules or schedules change.</p>
+<h2 id="disclaimer">Disclaimer</h2>
+<p>PH Exam Result is an independent educational and informational website. We are not affiliated with, endorsed by, or connected to the Professional Regulation Commission (PRC), the Civil Service Commission (CSC), the Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency. All official results, passing rates, schedules, and rules must be verified directly on the issuing agency's official website.</p>
 <h2 id="removal">Correction &amp; Name Removal Policy</h2>
 <p>If you spot an error or wish to request a correction or removal of a published entry, please reach out through our <a href="/contact/">Contact Us</a> page with your full name, the exam name and release date, and the exact page link. Valid correction requests are prioritized promptly.</p>
 <p><em>Last updated: December 2026</em></p>
