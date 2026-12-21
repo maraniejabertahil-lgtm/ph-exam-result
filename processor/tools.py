@@ -60,7 +60,11 @@ CSS = """
 .t-info ul{padding-left:20px;margin:0 0 10px}
 .t-info a{color:#0a7cff;font-weight:600;text-decoration:none}
 .t-info a:hover{text-decoration:underline}
-.t-canvas-wrap{max-width:440px;margin:16px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a7cff}
+.t-file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.t-file input[type=file]{display:none}
+.t-range{width:100%;accent-color:#0a7cff;margin:4px 0 2px}
+.t-chk{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text);cursor:pointer;margin-top:8px}
+.t-canvas-wrap{max-width:420px;margin:16px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#1f2937}
 .t-canvas-wrap canvas{width:100%;height:auto;display:block}
 @media(max-width:600px){
   .t-row{grid-template-columns:1fr 1fr auto;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -363,45 +367,326 @@ def _share_card(head, FOOT):
 <div class="t-wrap">
   <a class="t-back" href="/tools/">&larr; All Free Tools</a>
   <section class="card">
-    <div class="t-cols">
-      <div>
-        <label class="t-lbl" for="sc-name">Your Display Name (optional)</label>
-        <input id="sc-name" class="t-inp" type="text" maxlength="44" value="Juan Dela Cruz" placeholder="Your name or nickname">
+    <div class="t-tabs" role="tablist" aria-label="Share card style">
+      <button type="button" class="t-tab is-on" id="sc-tab-roll" role="tab" aria-selected="true" aria-controls="sc-pane-roll">Photo + Roll Strip (MyDay / FB)</button>
+      <button type="button" class="t-tab" id="sc-tab-card" role="tab" aria-selected="false" aria-controls="sc-pane-card">Classic "I Passed!" Card</button>
+    </div>
+
+    <div id="sc-pane-roll" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-roll">
+      <div class="t-file">
+        <label class="t-btn t-btn--pri" for="rl-photo">Upload Your Photo</label>
+        <input id="rl-photo" type="file" accept="image/*">
+        <button type="button" class="t-btn" id="rl-clear" hidden>Remove Photo</button>
+        <span class="mu" id="rl-pname" style="font-size:13px">Stays on your device — never uploaded.</span>
       </div>
-      <div>
-        <label class="t-lbl" for="sc-theme">Color Theme</label>
-        <select id="sc-theme" class="t-sel">
-          <option value="blue">Classic Blue</option>
-          <option value="green">Emerald Green</option>
-          <option value="gold">Royal Navy &amp; Gold</option>
-          <option value="dark">Midnight Slate</option>
-        </select>
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="rl-size">Image Size</label>
+          <select id="rl-size" class="t-sel">
+            <option value="story">FB MyDay / IG Story (1080 &times; 1920)</option>
+            <option value="feed">FB / IG Portrait Post (1080 &times; 1350)</option>
+            <option value="sq">Square Post (1080 &times; 1080)</option>
+          </select>
+        </div>
+        <div>
+          <label class="t-lbl" for="rl-strip-y">Strip Position</label>
+          <input id="rl-strip-y" class="t-range" type="range" min="48" max="82" value="66">
+        </div>
+      </div>
+      <div class="t-cols" id="rl-adj" hidden>
+        <div>
+          <label class="t-lbl" for="rl-zoom">Photo Zoom</label>
+          <input id="rl-zoom" class="t-range" type="range" min="100" max="220" value="100">
+        </div>
+        <div>
+          <label class="t-lbl" for="rl-py">Move Photo Up / Down</label>
+          <input id="rl-py" class="t-range" type="range" min="0" max="100" value="30">
+        </div>
+      </div>
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="rl-exam">Licensure Examination Title</label>
+          <input id="rl-exam" class="t-inp" type="text" maxlength="64" value="NURSES" placeholder="e.g., CIVIL ENGINEERS, TEACHERS">
+        </div>
+        <div>
+          <label class="t-lbl" for="rl-page">Page No. (optional)</label>
+          <input id="rl-page" class="t-inp" type="text" maxlength="24" value="100 of 300" placeholder="e.g., 45 of 210">
+        </div>
+      </div>
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="rl-held">Held On</label>
+          <input id="rl-held" class="t-inp" type="text" maxlength="44" value="NOVEMBER 2026" placeholder="e.g., AUGUST 2026 &amp; FF. DAYS">
+        </div>
+        <div>
+          <label class="t-lbl" for="rl-rel">Released On</label>
+          <input id="rl-rel" class="t-inp" type="text" maxlength="44" value="DECEMBER 2026" placeholder="e.g., SEPTEMBER 2026">
+        </div>
+      </div>
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="rl-seq">Seq. No. (optional)</label>
+          <input id="rl-seq" class="t-inp" type="text" maxlength="12" value="1234" placeholder="e.g., 1234">
+        </div>
+        <div>
+          <label class="t-lbl" for="rl-name">Full Name (as listed)</label>
+          <input id="rl-name" class="t-inp" type="text" maxlength="56" value="DELA CRUZ, JUAN SANTOS" placeholder="LASTNAME, FIRSTNAME MIDDLENAME">
+        </div>
+      </div>
+      <label class="t-chk"><input type="checkbox" id="rl-wm" checked> Include small site credit in corner</label>
+      <p class="mu" style="font-size:13px;margin:8px 0 0"><strong>Privacy &amp; disclaimer:</strong> Do <strong>not</strong> enter PRC license numbers, NOA numbers, or birthdates. Your photo is processed 100% inside your browser and never uploaded. This is an unofficial celebration template, not an official government document.</p>
+      <div class="t-canvas-wrap"><canvas id="rl-cv" width="1080" height="1920" aria-label="Roll of passers photo card preview"></canvas></div>
+      <div class="t-btns" style="justify-content:center">
+        <button type="button" class="t-btn t-btn--pri" id="rl-dl">Download PNG</button>
       </div>
     </div>
-    <div class="t-cols">
-      <div>
-        <label class="t-lbl" for="sc-exam">Examination / Title</label>
-        <input id="sc-exam" class="t-inp" type="text" maxlength="56" value="Registered Nurse" placeholder="e.g., Civil Engineer, LPT, CPA">
+
+    <div id="sc-pane-card" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-card" hidden>
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="sc-name">Your Display Name (optional)</label>
+          <input id="sc-name" class="t-inp" type="text" maxlength="44" value="Juan Dela Cruz" placeholder="Your name or nickname">
+        </div>
+        <div>
+          <label class="t-lbl" for="sc-theme">Color Theme</label>
+          <select id="sc-theme" class="t-sel">
+            <option value="blue">Classic Blue</option>
+            <option value="green">Emerald Green</option>
+            <option value="gold">Royal Navy &amp; Gold</option>
+            <option value="dark">Midnight Slate</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <label class="t-lbl" for="sc-date">Exam Month &amp; Year</label>
-        <input id="sc-date" class="t-inp" type="text" maxlength="32" value="December 2026" placeholder="e.g., November 2026">
+      <div class="t-cols">
+        <div>
+          <label class="t-lbl" for="sc-exam">Examination / Title</label>
+          <input id="sc-exam" class="t-inp" type="text" maxlength="56" value="Registered Nurse" placeholder="e.g., Civil Engineer, LPT, CPA">
+        </div>
+        <div>
+          <label class="t-lbl" for="sc-date">Exam Month &amp; Year</label>
+          <input id="sc-date" class="t-inp" type="text" maxlength="32" value="December 2026" placeholder="e.g., November 2026">
+        </div>
       </div>
-    </div>
-    <p class="mu" style="font-size:13px;margin:10px 0 0"><strong>Privacy notice:</strong> Never type your PRC license number, NOA number, or birthdate into shareable images. This card is generated entirely inside your browser — nothing is uploaded anywhere.</p>
-    <div class="t-canvas-wrap"><canvas id="sc-cv" width="1080" height="1080" aria-label="I Passed share card preview"></canvas></div>
-    <div class="t-btns" style="justify-content:center">
-      <button type="button" class="t-btn t-btn--pri" id="sc-dl">Download PNG (1080 &times; 1080)</button>
+      <p class="mu" style="font-size:13px;margin:10px 0 0"><strong>Privacy notice:</strong> Never type your PRC license number, NOA number, or birthdate into shareable images. This card is generated entirely inside your browser — nothing is uploaded anywhere.</p>
+      <div class="t-canvas-wrap"><canvas id="sc-cv" width="1080" height="1080" aria-label="I Passed share card preview"></canvas></div>
+      <div class="t-btns" style="justify-content:center">
+        <button type="button" class="t-btn t-btn--pri" id="sc-dl">Download PNG (1080 &times; 1080)</button>
+      </div>
     </div>
   </section>
+
   <section class="card t-info">
     <h2>Safe Way to Celebrate Your Exam Result Online</h2>
-    <p>Many new passers accidentally post full screenshots of their rating sheet, NOA, or PRC ID — exposing private numbers that scammers can misuse. Using a clean celebration card lets you share the good news proudly with family and friends while keeping personal records safe.</p>
+    <p>Upload your own graduation or portrait photo and overlay a clean Roll of Successful Examinees strip formatted for <strong>Facebook MyDay</strong>, <strong>Instagram Stories</strong>, or <strong>Feed posts</strong>. Everything runs privately on your device so your photo never leaves your phone or computer.</p>
+    <ul>
+      <li><strong>Keep sensitive details private:</strong> Never post screenshots of your rating sheet, NOA, birthdate, or PRC license number.</li>
+      <li><strong>Tip for best results:</strong> Use a crisp portrait photo with headroom above your hair, then adjust <em>Photo Zoom</em> and <em>Strip Position</em> so your face sits cleanly above the white strip.</li>
+    </ul>
     <p>After celebrating, review our <a href="/guides/post-exam-timeline-release-to-first-job/">Release Day to First Job Timeline</a> for oath-taking and registration steps.</p>
   </section>
 </div>
 <script>
 (function(){
+  var tRoll=document.getElementById("sc-tab-roll"), tCard=document.getElementById("sc-tab-card");
+  var pRoll=document.getElementById("sc-pane-roll"), pCard=document.getElementById("sc-pane-card");
+  function setTab(which){
+    var r=(which==="roll");
+    tRoll.classList.toggle("is-on",r); tCard.classList.toggle("is-on",!r);
+    tRoll.setAttribute("aria-selected",r?"true":"false");
+    tCard.setAttribute("aria-selected",r?"false":"true");
+    pRoll.hidden=!r; pCard.hidden=r;
+  }
+  tRoll.addEventListener("click",function(){ setTab("roll"); });
+  tCard.addEventListener("click",function(){ setTab("card"); });
+
+  // --- Tab 1: Photo + Roll Strip Overlay ---
+  var rCv=document.getElementById("rl-cv"), rCtx=rCv.getContext("2d");
+  var rPhoto=document.getElementById("rl-photo"), rClear=document.getElementById("rl-clear"), rPname=document.getElementById("rl-pname");
+  var rAdj=document.getElementById("rl-adj"), rSize=document.getElementById("rl-size"), rStripY=document.getElementById("rl-strip-y");
+  var rZoom=document.getElementById("rl-zoom"), rPy=document.getElementById("rl-py");
+  var rExam=document.getElementById("rl-exam"), rPage=document.getElementById("rl-page");
+  var rHeld=document.getElementById("rl-held"), rRel=document.getElementById("rl-rel");
+  var rSeq=document.getElementById("rl-seq"), rName=document.getElementById("rl-name");
+  var rWm=document.getElementById("rl-wm");
+  var userImg=null;
+  var SIZES={story:[1080,1920], feed:[1080,1350], sq:[1080,1080]};
+  var MONO='"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace';
+
+  function fitText(ctx,text,maxW,startPx,minPx,weight){
+    var sz=startPx;
+    while(sz>minPx){
+      ctx.font=(weight||"400")+" "+sz+"px "+MONO;
+      if(ctx.measureText(text).width<=maxW) break;
+      sz-=1;
+    }
+    return sz;
+  }
+  function drawStudioBg(ctx,W,H){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#2f3744"); g.addColorStop(0.5,"#1f252e"); g.addColorStop(1,"#11151b");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    var rg=ctx.createRadialGradient(W*0.5,H*0.33,40,W*0.5,H*0.33,W*0.7);
+    rg.addColorStop(0,"rgba(180,195,215,0.22)"); rg.addColorStop(1,"rgba(180,195,215,0)");
+    ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+    // Subtle silhouette hint when no photo is uploaded
+    ctx.save();
+    ctx.fillStyle="rgba(255,255,255,0.08)";
+    var cx=W/2, cy=H*0.32;
+    ctx.beginPath(); ctx.arc(cx,cy,W*0.11,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx,cy+W*0.30,W*0.26,W*0.22,0,Math.PI,0,false); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.48)";
+    ctx.textAlign="center";
+    ctx.font="600 30px system-ui,-apple-system,sans-serif";
+    ctx.fillText("Upload your graduation or portrait photo above",cx,H*0.54);
+    ctx.restore();
+  }
+  function drawCoverPhoto(ctx,img,W,H,zoomPct,pyPct){
+    var iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+    if(!iw||!ih) return;
+    var baseScale=Math.max(W/iw,H/ih);
+    var scale=baseScale*(zoomPct/100);
+    var dw=iw*scale, dh=ih*scale;
+    var dx=(W-dw)/2;
+    var maxShift=Math.max(0,dh-H);
+    var dy=-maxShift*(pyPct/100);
+    ctx.drawImage(img,dx,dy,dw,dh);
+  }
+  function drawRoll(){
+    var dims=SIZES[rSize.value]||SIZES.story;
+    var W=dims[0], H=dims[1];
+    if(rCv.width!==W||rCv.height!==H){ rCv.width=W; rCv.height=H; }
+    rCtx.clearRect(0,0,W,H);
+    if(userImg){
+      drawCoverPhoto(rCtx,userImg,W,H,parseFloat(rZoom.value)||100,parseFloat(rPy.value)||30);
+    } else {
+      drawStudioBg(rCtx,W,H);
+    }
+
+    // White Roll strip dimensions
+    var marginX=Math.round(W*0.075);
+    var boxW=W-marginX*2;
+    var padX=Math.round(boxW*0.036);
+    var topBoxH=222;
+    var gapH=32;
+    var botBoxH=66;
+    var totalH=topBoxH+gapH+botBoxH;
+    var maxY=H-totalH-56;
+    var topY=Math.min(maxY,Math.max(40,Math.round(H*(parseFloat(rStripY.value)||66)/100)));
+
+    // Soft drop shadow so strip stays crisp on any background
+    rCtx.save();
+    rCtx.shadowColor="rgba(0,0,0,0.28)";
+    rCtx.shadowBlur=24;
+    rCtx.shadowOffsetY=6;
+    rCtx.fillStyle="#ffffff";
+    rCtx.fillRect(marginX,topY,boxW,topBoxH);
+    rCtx.fillRect(marginX,topY+topBoxH+gapH,boxW,botBoxH);
+    rCtx.restore();
+
+    // Top white box text (monospaced official-roll style)
+    rCtx.fillStyle="#111111";
+    rCtx.textAlign="left";
+    rCtx.textBaseline="alphabetic";
+    var pageTxt=(rPage.value||"").trim();
+    var leftMaxW=pageTxt?boxW*0.72:(boxW-padX*2);
+    var examTxt=("LICENSURE EXAMINATION FOR "+(rExam.value||"PROFESSIONALS").trim().toUpperCase()).trim();
+    var heldTxt="Held on "+(rHeld.value||"").trim().toUpperCase();
+    var relTxt="Released on "+(rRel.value||"").trim().toUpperCase();
+    var tx=marginX+padX;
+
+    rCtx.font="400 22px "+MONO;
+    rCtx.fillText("Roll of Successful Examinees in the",tx,topY+48);
+    var examSz=fitText(rCtx,examTxt,leftMaxW,22,14,"400");
+    rCtx.font="400 "+examSz+"px "+MONO;
+    rCtx.fillText(examTxt,tx,topY+78);
+    var hSz=fitText(rCtx,heldTxt,leftMaxW,22,14,"400");
+    rCtx.font="400 "+hSz+"px "+MONO;
+    rCtx.fillText(heldTxt,tx,topY+108);
+    var rSz=fitText(rCtx,relTxt,leftMaxW,22,14,"400");
+    rCtx.font="400 "+rSz+"px "+MONO;
+    rCtx.fillText(relTxt,tx,topY+138);
+
+    if(pageTxt){
+      rCtx.textAlign="right";
+      var pLine="Page: "+pageTxt;
+      var pSz=fitText(rCtx,pLine,boxW*0.26,21,14,"400");
+      rCtx.font="400 "+pSz+"px "+MONO;
+      rCtx.fillText(pLine,marginX+boxW-padX,topY+98);
+      rCtx.textAlign="left";
+    }
+
+    // Column labels inside bottom of top white box
+    var seqTxt=(rSeq.value||"").trim();
+    rCtx.font="400 21px "+MONO;
+    if(seqTxt){
+      rCtx.fillText("Seq. No.",tx+12,topY+196);
+      rCtx.fillText("N a m e",tx+boxW*0.26,topY+196);
+    } else {
+      rCtx.fillText("N a m e",tx,topY+196);
+    }
+
+    // Bottom white name strip
+    var by=topY+topBoxH+gapH+46;
+    var nameTxt=(rName.value||"DELA CRUZ, JUAN SANTOS").trim().toUpperCase();
+    if(seqTxt){
+      var sSz=fitText(rCtx,seqTxt,boxW*0.20,36,22,"400");
+      rCtx.font="400 "+sSz+"px "+MONO;
+      rCtx.fillText(seqTxt,tx+12,by);
+    }
+    var nameX=seqTxt?(tx+boxW*0.26):tx;
+    var nameMaxW=boxW-padX*2-(seqTxt?boxW*0.26:0);
+    var nSz=fitText(rCtx,nameTxt,nameMaxW,36,18,"400");
+    rCtx.font="400 "+nSz+"px "+MONO;
+    rCtx.fillText(nameTxt,nameX,by);
+
+    // Subtle celebration credit line
+    if(rWm.checked){
+      var host=(location.hostname||"phexamresult.com").replace(/^www\\./,"");
+      rCtx.save();
+      rCtx.textAlign="center";
+      rCtx.font="500 21px system-ui,-apple-system,sans-serif";
+      rCtx.fillStyle="rgba(255,255,255,0.82)";
+      rCtx.shadowColor="rgba(0,0,0,0.65)";
+      rCtx.shadowBlur=6;
+      rCtx.fillText("Celebration template · "+host,W/2,H-22);
+      rCtx.restore();
+    }
+  }
+  rPhoto.addEventListener("change",function(){
+    var f=rPhoto.files && rPhoto.files[0];
+    if(!f) return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      var img=new Image();
+      img.onload=function(){
+        userImg=img;
+        rClear.hidden=false;
+        rAdj.hidden=false;
+        rPname.textContent=f.name+" (local only)";
+        drawRoll();
+      };
+      img.src=ev.target.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  rClear.addEventListener("click",function(){
+    userImg=null; rPhoto.value=""; rClear.hidden=true; rAdj.hidden=true;
+    rPname.textContent="Stays on your device — never uploaded.";
+    drawRoll();
+  });
+  [rSize,rStripY,rZoom,rPy,rExam,rPage,rHeld,rRel,rSeq,rName,rWm].forEach(function(el){
+    el.addEventListener("input",drawRoll);
+    el.addEventListener("change",drawRoll);
+  });
+  document.getElementById("rl-dl").addEventListener("click",function(){
+    var a=document.createElement("a");
+    a.download="i-passed-roll-"+rSize.value+".png";
+    a.href=rCv.toDataURL("image/png");
+    a.click();
+  });
+  drawRoll();
+
+  // --- Tab 2: Classic Square "I Passed!" Card ---
   var cv=document.getElementById("sc-cv"), ctx=cv.getContext("2d");
   var nm=document.getElementById("sc-name"), ex=document.getElementById("sc-exam"), dt=document.getElementById("sc-date"), th=document.getElementById("sc-theme");
   var THEMES={
@@ -456,12 +741,12 @@ def _share_card(head, FOOT):
 """
     return shell(
         head, FOOT,
-        "I Passed! Share Card Maker – PH Exam Result",
-        "Create a free, clean 1080x1080 PNG celebration card for Facebook and Messenger without exposing private license or NOA numbers.",
+        "I Passed! Photo & Roll Strip Maker (MyDay / FB) – PH Exam Result",
+        "Upload your own graduation photo and overlay a clean Roll of Successful Examinees strip for Facebook MyDay, Instagram Stories, or feed posts — 100% private in your browser.",
         "tools/share-card/",
         "FREE TOOL",
         "I Passed! Share Card Maker",
-        "Generate a privacy-safe celebration image right inside your browser.",
+        "Upload your own photo for a MyDay/FB Roll strip or create a classic celebration card — 100% private.",
         inner, CSS, main_page=False,
     )
 
@@ -487,7 +772,7 @@ def tools_pages(head, FOOT):
         '<a class="t-card" href="/tools/share-card/">'
         '<span class="t-card__tag">Celebration</span>'
         '<h2 class="t-card__title">I Passed! Share Card Maker</h2>'
-        '<p class="t-card__desc">Download a clean 1080&times;1080 PNG card to share your milestone safely — without exposing private ID or NOA numbers.</p>'
+        '<p class="t-card__desc">Upload your photo for a FB MyDay / IG Story Roll-of-Passers overlay or make a classic 1080&times;1080 celebration card privately.</p>'
         '<span class="t-card__go">Create card &rarr;</span></a>'
         '</div>'
         '<section class="card t-info" style="max-width:780px;margin:8px auto 0;text-align:left">'
