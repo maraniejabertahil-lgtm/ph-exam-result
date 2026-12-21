@@ -1,14 +1,18 @@
-"""Upcoming Release page (/upcoming/) and the Home redirect.
+"""Upcoming Release page (/upcoming/) and the Home redirect helper.
 Reads the Worker's reconciled /api/upcoming-status feed:
+- Server-renders live scheduled upcoming releases into static HTML for instant display and indexing.
 - Shows the countdown ring while an unreleased exam is within 4 days of its target release date.
 - Stops the countdown as soon as published_at is set and shows the recently released result.
-- Lists any remaining scheduled upcoming releases with an Add to Calendar (.ics) button.
+- Lists remaining scheduled upcoming releases with an Add to Calendar (.ics) button.
 Same look as Home (pages.shell)."""
+import html
 import json
+import urllib.request
 from datetime import datetime, timezone
 from pages import shell
 
-WATCHER_STATUS_URL = "https://ph-exam-result-watcher.maranie-jaber-tahil.workers.dev/api/upcoming-status"   # replace with your Worker URL
+E = html.escape
+WATCHER_STATUS_URL = "https://ph-exam-result-watcher.maranie-jaber-tahil.workers.dev/api/upcoming-status"
 
 WINDOW_JS = """
 var MONTH_NAMES=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -53,18 +57,13 @@ RING_CSS = """
 .trk{fill:none;stroke:#eaf1ff;stroke-width:12}
 .arc{fill:none;stroke:#2f6fe0;stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset .9s linear}
 .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.pct b{font-size:2.8rem;color:var(--text);line-height:1.1}
-.prep{color:var(--mu);font-size:1rem}
-.prep i{display:inline-block;font-style:normal;animation:bob 1.2s infinite ease-in-out}
-.prep i:nth-child(2){animation-delay:.15s}
-.prep i:nth-child(3){animation-delay:.3s}
+.pct b{font-size:2.4rem;color:var(--text);line-height:1.1}
+.prep{color:var(--mu);font-size:.95rem;margin-top:4px}
 #wexam{text-align:center;margin:12px 0 0}
 .calbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#0a7cff;font:600 13.5px inherit;cursor:pointer;min-height:38px}
 .calbtn:hover{border-color:#0a7cff;background:rgba(10,124,255,.06)}
 .wcal{text-align:center;margin-top:6px}
 .ic.done{background:var(--gbg,#e8f7ee);color:var(--g2,#17924a)}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@media (prefers-reduced-motion:reduce){.prep i{animation:none}}
 .up-info{max-width:780px;margin:26px auto 0;text-align:left}
 .up-info h2{font-size:1.15rem;margin:18px 0 6px;color:var(--text)}
 .up-info h2:first-child{margin-top:0}
@@ -144,7 +143,7 @@ function expectedList(){
   });
   var items=all.filter(function(x){return !x.published_at && x.release_date;});
   if(!fresh.length && !items.length){
-    box.innerHTML='<p class="sub">No upcoming release detected right now.</p>';
+    box.innerHTML='<p class="sub">No scheduled upcoming release dates are currently listed. Check recent published announcements on <a href="/results/">Exam Results</a>.</p>';
     return;
   }
   fresh.forEach(function(r){
@@ -199,11 +198,29 @@ setInterval(poll,60000);
 """
 
 
+def _fetch_worker_status():
+    try:
+        req = urllib.request.Request(
+            WATCHER_STATUS_URL,
+            headers={"User-Agent": "ph-exam-result-builder/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=6) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("upcoming"), list) and data["upcoming"]:
+            return data["upcoming"]
+    except Exception:
+        pass
+    return None
+
+
 def build_status(state, exams):
-    """Fallback /status.json written at build time. The live version comes from the Worker."""
+    """Builds /status.json at build time, preferring live Worker schedules and cleaning stale rows."""
     by_slug = {d["meta"].get("slug"): d["meta"] for d in exams}
+    raw_items = _fetch_worker_status()
+    if raw_items is None:
+        raw_items = state.get("upcoming", [])
     items = []
-    for u in state.get("upcoming", []):
+    for u in raw_items:
         slug = u.get("slug", "")
         match = by_slug.get(slug)
         pub = u.get("published_at")
@@ -213,13 +230,43 @@ def build_status(state, exams):
                 pub = t.strftime("%Y-%m-%dT%H:%M:%SZ")
             except (KeyError, ValueError):
                 pub = None
+        rel_date = (u.get("release_date") or "").strip()
+        yr = str(u.get("year") or "").strip()
+        if yr == "0":
+            yr = ""
+        # Skip stale un-dated unpublished rows from legacy state.json
+        if not pub and not rel_date:
+            continue
         items.append({
-            "exam": u.get("exam", ""), "month": u.get("month", ""), "year": str(u.get("year", "")),
-            "release_date": u.get("release_date") or "",
-            "release_text": u.get("release_date_text") or u.get("release_within") or "",
-            "published_at": pub, "slug": slug,
+            "exam": u.get("exam", ""),
+            "month": u.get("month", ""),
+            "year": yr,
+            "release_date": rel_date,
+            "release_text": u.get("release_text") or u.get("release_date_text") or u.get("release_within") or rel_date,
+            "published_at": pub,
+            "slug": slug,
         })
     return {"upcoming": items}
+
+
+def _ssr_schedule_cards(status):
+    clock_ic = ('<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+                '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>')
+    items = [u for u in (status.get("upcoming") or []) if not u.get("published_at") and u.get("release_date")]
+    if not items:
+        return ('<p class="sub">Upcoming PRC examination target release dates load here automatically. '
+                'Browse the newest published rosters anytime on <a href="/results/">Exam Results</a>.</p>')
+    cards = []
+    for u in items:
+        period = " ".join(x for x in [u.get("month", ""), u.get("year", "")] if x)
+        title = u.get("exam", "") + (f" – {period}" if period else "")
+        rel_txt = u.get("release_text") or u.get("release_date") or ""
+        cards.append(
+            f'<div class="tile">{clock_ic}<h2>{E(title)}</h2>'
+            f'<p>Expected release: {E(rel_txt)}</p></div>'
+        )
+    return "".join(cards)
 
 
 def upcoming_page(head, FOOT, index_js, exams_json, status):
@@ -228,30 +275,32 @@ def upcoming_page(head, FOOT, index_js, exams_json, status):
     ring = ('<div class="ringwrap"><svg viewBox="0 0 200 200" aria-hidden="true">'
             '<circle class="trk" cx="100" cy="100" r="88"/>'
             '<circle id="arc" class="arc" cx="100" cy="100" r="88"/></svg>'
-            '<div class="pct"><b id="pct">0%</b>'
-            '<span class="prep">Preparing<i>.</i><i>.</i><i>.</i></span></div></div>')
+            '<div class="pct"><b id="pct">Live</b>'
+            '<span class="prep">Release window</span></div></div>')
+    ssr_cards = _ssr_schedule_cards(status)
     inner = ('<section id="wait" hidden>' + ring + '<p id="wexam" class="sub"></p><div id="wcal" class="wcal"></div></section>'
-             '<section id="list" class="grid" hidden></section>'
+             + f'<section id="list" class="grid">{ssr_cards}</section>'
              '<section class="card up-info" aria-label="About upcoming exam releases">'
              '<h2>How Target Release Dates Work</h2>'
-             '<p>Target release dates shown above are based on official examination schedules published by the '
-             'Professional Regulation Commission (PRC). Because checking test papers, resolving board review items, '
-             'and finalizing resolution approvals take careful review, actual release dates may occasionally move '
-             'earlier or later than the posted estimate.</p>'
+             '<p>Target release dates listed on this page are based on official examination schedules and working-day release windows published by the '
+             'Professional Regulation Commission (PRC). Because checking computer-based and paper test results, deliberating disputed board questions, '
+             'and approving official Commission resolutions require thorough quality review, actual release dates occasionally occur a day or two earlier '
+             'or slightly later than the posted estimate.</p>'
              '<h2>What Happens on Release Day</h2>'
              '<ul>'
-             '<li>When an upcoming examination is within four days of its expected release date, the countdown ring tracks the window automatically.</li>'
-             '<li>As soon as the official agency announcement is posted, this page updates and links directly to the searchable list of passers, topnotchers, and school performance.</li>'
-             '<li>You can also check agency-specific hubs anytime for <a href="/results/">PRC</a>, '
-             '<a href="/results/csc/">CSC</a>, <a href="/results/bar/">Bar &amp; Shari\'ah</a>, '
-             '<a href="/results/dost/">DOST-SEI</a>, and <a href="/results/pnpa/">PNPA</a> updates.</li>'
+             '<li><strong>Automated Release-Window Tracking:</strong> Within four days of a posted target release date, the countdown window activates automatically so waiting examinees can see real-time release status.</li>'
+             '<li><strong>Direct Links to Verified Rosters:</strong> As soon as an official agency announcement is posted and cross-checked, this page adds direct links to the alphabetical List of Passers, Topnotchers, and Performance of Schools.</li>'
+             '<li><strong>Multi-Agency Exam Coverage:</strong> You can also track or check announcements across all five supported Philippine portals—<a href="/results/">PRC</a>, '
+             '<a href="/results/csc/">CSC</a>, <a href="/results/bar/">Supreme Court Bar &amp; Shari&#39;ah</a>, <a href="/results/dost/">DOST-SEI Scholarships</a>, and <a href="/results/pnpa/">PNPA</a>.</li>'
              '</ul>'
-             '<h2>What to Prepare While Waiting</h2>'
-             '<p>Avoid clicking unverified social media links that ask for your personal login details or payment to view results. '
-             'Keep your Notice of Admission (NOA) or examinee number handy so you can verify your individual rating on the official agency portal once released. '
-             'If you plan to register right after passing, review our <a href="/guides/">Exam Guides</a> for step-by-step PRC LERIS initial registration, '
-             'oath-taking requirements, and scam-prevention tips, or explore our <a href="/study-tips/">Study Tips</a> '
-             'and <a href="/books/">Academic Book Search</a> while preparing for future examinations.</p>'
+             '<h2>How to Prepare While Waiting</h2>'
+             '<p>Keep your Notice of Admission (NOA) or examinee number in a safe place so you can verify your official individual subject ratings through '
+             '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> (PRC LERIS) or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> (OCSERGS) once announcements drop. '
+             'Never click unfamiliar social media links asking for login credentials or fees to view exam results. Before release day arrives, review our '
+             '<a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a>, '
+             '<a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a>, '
+             '<a href="/guides/how-to-spot-fake-exam-result-links/">Fake Link Safety Guide</a>, and '
+             '<a href="/guides/post-exam-timeline-release-to-first-job/">Release-to-First-Job Timeline</a>.</p>'
              '</section>'
              '<script>\n'
              + f'const EXAMS = {exams_json};\n'
@@ -262,15 +311,15 @@ def upcoming_page(head, FOOT, index_js, exams_json, status):
              + UPCOMING_JS
              + '</script>')
     return shell(head, FOOT, "Upcoming Release – PH Exam Result",
-                 "Board exams with their expected PRC release dates, from the official PRC schedule.", "upcoming/",
+                 "Board exams with their expected PRC release dates, calendar reminders, and release-day verification steps.", "upcoming/",
                  "", "Upcoming Release",
-                 "Board exams with their expected PRC release dates, from the official PRC schedule.",
+                 "Scheduled Philippine board exams with expected release dates based on official PRC announcements.",
                  inner, RING_CSS,
                  main_page=True)
 
 
 def home_redirect_script():
-    """Added to the Home page. During the waiting period or the 2 days after publication, '/' opens Upcoming Release."""
+    """Kept for backwards compatibility if ever imported; not active on Home."""
     return ("<script>" + WINDOW_JS +
             "(async function(){"
             "if(location.search.indexOf('home')>-1)return;"
