@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from pages import landing_page, static_pages
 from study_tips import study_tips_page
+from guides import guide_pages
 from books import books_page
 from upcoming import upcoming_page, build_status
 from exam_results import results_index, exam_results_pages
@@ -214,6 +215,7 @@ def site_header(path=""):
     home = _cur(path == "")
     upcoming = _cur(path.startswith("upcoming/"))
     results = _cur(path.startswith("results/"))
+    guides = _cur(path.startswith("guides/"))
     tips = _cur(path.startswith("study-tips/"))
     books = _cur(path.startswith("books/"))
     return (
@@ -224,6 +226,7 @@ def site_header(path=""):
         f'<li><a class="nav__link" href="/"{home}>Home</a></li>'
         f'<li><a class="nav__link" href="/upcoming/"{upcoming}>Upcoming Release</a></li>'
         f'<li><a class="nav__link" href="/results/"{results}>Exam Results</a></li>'
+        f'<li><a class="nav__link" href="/guides/"{guides}>Guides</a></li>'
         f'<li><a class="nav__link" href="/study-tips/"{tips}>Study Tips</a></li>'
         f'<li><a class="nav__link" href="/books/"{books}>Books</a></li>'
         '</ul></nav></header>')
@@ -374,6 +377,9 @@ def main():
     urls.append("/study-tips/")
     write("books/index.html", books_page(head, FOOT))
     urls.append("/books/")
+    for rel, doc in guide_pages(head, FOOT).items():
+        write(rel, doc)
+        urls.append("/" + rel.replace("index.html", ""))
 
     for rel, doc in static_pages(head, FOOT, CFG).items():
         write(rel, doc)
