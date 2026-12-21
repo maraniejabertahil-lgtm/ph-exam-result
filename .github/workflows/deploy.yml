@@ -5,7 +5,7 @@ on:
     - cron: "0 18 * * *" # Daily at 2:00 AM Manila time so 14-day auto-delete stays exact
   push:
     branches: [main]
-    paths: ["config.json", "processor/build.py", "processor/copy_scans.py", "processor/owner.html", "processor/pages.py", "processor/exam_page.py", "processor/exam_results.py", "processor/upcoming.py"]
+    paths: ["config.json", "processor/build.py", "processor/guides.py", "processor/study_tips.py", "processor/books.py", "processor/content/**", "processor/copy_scans.py", "processor/owner.html", "processor/pages.py", "processor/exam_page.py", "processor/exam_results.py", "processor/upcoming.py"]
 permissions: { contents: read }
 concurrency: { group: site, cancel-in-progress: false }
 jobs:
