@@ -21,6 +21,7 @@ SITE = ROOT / "site"
 E = html.escape
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 RETENTION = timedelta(days=int(CFG.get("retention_days", 14)))
+SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 14))))
 FB_URL = CFG.get("facebook_url") or "https://www.facebook.com/"
 OWNER_URL = CFG.get("owner_url") or "#"          # set to https://ph-exam-result.pages.dev/owner/ in config.json
 NOW = datetime.now(timezone.utc)
@@ -172,6 +173,12 @@ def live(meta):
     return NOW - t <= RETENTION
 
 
+def scans_live(meta):
+    """True while heavy PDF page scan images should remain on the site."""
+    t = parse(meta.get("updated")) or NOW
+    return NOW - t <= SCAN_RETENTION
+
+
 def released(meta):
     """The PRC's own publication date (set by the scraper as published_on). Never our processing time."""
     return meta.get("published_on") or ""
@@ -296,8 +303,17 @@ def main():
     # Every published result, official lists included, leaves the site after the retention window.
     exams = [d for d in raw if live(d["meta"])]
     exams.sort(key=lambda d: d["meta"].get("updated", ""), reverse=True)
-    print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window")
-
+    archived_scans = 0
+    for d in exams:
+        if not scans_live(d["meta"]):
+            m = dict(d["meta"])
+            m["scans"] = []
+            m["topnotchers_scans"] = []
+            m["schools_scans"] = []
+            m["scans_archived"] = True
+            d["meta"] = m
+            archived_scans += 1
+    print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window; {archived_scans} with scans archived (>{SCAN_RETENTION.days}d)")
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
     OG_SLUGS.clear()
     pics = [("default", "LICENSURE EXAM RESULTS", "Official lists of passers, topnotchers and schools")]
