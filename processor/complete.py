@@ -583,6 +583,120 @@ def cmd_fill(me, K):
     capture(mine)
 
 
+def write_crop_index(pdf_path, folder, slug, scans):
+    """Build scans/<slug>/crop_index.json with exact normalized crop boxes
+    from the official PDF so browsers crop REAL pixels (with watermark & Page #)
+    straight out of names-XXX.webp — never faking or redrawing text."""
+    if not pdf_path or not Path(pdf_path).exists() or not scans:
+        return False
+    try:
+        import pdfplumber
+    except Exception as e:
+        print(f"crop_index skipped (pdfplumber unavailable): {e}")
+        return False
+
+    total = len(scans)
+    hdrs = {}
+    rows = {}
+    seq_re = re.compile(r"^\d{1,6}$")
+
+    try:
+        with pdfplumber.open(str(pdf_path)) as pdf:
+            if len(pdf.pages) != total:
+                print(f"crop_index skipped ({slug}): pdf pages {len(pdf.pages)} != scans {total}")
+                return False
+            for idx, page in enumerate(pdf.pages, 1):
+                pw, ph = float(page.width or 0), float(page.height or 0)
+                if pw <= 0 or ph <= 0:
+                    continue
+                words = page.extract_words(keep_blank_chars=False, use_text_flow=False) or []
+                if not words:
+                    continue
+
+                words.sort(key=lambda w: (float(w["top"]), float(w["x0"])))
+                lines = []
+                for w in words:
+                    wy = (float(w["top"]) + float(w["bottom"])) / 2.0
+                    if lines and abs(wy - lines[-1]["yc"]) <= 3.5:
+                        lines[-1]["words"].append(w)
+                        lines[-1]["y0"] = min(lines[-1]["y0"], float(w["top"]))
+                        lines[-1]["y1"] = max(lines[-1]["y1"], float(w["bottom"]))
+                        lines[-1]["x0"] = min(lines[-1]["x0"], float(w["x0"]))
+                        lines[-1]["x1"] = max(lines[-1]["x1"], float(w["x1"]))
+                    else:
+                        lines.append({
+                            "yc": wy,
+                            "y0": float(w["top"]),
+                            "y1": float(w["bottom"]),
+                            "x0": float(w["x0"]),
+                            "x1": float(w["x1"]),
+                            "words": [w],
+                        })
+
+                hdr_start = None
+                hdr_end = None
+                hx0, hx1 = pw * 0.03, pw * 0.97
+                for ln in lines:
+                    txt = " ".join(w["text"] for w in sorted(ln["words"], key=lambda z: float(z["x0"])))
+                    low = txt.lower()
+                    if hdr_start is None and ("roll of successful" in low or "list of successful" in low or "licensure examination" in low or "page:" in low or "page " in low):
+                        hdr_start = ln["y0"]
+                    if hdr_end is None and ("seq." in low and "name" in low):
+                        hdr_end = ln["y1"]
+                        break
+                    if hdr_end is None and re.match(r"^\d{1,6}\s+[A-ZÑ]", txt):
+                        break
+
+                if hdr_start is not None and hdr_end is not None and hdr_end > hdr_start:
+                    pad_t = max(0.0, hdr_start - ph * 0.012)
+                    pad_b = min(ph, hdr_end + ph * 0.012)
+                    hdrs[str(idx)] = [
+                        round(max(0.0, hx0 / pw), 4),
+                        round(pad_t / ph, 4),
+                        round(min(1.0, hx1 / pw), 4),
+                        round(pad_b / ph, 4),
+                    ]
+
+                for ln in lines:
+                    if hdr_end is not None and ln["y0"] <= hdr_end + 1.0:
+                        continue
+                    ws = sorted(ln["words"], key=lambda z: float(z["x0"]))
+                    first = ws[0]["text"].strip().rstrip(".").replace(",", "")
+                    if not seq_re.match(first) or len(ws) < 2:
+                        continue
+                    rest = " ".join(w["text"] for w in ws[1:]).strip()
+                    if rest.lower().startswith("of ") or not re.search(r"[A-ZÑ]{2,}", rest):
+                        continue
+                    if first not in rows:
+                        pad_rt = max(0.0, ln["y0"] - ph * 0.004)
+                        pad_rb = min(ph, ln["y1"] + ph * 0.005)
+                        rows[first] = [
+                            idx,
+                            round(max(0.0, hx0 / pw), 4),
+                            round(pad_rt / ph, 4),
+                            round(min(1.0, hx1 / pw), 4),
+                            round(pad_rb / ph, 4),
+                        ]
+    except Exception as e:
+        print(f"crop_index error ({slug}): {str(e)[:160]}")
+        return False
+
+    if not rows:
+        print(f"crop_index skipped ({slug}): no selectable text rows found (likely image-only PDF)")
+        return False
+
+    out_obj = {
+        "slug": slug,
+        "total": total,
+        "pages": list(scans),
+        "hdrs": hdrs,
+        "rows": rows,
+    }
+    (Path(folder) / "crop_index.json").write_text(json.dumps(out_obj, separators=(",", ":")), encoding="utf-8")
+    print(f"crop_index ({slug}): {len(rows)} row(s) indexed across {len(hdrs)}/{total} header page(s)")
+    return True
+
+
 def cmd_finish():
     plan = load("plan.json")
     links = load("links.json")
@@ -616,6 +730,13 @@ def cmd_finish():
         m["scans"] = names
         p.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
         print(f"{m['slug']}: {len(names)} page images")
+        pdf_src = PDF_CACHE if PDF_CACHE.exists() else None
+        if not pdf_src and plan.get("source_mode") == "pdf" and plan.get("did"):
+            pb = download_pdf_by_id(plan["did"], timeout=60)
+            if pb:
+                PDF_CACHE.write_bytes(pb)
+                pdf_src = PDF_CACHE
+        write_crop_index(pdf_src, folder, m["slug"], names)
     first = rel[0][1]["meta"]
     out(slug=first["slug"])
     if gaps:
