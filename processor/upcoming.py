@@ -2,7 +2,7 @@
 Reads the Worker's reconciled /api/upcoming-status feed:
 - Shows the countdown ring while an unreleased exam is within 4 days of its target release date.
 - Stops the countdown as soon as published_at is set and shows the recently released result.
-- Lists any remaining scheduled upcoming releases.
+- Lists any remaining scheduled upcoming releases with an Add to Calendar (.ics) button.
 Same look as Home (pages.shell)."""
 import json
 from datetime import datetime, timezone
@@ -59,6 +59,9 @@ RING_CSS = """
 .prep i:nth-child(2){animation-delay:.15s}
 .prep i:nth-child(3){animation-delay:.3s}
 #wexam{text-align:center;margin:12px 0 0}
+.calbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#0a7cff;font:600 13.5px inherit;cursor:pointer;min-height:38px}
+.calbtn:hover{border-color:#0a7cff;background:rgba(10,124,255,.06)}
+.wcal{text-align:center;margin-top:6px}
 .ic.done{background:var(--gbg,#e8f7ee);color:var(--g2,#17924a)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.prep i{animation:none}}
@@ -98,6 +101,38 @@ function resultHref(u){
   }
   return "/results/";
 }
+function icsDate(d){ return String(d||"").replace(/-/g,"").slice(0,8); }
+function nextDayStr(d){
+  var dt=new Date(d+"T00:00:00Z"); if(isNaN(dt.getTime())) return icsDate(d);
+  dt.setUTCDate(dt.getUTCDate()+1);
+  return dt.toISOString().slice(0,10).replace(/-/g,"");
+}
+function escIcs(s){ var bs=String.fromCharCode(92); return String(s||"").split(bs).join(bs+bs).split(";").join(bs+";").split(",").join(bs+",").split(String.fromCharCode(13)).join(" ").split(String.fromCharCode(10)).join(" "); }
+function downloadIcs(u){
+  var d=String(u&&u.release_date||""); if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)) return;
+  var title=u.exam+(u.month||u.year?" ("+[u.month,u.year].filter(Boolean).join(" ")+")":"")+" Expected Release";
+  var lines=[
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//PH Exam Result//Upcoming//EN","BEGIN:VEVENT",
+    "UID:"+icsDate(d)+"-"+String(u.exam||"exam").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"@phexamresult.com",
+    "DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+    "DTSTART;VALUE=DATE:"+icsDate(d),
+    "DTEND;VALUE=DATE:"+nextDayStr(d),
+    "SUMMARY:"+escIcs(title),
+    "DESCRIPTION:"+escIcs("Expected release window ("+(u.release_text||d)+"). Always verify official results at https://online.prc.gov.ph"),
+    "END:VEVENT","END:VCALENDAR"
+  ].join(String.fromCharCode(13,10));
+  var blob=new Blob([lines],{type:"text/calendar;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=String(u.exam||"exam").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-release.ics";
+  a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1500);
+}
+function makeCalBtn(u){
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(u&&u.release_date||""))) return null;
+  var b=document.createElement("button"); b.type="button"; b.className="calbtn";
+  b.textContent="+ Add to Calendar";
+  b.onclick=function(ev){ ev.preventDefault(); downloadIcs(u); };
+  return b;
+}
 function expectedList(){
   var box=document.getElementById("list");
   box.replaceChildren();
@@ -131,7 +166,9 @@ function expectedList(){
     h.textContent=u.exam+(u.month||u.year?" – "+[u.month,u.year].filter(Boolean).join(" "):"");
     var s=document.createElement("p");
     s.textContent="Expected release: "+(u.release_text||u.release_date);
-    card.append(h,s); box.appendChild(card);
+    card.append(h,s);
+    var cb=makeCalBtn(u); if(cb) card.appendChild(cb);
+    box.appendChild(card);
   });
 }
 function show(){
@@ -141,6 +178,7 @@ function show(){
   if(wait){
     document.getElementById("wexam").textContent=
       MODE.u.exam+" – expected release: "+(MODE.u.release_text||MODE.u.release_date);
+    var wb=document.getElementById("wcal"); if(wb){ wb.replaceChildren(); var wc=makeCalBtn(MODE.u); if(wc) wb.appendChild(wc); }
   } else {
     expectedList();
   }
@@ -192,7 +230,7 @@ def upcoming_page(head, FOOT, index_js, exams_json, status):
             '<circle id="arc" class="arc" cx="100" cy="100" r="88"/></svg>'
             '<div class="pct"><b id="pct">0%</b>'
             '<span class="prep">Preparing<i>.</i><i>.</i><i>.</i></span></div></div>')
-    inner = ('<section id="wait" hidden>' + ring + '<p id="wexam" class="sub"></p></section>'
+    inner = ('<section id="wait" hidden>' + ring + '<p id="wexam" class="sub"></p><div id="wcal" class="wcal"></div></section>'
              '<section id="list" class="grid" hidden></section>'
              '<section class="card up-info" aria-label="About upcoming exam releases">'
              '<h2>How Target Release Dates Work</h2>'
