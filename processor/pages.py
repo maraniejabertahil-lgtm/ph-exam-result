@@ -1,5 +1,6 @@
 """Static pages for PH Exam Result: Home (airy modern landing + Did I Pass search),
-About, Mission, Policies, Contact, and shared page shell."""
+About, Mission, Policies, Contact, and shared page shell.
+"""
 import html
 from datetime import datetime
 
@@ -260,7 +261,7 @@ def static_pages(head, FOOT, CFG):
 <p>PH Exam Result is an independent online directory that helps Filipino examinees, students, and professionals access and check PRC licensure examination results and CSC civil service examination results in the Philippines.</p>
 <p>Our platform provides alphabetical lists of passers, board passing rates, topnotchers, and school performance summaries. We aim to make examination information accessible through a fast, clean, and mobile-friendly website.</p>
 <p>PH Exam Result is not affiliated with, associated with, or officially connected to the Professional Regulation Commission (PRC), the Civil Service Commission (CSC), or any government agency. All official examination results, statistics, and announcements remain the property of their respective government agencies. Visitors are encouraged to verify their results and complete official requirements through government websites.</p>
-<p>For questions, suggestions, name removal requests, or corrections, please contact us at {fb}.</p>
+<p>For questions, suggestions, name removal requests, or corrections, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us at {fb}.</p>
 """)
         + FOOT)
 
@@ -284,7 +285,7 @@ def static_pages(head, FOOT, CFG):
 <p>Google may use advertising cookies, including technologies described in its advertising policies, to serve ads to visitors. Visitors can learn more about Google's advertising practices and manage their advertising preferences through <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">Google's official website</a>.</p>
 <p>PH Exam Result's Privacy Policy does not cover third-party websites or advertising services. Visitors are encouraged to review the privacy policies of those third parties to understand their data collection and usage practices.</p>
 <p>By accessing and using our website, visitors acknowledge and agree to this Privacy Policy.</p>
-<p>For questions or concerns regarding this Privacy Policy, please contact us at {fb}.</p>
+<p>For questions or concerns regarding this Privacy Policy, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us at {fb}.</p>
 """.replace("{fb}", fb))
         + _card("""
 <h2 id="terms">Terms of Service</h2>
@@ -310,7 +311,7 @@ def static_pages(head, FOOT, CFG):
         head("Contact Us – PH Exam Result", "Contact PH Exam Result for questions, corrections, or name removal requests.", "contact/")
         + '<h1>Contact Us</h1>'
         + _card(f"""
-<p>PH Exam Result welcomes questions, suggestions, feedback, and reports regarding examination results and published information. If you find an error, need clarification, or wish to request the correction or removal of a published name, please contact us directly via Facebook at {fb}.</p>
+<p>PH Exam Result welcomes questions, suggestions, feedback, and reports regarding examination results and published information. If you find an error, need clarification, or wish to request the correction or removal of a published name, please email us at <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us directly via Facebook at {fb}.</p>
 <p>For name removal or correction requests, please include your full name as published, the examination name and date, and the URL of the page where your name appears. This information will help us identify and review your request promptly.</p>
 <p>We appreciate your feedback and are committed to maintaining accurate, reliable, and accessible examination information for our visitors.</p>
 """)
@@ -367,6 +368,7 @@ def results_subnav(active="prc"):
                f'{ICON[icon]}</svg></span>')
         out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
     return '<nav class="snav snav--5" aria-label="Exam agency">' + "".join(out) + "</nav>"
+
 
 def exam_subnav(slug, active):
     """Quick icon navigation placed between the main menu and the page heading."""
