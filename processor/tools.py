@@ -6,8 +6,7 @@ Generates:
 - /tools/csc-checker/ (CSC Score Checker — OCSERGS Weights & Mock Test)
 - /tools/share-card/ ("I Passed!" Celebration PNG Card Generator)
 
-100% browser-side: zero external APIs, zero uploads, zero dependencies.
-"""
+100% browser-side: zero external APIs, zero uploads, zero dependencies."""
 import html
 from pages import shell
 
@@ -70,10 +69,11 @@ CSS = """
 .t-hits li:last-child button{border-bottom:0}
 .t-hits li button:hover{background:rgba(10,124,255,.1);color:#0a7cff}
 .t-auto-ok{margin:8px 0 0;padding:8px 11px;border-radius:10px;background:rgba(10,124,255,.09);color:var(--text);font-size:13.5px;line-height:1.45}
-.t-adv{margin-top:10px;font-size:13.5px;color:var(--mu)}
-.t-adv summary{cursor:pointer;font-weight:600;color:#0a7cff;padding:4px 0}
+.t-lock{padding:24px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mu);background:var(--bg);font-size:14px;line-height:1.5;margin-top:12px}
+.t-lock[hidden]{display:none}
+.t-btn:disabled{opacity:.45;cursor:not-allowed}
 .t-canvas-wrap{max-width:420px;margin:16px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#1f2937}
-.t-canvas-wrap canvas{width:100%;height:auto;display:block}
+.t-canvas-wrap canvas,.t-canvas-wrap img{width:100%;height:auto;display:block}
 @media(max-width:600px){
   .t-row{grid-template-columns:1fr 1fr auto;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
   .t-row-hd{display:none}
@@ -112,6 +112,7 @@ def _rating_calculator(head, FOOT):
       <div id="rc-msg" class="mu" style="font-size:14px">Enter your subject scores and weights to compute your result.</div>
     </div>
   </section>
+
   <section class="card t-info">
     <h2>How Philippine Board Exam Weighted Averages Work</h2>
     <p>Each PRC licensure board assigns official percentage weights to every examination subject in its <strong>Examination Program</strong>. Your general average equals the sum of each subject score multiplied by its share of 100%.</p>
@@ -375,32 +376,32 @@ def _share_card(head, FOOT):
 <div class="t-wrap">
   <a class="t-back" href="/tools/">&larr; All Free Tools</a>
   <section class="card">
+    <div class="t-cols">
+      <div>
+        <label class="t-lbl" for="rl-sel">1. Select Examination</label>
+        <select id="rl-sel" class="t-sel"><option value="">Loading official exams…</option></select>
+      </div>
+      <div>
+        <label class="t-lbl" for="rl-find">2. Search Official Passer Name</label>
+        <input id="rl-find" class="t-inp" type="search" placeholder="Type surname (min 2 letters)…" autocomplete="off">
+      </div>
+    </div>
+    <ul id="rl-hits" class="t-hits" hidden></ul>
+    <div id="rl-picked" class="t-auto-ok" hidden></div>
+    <p class="mu" style="font-size:13px;margin:8px 0 12px">Cards only use names verified on the official list above — manual name, date, and Seq. No. typing is disabled.</p>
+
     <div class="t-tabs" role="tablist" aria-label="Share card style">
-      <button type="button" class="t-tab is-on" id="sc-tab-roll" role="tab" aria-selected="true" aria-controls="sc-pane-roll">Photo + Roll Strip (MyDay / FB)</button>
+      <button type="button" class="t-tab is-on" id="sc-tab-roll" role="tab" aria-selected="true" aria-controls="sc-pane-roll">Photo + Official Strip (MyDay / FB)</button>
       <button type="button" class="t-tab" id="sc-tab-card" role="tab" aria-selected="false" aria-controls="sc-pane-card">Classic "I Passed!" Card</button>
     </div>
 
     <div id="sc-pane-roll" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-roll">
-      <div class="t-cols">
-        <div>
-          <label class="t-lbl" for="rl-sel">1. Select Examination</label>
-          <select id="rl-sel" class="t-sel"><option value="">Loading exams…</option></select>
-        </div>
-        <div>
-          <label class="t-lbl" for="rl-find">2. Find Your Name (auto-fills everything)</label>
-          <input id="rl-find" class="t-inp" type="search" placeholder="Type surname (min 2 letters)…" autocomplete="off">
-        </div>
-      </div>
-      <ul id="rl-hits" class="t-hits" hidden></ul>
-      <div id="rl-picked" class="t-auto-ok" hidden></div>
-
-      <div class="t-file" style="margin-top:12px">
+      <div class="t-file">
         <label class="t-btn t-btn--pri" for="rl-photo">3. Upload Your Photo</label>
         <input id="rl-photo" type="file" accept="image/*">
         <button type="button" class="t-btn" id="rl-clear" hidden>Remove Photo</button>
         <span class="mu" id="rl-pname" style="font-size:13px">Stays on your device — never uploaded.</span>
       </div>
-
       <div class="t-cols">
         <div>
           <label class="t-lbl" for="rl-size">Image Size</label>
@@ -425,56 +426,24 @@ def _share_card(head, FOOT):
           <input id="rl-py" class="t-range" type="range" min="0" max="100" value="30">
         </div>
       </div>
-
-      <details class="t-adv">
-        <summary>Adjust text manually (optional — auto-filled above)</summary>
-        <div class="t-cols">
-          <div>
-            <label class="t-lbl" for="rl-exam">Examination Title</label>
-            <input id="rl-exam" class="t-inp" type="text" maxlength="64" value="PROFESSIONAL EXAM" placeholder="e.g., PHYSICAL THERAPISTS">
-          </div>
-          <div>
-            <label class="t-lbl" for="rl-page">Page No. (optional)</label>
-            <input id="rl-page" class="t-inp" type="text" maxlength="24" value="" placeholder="Leave blank if none">
-          </div>
+      <div id="rl-lock" class="t-lock">Select your examination and tap your official name above to crop the real official screenshot (with watermark &amp; page #) onto your photo.</div>
+      <div id="rl-prev" hidden>
+        <div class="t-canvas-wrap">
+          <canvas id="rl-cv" width="1080" height="1920" hidden aria-hidden="true"></canvas>
+          <img id="rl-img" alt="Photo with cropped official List of Passers screenshot">
         </div>
-        <div class="t-cols">
-          <div>
-            <label class="t-lbl" for="rl-held">Held On</label>
-            <input id="rl-held" class="t-inp" type="text" maxlength="44" value="" placeholder="Auto-filled from exam">
-          </div>
-          <div>
-            <label class="t-lbl" for="rl-rel">Released On (optional)</label>
-            <input id="rl-rel" class="t-inp" type="text" maxlength="44" value="" placeholder="Auto-filled when available">
-          </div>
-        </div>
-        <div class="t-cols">
-          <div>
-            <label class="t-lbl" for="rl-seq">Seq. No.</label>
-            <input id="rl-seq" class="t-inp" type="text" maxlength="12" value="" placeholder="Auto-filled when selected">
-          </div>
-          <div>
-            <label class="t-lbl" for="rl-name">Full Name</label>
-            <input id="rl-name" class="t-inp" type="text" maxlength="56" value="YOUR NAME HERE" placeholder="LASTNAME, FIRSTNAME MIDDLENAME">
-          </div>
-        </div>
-      </details>
-
-      <label class="t-chk"><input type="checkbox" id="rl-wm" checked> Include small site credit in corner</label>
-      <p class="mu" style="font-size:13px;margin:8px 0 0"><strong>Privacy &amp; disclaimer:</strong> Your photo stays 100% on your device and is never uploaded. This is an unofficial celebration template, not an official government document. On iPhone/iPad, tap <em>Save to Photos / Share</em> and choose <em>Save Image</em> to save directly to your Photos gallery.</p>
-      <div class="t-canvas-wrap"><canvas id="rl-cv" width="1080" height="1920" aria-label="Roll of passers photo card preview"></canvas></div>
+        <p id="rl-meta" class="mu" style="font-size:12.5px;text-align:center;margin:6px 0 2px;font-weight:600"></p>
+        <p class="mu" style="font-size:12.5px;text-align:center;margin:2px 0 0">iPhone/iPad: tap <strong>Save to Photos / Share</strong> &rarr; <em>Save Image</em>, or press &amp; hold the picture above &rarr; <em>Save to Photos</em>.</p>
+      </div>
       <div class="t-btns" style="justify-content:center">
-        <button type="button" class="t-btn t-btn--pri" id="rl-share" hidden>Save to Photos / Share</button>
-        <button type="button" class="t-btn" id="rl-dl">Download PNG</button>
+        <button type="button" class="t-btn t-btn--pri" id="rl-share" hidden disabled>Save to Photos / Share</button>
+        <button type="button" class="t-btn" id="rl-dl" disabled>Download PNG</button>
+        <button type="button" class="t-btn" id="rl-go-card" hidden>Use Classic Card Instead</button>
       </div>
     </div>
 
     <div id="sc-pane-card" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-card" hidden>
       <div class="t-cols">
-        <div>
-          <label class="t-lbl" for="sc-name">Your Display Name (optional)</label>
-          <input id="sc-name" class="t-inp" type="text" maxlength="44" value="Juan Dela Cruz" placeholder="Your name or nickname">
-        </div>
         <div>
           <label class="t-lbl" for="sc-theme">Color Theme</label>
           <select id="sc-theme" class="t-sel">
@@ -484,34 +453,33 @@ def _share_card(head, FOOT):
             <option value="dark">Midnight Slate</option>
           </select>
         </div>
-      </div>
-      <div class="t-cols">
-        <div>
-          <label class="t-lbl" for="sc-exam">Examination / Title</label>
-          <input id="sc-exam" class="t-inp" type="text" maxlength="56" value="Registered Professional" placeholder="e.g., Physical Therapist, Nurse">
-        </div>
-        <div>
-          <label class="t-lbl" for="sc-date">Exam Month &amp; Year</label>
-          <input id="sc-date" class="t-inp" type="text" maxlength="32" value="December 2026" placeholder="e.g., December 2026">
+        <div style="display:flex;align-items:flex-end">
+          <p class="mu" style="font-size:13px;margin:0 0 8px">Uses the verified official name and exam selected in Steps 1 &amp; 2 above.</p>
         </div>
       </div>
-      <p class="mu" style="font-size:13px;margin:10px 0 0"><strong>Privacy notice:</strong> Never type your PRC license number, NOA number, or birthdate into shareable images. On iPhone/iPad, tap <em>Save to Photos / Share</em> and choose <em>Save Image</em>.</p>
-      <div class="t-canvas-wrap"><canvas id="sc-cv" width="1080" height="1080" aria-label="I Passed share card preview"></canvas></div>
+      <div id="sc-lock" class="t-lock">Select your examination and tap your official name above to generate your verified celebration card.</div>
+      <div id="sc-prev" hidden>
+        <div class="t-canvas-wrap">
+          <canvas id="sc-cv" width="1080" height="1080" hidden aria-hidden="true"></canvas>
+          <img id="sc-img" alt="I Passed share card preview">
+        </div>
+        <p class="mu" style="font-size:12.5px;text-align:center;margin:6px 0 0">iPhone/iPad: tap <strong>Save to Photos / Share</strong> &rarr; <em>Save Image</em>, or press &amp; hold the picture above &rarr; <em>Save to Photos</em>.</p>
+      </div>
       <div class="t-btns" style="justify-content:center">
-        <button type="button" class="t-btn t-btn--pri" id="sc-share" hidden>Save to Photos / Share</button>
-        <button type="button" class="t-btn" id="sc-dl">Download PNG (1080 &times; 1080)</button>
+        <button type="button" class="t-btn t-btn--pri" id="sc-share" hidden disabled>Save to Photos / Share</button>
+        <button type="button" class="t-btn" id="sc-dl" disabled>Download PNG (1080 &times; 1080)</button>
       </div>
     </div>
   </section>
 
   <section class="card t-info">
-    <h2>Automatic MyDay &amp; Facebook Card Maker</h2>
-    <p>Pick your examination, select your name from the official passer list, and upload your photo — your exam title, date, Seq. No., and full name fill in automatically. Everything runs privately inside your browser.</p>
+    <h2>Real Official Screenshots &amp; Anti-Fake Protection</h2>
+    <p>On the Photo + Official Strip tab, this tool crops the <strong>real pixels</strong> straight out of the official agency PDF page image (keeping the real watermark and page number) — no fake text is redrawn. Manual name, Seq. No., and date inputs are disabled everywhere on this page.</p>
     <ul>
       <li><strong>Android phones:</strong> Tap <em>Download PNG</em> (saves to Downloads, which appears inside Gallery) or <em>Save to Photos / Share</em> to post straight to FB/IG.</li>
-      <li><strong>iPhone &amp; iPad:</strong> Tap <em>Save to Photos / Share</em> &rarr; choose <em>Save Image</em> to send it directly to your Photos app (Safari blocks silent direct saves to Photos from any website).</li>
+      <li><strong>iPhone &amp; iPad:</strong> Tap <em>Save to Photos / Share</em> &rarr; choose <em>Save Image</em>, or press &amp; hold the preview image &rarr; <em>Save to Photos</em>.</li>
     </ul>
-    <p>After celebrating, review our <a href="/guides/post-exam-timeline-release-to-first-job/">Release Day to First Job Timeline</a> for oath-taking and registration steps.</p>
+    <p>Your photo stays 100% private inside your browser and is never uploaded. This is an unofficial celebration template, not an official government document or license — employers should always verify directly with the issuing agency. See our <a href="/guides/post-exam-timeline-release-to-first-job/">Release Day to First Job Timeline</a> for next steps.</p>
   </section>
 </div>
 <script>
@@ -528,85 +496,137 @@ def _share_card(head, FOOT):
   tRoll.addEventListener("click",function(){ setTab("roll"); });
   tCard.addEventListener("click",function(){ setTab("card"); });
 
-  function enableShareBtn(btn,canvas,fname){
-    if(!btn || !canvas.toBlob || !navigator.share) return;
+  var blobCache={};
+  function syncPreview(key,canvas,imgEl,btn,fname){
+    if(imgEl){
+      try{ imgEl.src=canvas.toDataURL("image/png"); }catch(e){}
+    }
+    blobCache[key]=null;
+    if(btn){ btn.hidden=true; btn.disabled=true; }
+    if(!canvas.toBlob || !navigator.share) return;
     try{
       canvas.toBlob(function(b){
         if(!b) return;
-        try{
-          var f=new File([b],fname,{type:"image/png"});
-          if(navigator.canShare && navigator.canShare({files:[f]})) btn.hidden=false;
-        }catch(e){}
+        blobCache[key]={blob:b,fname:fname};
+        if(btn){
+          try{
+            var f=new File([b],fname,{type:"image/png"});
+            if(navigator.canShare && navigator.canShare({files:[f]})){
+              btn.hidden=false; btn.disabled=false;
+            }
+          }catch(e){}
+        }
       },"image/png");
     }catch(e){}
   }
-  function shareCanvas(canvas,fname,title){
-    if(!canvas.toBlob || !navigator.share) return;
-    canvas.toBlob(function(b){
-      if(!b) return;
-      try{
-        var f=new File([b],fname,{type:"image/png"});
-        navigator.share({files:[f],title:title}).catch(function(){});
-      }catch(e){}
-    },"image/png");
+  function shareCached(key,title){
+    var item=blobCache[key];
+    if(!item || !navigator.share) return;
+    try{
+      var f=new File([item.blob],item.fname,{type:"image/png"});
+      navigator.share({files:[f],title:title}).catch(function(){});
+    }catch(e){}
   }
 
-  // --- Tab 1: Auto-filled Photo + Roll Strip Overlay ---
   var rSel=document.getElementById("rl-sel"), rFind=document.getElementById("rl-find"), rHits=document.getElementById("rl-hits"), rPicked=document.getElementById("rl-picked");
-  var rCv=document.getElementById("rl-cv"), rCtx=rCv.getContext("2d");
+  var rCv=document.getElementById("rl-cv"), rCtx=rCv.getContext("2d"), rImg=document.getElementById("rl-img");
+  var rLock=document.getElementById("rl-lock"), rPrev=document.getElementById("rl-prev"), rMeta=document.getElementById("rl-meta");
   var rPhoto=document.getElementById("rl-photo"), rClear=document.getElementById("rl-clear"), rPname=document.getElementById("rl-pname");
   var rAdj=document.getElementById("rl-adj"), rSize=document.getElementById("rl-size"), rStripY=document.getElementById("rl-strip-y");
   var rZoom=document.getElementById("rl-zoom"), rPy=document.getElementById("rl-py");
-  var rExam=document.getElementById("rl-exam"), rPage=document.getElementById("rl-page");
-  var rHeld=document.getElementById("rl-held"), rRel=document.getElementById("rl-rel");
-  var rSeq=document.getElementById("rl-seq"), rName=document.getElementById("rl-name");
-  var rWm=document.getElementById("rl-wm"), rShare=document.getElementById("rl-share");
-  var userImg=null, exams=[], examCache={}, curExam=null, curOrg="PRC";
-  var SIZES={story:[1080,1920], feed:[1080,1350], sq:[1080,1080]};
-  var MONO='"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace';
+  var rShare=document.getElementById("rl-share"), rDl=document.getElementById("rl-dl"), rGoCard=document.getElementById("rl-go-card");
 
-  function fitText(ctx,text,maxW,startPx,minPx,weight){
-    var sz=startPx;
-    while(sz>minPx){
-      ctx.font=(weight||"400")+" "+sz+"px "+MONO;
-      if(ctx.measureText(text).width<=maxW) break;
-      sz-=1;
+  var cv=document.getElementById("sc-cv"), ctx=cv.getContext("2d"), scImg=document.getElementById("sc-img");
+  var scLock=document.getElementById("sc-lock"), scPrev=document.getElementById("sc-prev");
+  var th=document.getElementById("sc-theme"), scShare=document.getElementById("sc-share"), scDl=document.getElementById("sc-dl");
+
+  var userImg=null, exams=[], examCache={}, cropCache={}, imgCache={}, curExam=null, curSlug="", verified=null, curCrop=null;
+  var SIZES={story:[1080,1920], feed:[1080,1350], sq:[1080,1080]};
+  var THEMES={
+    blue:{a:"#0a5cd6",b:"#0f2c6b",acc:"#ffd166",txt:"#ffffff",sub:"#dbe9ff"},
+    green:{a:"#15803d",b:"#064e3b",acc:"#fde047",txt:"#ffffff",sub:"#dcfce7"},
+    gold:{a:"#1e293b",b:"#0f172a",acc:"#f5b73b",txt:"#ffffff",sub:"#e2e8f0"},
+    dark:{a:"#27272a",b:"#09090b",acc:"#60a5fa",txt:"#ffffff",sub:"#d4d4d8"}
+  };
+
+  function wrapText(c,text,maxW,maxLines){
+    var words=String(text||"").trim().split(/\\s+/), lines=[], cur="";
+    for(var i=0;i<words.length;i++){
+      var test=cur?cur+" "+words[i]:words[i];
+      if(c.measureText(test).width>maxW && cur){ lines.push(cur); cur=words[i]; if(lines.length>=maxLines-1) break; }
+      else cur=test;
     }
-    return sz;
+    if(cur) lines.push(cur);
+    return lines;
   }
-  function drawStudioBg(ctx,W,H){
-    var g=ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,"#2f3744"); g.addColorStop(0.5,"#1f252e"); g.addColorStop(1,"#11151b");
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    var rg=ctx.createRadialGradient(W*0.5,H*0.33,40,W*0.5,H*0.33,W*0.7);
-    rg.addColorStop(0,"rgba(180,195,215,0.22)"); rg.addColorStop(1,"rgba(180,195,215,0)");
-    ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
-    ctx.save();
-    ctx.fillStyle="rgba(255,255,255,0.08)";
-    var cx=W/2, cy=H*0.32;
-    ctx.beginPath(); ctx.arc(cx,cy,W*0.11,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx,cy+W*0.30,W*0.26,W*0.22,0,Math.PI,0,false); ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,0.52)";
-    ctx.textAlign="center";
-    ctx.font="600 30px system-ui,-apple-system,sans-serif";
-    ctx.fillText("Tap Upload Your Photo above",cx,H*0.54);
-    ctx.restore();
+  function drawStudioBg(c,W,H){
+    var g=c.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,"#121927"); g.addColorStop(0.55,"#0f172a"); g.addColorStop(1,"#090d16");
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+    c.save();
+    c.globalAlpha=0.14;
+    c.fillStyle="#3b82f6"; c.beginPath(); c.arc(W*0.82,H*0.18,W*0.42,0,Math.PI*2); c.fill();
+    c.fillStyle="#22c55e"; c.beginPath(); c.arc(W*0.15,H*0.84,W*0.35,0,Math.PI*2); c.fill();
+    c.restore();
+    c.save();
+    c.textAlign="center"; c.fillStyle="rgba(255,255,255,0.45)";
+    c.font="600 28px system-ui,-apple-system,sans-serif";
+    c.fillText("Upload your own photo above",W/2,H*0.30);
+    c.font="400 21px system-ui,-apple-system,sans-serif";
+    c.fillText("Stays private on your device",W/2,H*0.335);
+    c.restore();
   }
-  function drawCoverPhoto(ctx,img,W,H,zoomPct,pyPct){
-    var iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
-    if(!iw||!ih) return;
-    var baseScale=Math.max(W/iw,H/ih);
-    var scale=baseScale*(zoomPct/100);
-    var dw=iw*scale, dh=ih*scale;
-    var dx=(W-dw)/2;
-    var maxShift=Math.max(0,dh-H);
-    var dy=-maxShift*(pyPct/100);
-    ctx.drawImage(img,dx,dy,dw,dh);
+  function drawCoverPhoto(c,img,W,H,zoomPct,pyPct){
+    var z=Math.max(1,zoomPct/100);
+    var scale=Math.max(W/img.width,H/img.height)*z;
+    var dw=img.width*scale, dh=img.height*scale;
+    c.drawImage(img,(W-dw)/2,(H-dh)*(pyPct/100),dw,dh);
   }
+  function safeFile(name,suffix){
+    var s=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"passer";
+    return s+suffix;
+  }
+  function lockRoll(msg,showAlt){
+    rPrev.hidden=true; rLock.hidden=false; rLock.textContent=msg;
+    rDl.disabled=true; rShare.hidden=true; rShare.disabled=true;
+    rGoCard.hidden=!showAlt; blobCache.roll=null;
+  }
+  function lockCard(msg){
+    scPrev.hidden=true; scLock.hidden=false; scLock.textContent=msg;
+    scDl.disabled=true; scShare.hidden=true; scShare.disabled=true;
+    blobCache.card=null;
+  }
+
+  function loadScanImg(url){
+    if(imgCache[url]) return Promise.resolve(imgCache[url]);
+    return new Promise(function(resolve,reject){
+      var im=new Image();
+      im.onload=function(){ imgCache[url]=im; resolve(im); };
+      im.onerror=function(){ reject(new Error("img")); };
+      im.src=url;
+    });
+  }
+  async function loadCropIndex(slug){
+    if(!slug) return null;
+    if(slug in cropCache) return cropCache[slug];
+    try{
+      var r=await fetch("/scans/"+encodeURIComponent(slug)+"/crop_index.json");
+      cropCache[slug]=r.ok?(await r.json()):null;
+    }catch(e){ cropCache[slug]=null; }
+    return cropCache[slug];
+  }
+
   function drawRoll(){
-    var dims=SIZES[rSize.value]||SIZES.story;
-    var W=dims[0], H=dims[1];
-    if(rCv.width!==W||rCv.height!==H){ rCv.width=W; rCv.height=H; }
+    if(!verified){
+      lockRoll("Select your examination and tap your official name above to crop the real official screenshot (with watermark & page #) onto your photo.",false);
+      return;
+    }
+    if(!curCrop){
+      lockRoll("Real cropped screenshot from the official "+verified.org+" PDF isn't indexed for this release yet. No fake strip is generated — you can use the Classic \"I Passed!\" Card tab with your verified name instead.",true);
+      return;
+    }
+    var dim=SIZES[rSize.value]||SIZES.story, W=dim[0], H=dim[1];
+    if(rCv.width!==W || rCv.height!==H){ rCv.width=W; rCv.height=H; }
     rCtx.clearRect(0,0,W,H);
     if(userImg){
       drawCoverPhoto(rCtx,userImg,W,H,parseFloat(rZoom.value)||100,parseFloat(rPy.value)||30);
@@ -614,133 +634,112 @@ def _share_card(head, FOOT):
       drawStudioBg(rCtx,W,H);
     }
 
-    var marginX=Math.round(W*0.075);
-    var boxW=W-marginX*2;
-    var padX=Math.round(boxW*0.036);
-    var topBoxH=222, gapH=32, botBoxH=66;
-    var totalH=topBoxH+gapH+botBoxH;
-    var maxY=H-totalH-56;
+    var im=curCrop.im, hdr=curCrop.hdr, row=curCrop.row;
+    var IW=im.naturalWidth, IH=im.naturalHeight;
+    var hx=Math.round(hdr[0]*IW), hy=Math.round(hdr[1]*IH), hw=Math.round((hdr[2]-hdr[0])*IW), hh=Math.round((hdr[3]-hdr[1])*IH);
+    var rx=Math.round(row[1]*IW), ry=Math.round(row[2]*IH), rw=Math.round((row[3]-row[1])*IW), rh=Math.round((row[4]-row[2])*IH);
+
+    var targetW=Math.round(W*0.88);
+    var hDrawH=Math.round(targetW*(hh/hw));
+    var rDrawH=Math.round(targetW*(rh/rw));
+    var gapH=Math.round(targetW*0.026);
+    var totalH=hDrawH+gapH+rDrawH;
+    var maxY=Math.max(40,H-totalH-62);
     var topY=Math.min(maxY,Math.max(40,Math.round(H*(parseFloat(rStripY.value)||66)/100)));
+    var dx=Math.round((W-targetW)/2);
 
     rCtx.save();
-    rCtx.shadowColor="rgba(0,0,0,0.28)";
-    rCtx.shadowBlur=24;
-    rCtx.shadowOffsetY=6;
-    rCtx.fillStyle="#ffffff";
-    rCtx.fillRect(marginX,topY,boxW,topBoxH);
-    rCtx.fillRect(marginX,topY+topBoxH+gapH,boxW,botBoxH);
+    rCtx.shadowColor="rgba(0,0,0,0.34)"; rCtx.shadowBlur=24; rCtx.shadowOffsetY=6;
+    // Draw the exact real official PDF header strip and passer row strip (watermark & Page # intact)
+    rCtx.drawImage(im,hx,hy,hw,hh,dx,topY,targetW,hDrawH);
+    rCtx.drawImage(im,rx,ry,rw,rh,dx,topY+hDrawH+gapH,targetW,rDrawH);
     rCtx.restore();
 
-    rCtx.fillStyle="#111111";
-    rCtx.textAlign="left";
-    rCtx.textBaseline="alphabetic";
-    var pageTxt=(rPage.value||"").trim();
-    var leftMaxW=pageTxt?boxW*0.72:(boxW-padX*2);
-    var org=String(curOrg||"PRC").toUpperCase();
-    var h1=(org==="PRC")?"Roll of Successful Examinees in the":("List of Successful Examinees ("+org+")");
-    var examRaw=(rExam.value||"PROFESSIONALS").trim().toUpperCase();
-    var examTxt=(org==="PRC")?("LICENSURE EXAMINATION FOR "+examRaw):examRaw;
-    var tx=marginX+padX;
-    var yL=topY+48;
+    var host=(location.hostname||"ph-exam-result.pages.dev").replace(/^www\\./,"");
+    rCtx.save();
+    rCtx.textAlign="center";
+    rCtx.font="500 20px system-ui,-apple-system,sans-serif";
+    rCtx.fillStyle="rgba(255,255,255,0.88)";
+    rCtx.shadowColor="rgba(0,0,0,0.7)"; rCtx.shadowBlur=6;
+    rCtx.fillText("Real cropped "+verified.org+" PDF · Page "+curCrop.page+" of "+curCrop.total+" · "+host,W/2,H-24);
+    rCtx.restore();
 
-    rCtx.font="400 "+fitText(rCtx,h1,leftMaxW,22,14,"400")+"px "+MONO;
-    rCtx.fillText(h1,tx,yL);
-    yL+=30;
-    rCtx.font="400 "+fitText(rCtx,examTxt,leftMaxW,22,14,"400")+"px "+MONO;
-    rCtx.fillText(examTxt,tx,yL);
-    var hRaw=(rHeld.value||"").trim();
-    if(hRaw){
-      yL+=30;
-      var heldTxt="Held on "+hRaw.toUpperCase();
-      rCtx.font="400 "+fitText(rCtx,heldTxt,leftMaxW,22,14,"400")+"px "+MONO;
-      rCtx.fillText(heldTxt,tx,yL);
-    }
-    var relRaw=(rRel.value||"").trim();
-    if(relRaw){
-      yL+=30;
-      var relTxt="Released on "+relRaw.toUpperCase();
-      rCtx.font="400 "+fitText(rCtx,relTxt,leftMaxW,22,14,"400")+"px "+MONO;
-      rCtx.fillText(relTxt,tx,yL);
-    }
-
-    if(pageTxt){
-      rCtx.textAlign="right";
-      var pLine="Page: "+pageTxt;
-      var pSz=fitText(rCtx,pLine,boxW*0.26,21,14,"400");
-      rCtx.font="400 "+pSz+"px "+MONO;
-      rCtx.fillText(pLine,marginX+boxW-padX,topY+98);
-      rCtx.textAlign="left";
-    }
-
-    var seqTxt=(rSeq.value||"").trim();
-    rCtx.font="400 21px "+MONO;
-    if(seqTxt){
-      rCtx.fillText("Seq. No.",tx+12,topY+196);
-      rCtx.fillText("N a m e",tx+boxW*0.26,topY+196);
-    } else {
-      rCtx.fillText("N a m e",tx,topY+196);
-    }
-
-    var by=topY+topBoxH+gapH+46;
-    var nameTxt=(rName.value||"YOUR NAME HERE").trim().toUpperCase();
-    if(seqTxt){
-      var sSz=fitText(rCtx,seqTxt,boxW*0.20,36,22,"400");
-      rCtx.font="400 "+sSz+"px "+MONO;
-      rCtx.fillText(seqTxt,tx+12,by);
-    }
-    var nameX=seqTxt?(tx+boxW*0.26):tx;
-    var nameMaxW=boxW-padX*2-(seqTxt?boxW*0.26:0);
-    var nSz=fitText(rCtx,nameTxt,nameMaxW,36,18,"400");
-    rCtx.font="400 "+nSz+"px "+MONO;
-    rCtx.fillText(nameTxt,nameX,by);
-
-    if(rWm.checked){
-      var host=(location.hostname||"phexamresult.com").replace(/^www\\./,"");
-      rCtx.save();
-      rCtx.textAlign="center";
-      rCtx.font="500 21px system-ui,-apple-system,sans-serif";
-      rCtx.fillStyle="rgba(255,255,255,0.82)";
-      rCtx.shadowColor="rgba(0,0,0,0.65)";
-      rCtx.shadowBlur=6;
-      rCtx.fillText("Celebration template · "+host,W/2,H-22);
-      rCtx.restore();
-    }
-    enableShareBtn(rShare,rCv,"i-passed-roll-"+rSize.value+".png");
+    rLock.hidden=true; rPrev.hidden=false; rDl.disabled=false; rGoCard.hidden=true;
+    rMeta.textContent="Real cropped screenshot · Official "+verified.org+" PDF, Page "+curCrop.page+" of "+curCrop.total+" (watermark intact)";
+    syncPreview("roll",rCv,rImg,rShare,safeFile(verified.name,"-official-photo-"+rSize.value+".png"));
   }
 
-  function applyExamMeta(meta){
-    if(!meta) return;
-    curOrg=meta.source_org||"PRC";
-    rExam.value=String(meta.exam||"").toUpperCase();
-    rHeld.value=meta.held_on||(meta.month&&meta.year?(meta.month+" "+meta.year):"");
-    rRel.value=meta.published_on||"";
-    rPage.value="";
-    var scEx=document.getElementById("sc-exam"), scDt=document.getElementById("sc-date");
-    if(scEx && meta.exam) scEx.value=meta.exam;
-    if(scDt && meta.month && meta.year) scDt.value=meta.month+" "+meta.year;
-    drawRoll();
-    if(typeof draw==="function") draw();
+  function drawCard(){
+    if(!verified){
+      lockCard("Select your examination and tap your official name above to generate your verified celebration card.");
+      return;
+    }
+    var c=THEMES[th.value]||THEMES.blue, W=1080, H=1080;
+    var g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,c.a); g.addColorStop(1,c.b);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="rgba(255,255,255,0.22)"; ctx.lineWidth=6; ctx.strokeRect(48,48,W-96,H-96);
+    ctx.fillStyle=c.acc; ctx.fillRect(W/2-70,138,140,8);
+    ctx.textAlign="center";
+    ctx.fillStyle=c.acc; ctx.font="700 32px system-ui,-apple-system,sans-serif";
+    ctx.fillText("OFFICIAL LIST · "+verified.org,W/2,215);
+    ctx.fillStyle=c.txt; ctx.font="800 132px system-ui,-apple-system,sans-serif";
+    ctx.fillText("I PASSED!",W/2,385);
+    ctx.fillStyle=c.sub; ctx.font="600 40px system-ui,-apple-system,sans-serif";
+    ctx.fillText(verified.name,W/2,486);
+    ctx.fillStyle=c.txt; ctx.font="700 58px system-ui,-apple-system,sans-serif";
+    var lines=wrapText(ctx,verified.exam,840,3), y=585;
+    lines.forEach(function(ln,idx){ ctx.fillText(ln,W/2,y+idx*72); });
+    ctx.fillStyle=c.acc; ctx.font="600 36px system-ui,-apple-system,sans-serif";
+    ctx.fillText(verified.monthYear,W/2,y+lines.length*72+28);
+    var host=(location.hostname||"ph-exam-result.pages.dev").replace(/^www\\./,"");
+    ctx.fillStyle=c.sub; ctx.font="500 22px system-ui,-apple-system,sans-serif";
+    ctx.fillText("Celebration template · Verify with official "+verified.org+" list · "+host,W/2,970);
+
+    scLock.hidden=true; scPrev.hidden=false; scDl.disabled=false;
+    syncPreview("card",cv,scImg,scShare,safeFile(verified.name,"-i-passed-card.png"));
   }
-  function applyPasser(row){
-    if(!row) return;
-    rSeq.value=String(row[0]==null?"":row[0]);
-    rName.value=String(row[1]||"").toUpperCase();
-    var scNm=document.getElementById("sc-name");
-    if(scNm) scNm.value=String(row[1]||"");
+
+  async function applyPasser(row){
+    if(!row || !curExam || !curExam.meta) return;
+    var m=curExam.meta;
+    verified={
+      slug:curSlug,
+      org:String(m.source_org||"PRC").toUpperCase(),
+      exam:String(m.exam||"").trim(),
+      monthYear:(m.month&&m.year)?(m.month+" "+m.year):"",
+      seq:String(row[0]==null?"":row[0]).trim(),
+      name:String(row[1]||"").trim().toUpperCase()
+    };
+    curCrop=null;
     rPicked.hidden=false;
-    rPicked.textContent="Selected: #"+rSeq.value+" — "+rName.value+". Now upload your photo below!";
+    rPicked.textContent="Verified: #"+verified.seq+" — "+verified.name+" ("+verified.exam+").";
     rHits.hidden=true;
+    drawCard();
+    lockRoll("Checking real official "+verified.org+" PDF page image…",false);
+    var idx=await loadCropIndex(curSlug);
+    var rowRect=(idx && idx.rows && idx.rows[verified.seq])?idx.rows[verified.seq]:null;
+    if(idx && rowRect){
+      var pageNum=rowRect[0];
+      var pageUrl=(idx.pages && idx.pages[pageNum-1])?idx.pages[pageNum-1]:"";
+      var hdrRect=(idx.hdrs && (idx.hdrs[String(pageNum)] || idx.hdrs["1"]))?(idx.hdrs[String(pageNum)] || idx.hdrs["1"]):null;
+      if(pageUrl && hdrRect){
+        try{
+          var im=await loadScanImg(pageUrl);
+          curCrop={im:im,hdr:hdrRect,row:rowRect,page:pageNum,total:idx.total};
+        }catch(e){ curCrop=null; }
+      }
+    }
     drawRoll();
-    if(typeof draw==="function") draw();
   }
+
   async function loadExam(slug){
     if(!slug) return null;
+    curSlug=slug;
     if(!examCache[slug]){
       try{ examCache[slug]=await (await fetch("/data/"+encodeURIComponent(slug)+".json")).json(); }
       catch(e){ return null; }
     }
     curExam=examCache[slug];
-    if(curExam && curExam.meta) applyExamMeta(curExam.meta);
     return curExam;
   }
   function renderHits(){
@@ -765,11 +764,17 @@ def _share_card(head, FOOT):
     rHits.hidden=false;
   }
 
+  rGoCard.addEventListener("click",function(){ setTab("card"); });
   rSel.addEventListener("change",function(){
-    rSeq.value=""; rPicked.hidden=true; rFind.value=""; rHits.hidden=true;
+    verified=null; curCrop=null; rPicked.hidden=true; rFind.value=""; rHits.hidden=true;
+    drawRoll(); drawCard();
     loadExam(rSel.value).then(function(){ renderHits(); });
   });
-  rFind.addEventListener("input",renderHits);
+  rFind.addEventListener("input",function(){
+    verified=null; curCrop=null; rPicked.hidden=true;
+    drawRoll(); drawCard();
+    renderHits();
+  });
   rPhoto.addEventListener("change",function(){
     var f=rPhoto.files && rPhoto.files[0];
     if(!f) return;
@@ -779,7 +784,7 @@ def _share_card(head, FOOT):
       img.onload=function(){
         userImg=img; rClear.hidden=false; rAdj.hidden=false;
         rPname.textContent=f.name+" (local only)";
-        drawRoll();
+        if(verified && curCrop) drawRoll();
       };
       img.src=ev.target.result;
     };
@@ -788,78 +793,29 @@ def _share_card(head, FOOT):
   rClear.addEventListener("click",function(){
     userImg=null; rPhoto.value=""; rClear.hidden=true; rAdj.hidden=true;
     rPname.textContent="Stays on your device — never uploaded.";
-    drawRoll();
+    if(verified && curCrop) drawRoll();
   });
-  [rSize,rStripY,rZoom,rPy,rExam,rPage,rHeld,rRel,rSeq,rName,rWm].forEach(function(el){
-    el.addEventListener("input",drawRoll);
-    el.addEventListener("change",drawRoll);
+  [rSize,rStripY,rZoom,rPy].forEach(function(el){
+    el.addEventListener("input",function(){ if(verified && curCrop) drawRoll(); });
+    el.addEventListener("change",function(){ if(verified && curCrop) drawRoll(); });
   });
-  rShare.addEventListener("click",function(){
-    shareCanvas(rCv,"i-passed-roll-"+rSize.value+".png","I Passed! Photo Card");
-  });
-  document.getElementById("rl-dl").addEventListener("click",function(){
+  th.addEventListener("change",function(){ if(verified) drawCard(); });
+  rShare.addEventListener("click",function(){ if(verified && curCrop) shareCached("roll","Official List of Passers Photo Card"); });
+  rDl.addEventListener("click",function(){
+    if(!verified || !curCrop) return;
     var a=document.createElement("a");
-    a.download="i-passed-roll-"+rSize.value+".png";
+    a.download=safeFile(verified.name,"-official-photo-"+rSize.value+".png");
     a.href=rCv.toDataURL("image/png");
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    document.body.appendChild(a); a.click(); a.remove();
   });
-
-  // --- Tab 2: Classic Square "I Passed!" Card ---
-  var cv=document.getElementById("sc-cv"), ctx=cv.getContext("2d");
-  var nm=document.getElementById("sc-name"), ex=document.getElementById("sc-exam"), dt=document.getElementById("sc-date"), th=document.getElementById("sc-theme");
-  var scShare=document.getElementById("sc-share");
-  var THEMES={
-    blue:{a:"#0a5cd6",b:"#0f2c6b",acc:"#ffd166",txt:"#ffffff",sub:"#dbe9ff"},
-    green:{a:"#15803d",b:"#064e3b",acc:"#fde047",txt:"#ffffff",sub:"#dcfce7"},
-    gold:{a:"#1e293b",b:"#0f172a",acc:"#f5b73b",txt:"#ffffff",sub:"#e2e8f0"},
-    dark:{a:"#27272a",b:"#09090b",acc:"#60a5fa",txt:"#ffffff",sub:"#d4d4d8"}
-  };
-  function wrapText(text,maxW,maxLines){
-    var words=String(text||"").trim().split(/\\s+/), lines=[], cur="";
-    for(var i=0;i<words.length;i++){
-      var test=cur?cur+" "+words[i]:words[i];
-      if(ctx.measureText(test).width>maxW && cur){ lines.push(cur); cur=words[i]; if(lines.length>=maxLines-1) break; }
-      else cur=test;
-    }
-    if(cur) lines.push(cur);
-    return lines;
-  }
-  function draw(){
-    var c=THEMES[th.value]||THEMES.blue, W=1080, H=1080;
-    var g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,c.a); g.addColorStop(1,c.b);
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle="rgba(255,255,255,0.22)"; ctx.lineWidth=6; ctx.strokeRect(48,48,W-96,H-96);
-    ctx.fillStyle=c.acc; ctx.fillRect(W/2-70,138,140,8);
-    ctx.textAlign="center";
-    ctx.fillStyle=c.acc; ctx.font="700 34px system-ui,-apple-system,sans-serif";
-    ctx.fillText("OFFICIAL MILESTONE",W/2,215);
-    ctx.fillStyle=c.txt; ctx.font="800 132px system-ui,-apple-system,sans-serif";
-    ctx.fillText("I PASSED!",W/2,385);
-    ctx.fillStyle=c.sub; ctx.font="600 42px system-ui,-apple-system,sans-serif";
-    var nameTxt=(nm.value||"").trim();
-    if(nameTxt){ ctx.fillText(nameTxt,W/2,490); }
-    ctx.fillStyle=c.txt; ctx.font="700 62px system-ui,-apple-system,sans-serif";
-    var lines=wrapText((ex.value||"Licensure Examination").trim(),840,3);
-    var y=nameTxt?595:545;
-    lines.forEach(function(ln,idx){ ctx.fillText(ln,W/2,y+idx*76); });
-    ctx.fillStyle=c.acc; ctx.font="600 38px system-ui,-apple-system,sans-serif";
-    ctx.fillText((dt.value||"").trim(),W/2,y+lines.length*76+28);
-    ctx.fillStyle=c.sub; ctx.font="500 26px system-ui,-apple-system,sans-serif";
-    ctx.fillText((location.hostname||"phexamresult.com").replace(/^www\\./,""),W/2,970);
-    enableShareBtn(scShare,cv,"i-passed-card.png");
-  }
-  [nm,ex,dt,th].forEach(function(el){ el.addEventListener("input",draw); el.addEventListener("change",draw); });
-  scShare.addEventListener("click",function(){ shareCanvas(cv,"i-passed-card.png","I Passed!"); });
-  document.getElementById("sc-dl").onclick=function(){
+  scShare.addEventListener("click",function(){ if(verified) shareCached("card","I Passed!"); });
+  scDl.addEventListener("click",function(){
+    if(!verified) return;
     var a=document.createElement("a");
-    a.download="i-passed-card.png";
+    a.download=safeFile(verified.name,"-i-passed-card.png");
     a.href=cv.toDataURL("image/png");
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
+    document.body.appendChild(a); a.click(); a.remove();
+  });
 
   var params=new URLSearchParams(location.search||"");
   var qExam=params.get("exam")||"", qSeq=params.get("seq")||"";
@@ -886,22 +842,21 @@ def _share_card(head, FOOT):
     });
   }).catch(function(){
     rSel.replaceChildren();
-    var oe=document.createElement("option"); oe.value=""; oe.textContent="Could not load exams — use manual box below"; rSel.appendChild(oe);
+    var oe=document.createElement("option"); oe.value=""; oe.textContent="Could not load official exams — try refreshing"; rSel.appendChild(oe);
   });
 
-  drawRoll();
-  draw();
+  drawRoll(); drawCard();
 })();
 </script>
 """
     return shell(
         head, FOOT,
-        "I Passed! Auto Photo & Roll Strip Maker (MyDay / FB) – PH Exam Result",
-        "Pick your exam and name to auto-fill your Roll of Successful Examinees strip, upload your own photo, and save/share for Facebook MyDay or Instagram Stories.",
+        "I Passed! Real Official Screenshot Photo Maker (MyDay / FB) – PH Exam Result",
+        "Crop your real official List of Passers PDF row (with watermark and page number) onto your photo for Facebook MyDay or Instagram Stories. Zero fake text, zero manual editing.",
         "tools/share-card/",
         "FREE TOOL",
         "I Passed! Share Card Maker",
-        "Pick your exam and name — everything fills in automatically. Upload your photo and save/share privately.",
+        "Real cropped official screenshots — no manual name typing. Your photo stays 100% private on your device.",
         inner, CSS, main_page=False,
     )
 
