@@ -114,7 +114,114 @@ AGENCY_META = {
             "Qualified examinees lists and testing room advisories",
             "Official links to publicly shared academy result folders",
         ],
-    },
+},
+}
+
+AGENCY_GUIDES = {
+    "prc": (
+        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
+        '<h2 style="margin-top:0;font-size:1.15rem;">How to Verify PRC Results and Register After Passing</h2>'
+        '<p style="line-height:1.68;">Public passer lists published here are organized from official releases of the '
+        'Professional Regulation Commission (PRC) to help you search names quickly. Individual subject ratings are '
+        'never listed publicly — always verify your official rating and registration status directly at '
+        '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> using your '
+        'Notice of Admission (NOA) application number.</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<li><strong>New passers:</strong> Read our <a href="/guides/prc-oath-taking-guide/">PRC Oath-Taking Guide (Face-to-Face vs. e-OATH)</a> '
+        'and <a href="/guides/prc-leris-initial-registration/">PRC LERIS Initial Registration Guide</a> for exact documentary requirements.</li>'
+        '<li><strong>Post-exam roadmap:</strong> Follow the <a href="/guides/post-exam-timeline-release-to-first-job/">Release Day to First Job Timeline</a> '
+        'so you claim your PRC ID and clearances smoothly.</li>'
+        '<li><strong>Upcoming examinees:</strong> Check <a href="/guides/prc-allowed-calculators/">PRC Allowed Calculators</a>, '
+        '<a href="/guides/board-exam-day-checklist/">Exam-Day Checklist</a>, and <a href="/guides/how-board-passing-rates-work/">How Passing Rates Work</a>.</li>'
+        '</ul>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
+        'Notice a suspicious link asking for your password or payment to view results? See our '
+        '<a href="/guides/how-to-spot-fake-exam-result-links/">Fake Exam Result Link Safety Guide</a>.</p>'
+        '</section>'
+    ),
+    "csc": (
+        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
+        '<h2 style="margin-top:0;font-size:1.15rem;">How to Verify CSC Eligibility and Check OCSERGS Ratings</h2>'
+        '<p style="line-height:1.68;">Civil Service Commission (CSC) examinations establish eligibility for permanent '
+        'career positions in Philippine government agencies. When results are released, official lists of passers '
+        'are published per region and examination level (Professional and Subprofessional), typically requiring a '
+        'passing rating of <strong>80.00%</strong> or higher.</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<li><strong>Check your individual score:</strong> Use the official <strong>OCSERGS</strong> (Online Civil Service '
+        'Examination Result Generation System) linked at <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
+        'Keep your <strong>Examinee Number</strong> handy because OCSERGS requires it to display your rating.</li>'
+        '<li><strong>Claiming your Certificate of Eligibility (CoE):</strong> Coordinate with the CSC Regional Office '
+        'covering your testing venue using the instructions published with your exam cycle advisory.</li>'
+        '<li><strong>Preparing for the next cycle:</strong> Read our full <a href="/guides/csc-exam-guide/">CSC Exam Guide (CSE-PPT, COMEX, and OCSERGS)</a> '
+        'covering strict 7:45 AM gate cutoffs, transparent bags, black ballpens, and prohibited calculators.</li>'
+        '</ul>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
+        'Always verify civil service announcements directly on <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> '
+        'and avoid unofficial pages asking for login details or payment. Browse more in <a href="/guides/">Exam Guides</a>.</p>'
+        '</section>'
+    ),
+    "bar": (
+        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
+        '<h2 style="margin-top:0;font-size:1.15rem;">How Supreme Court Bar &amp; Shari&#39;ah Results Are Verified</h2>'
+        '<p style="line-height:1.68;">The Philippine Bar Examinations and Shari&#39;ah Special Bar Examinations (SSBE) '
+        'are administered directly by the Supreme Court through the Office of the Bar Confidant (OBC). Official Bar '
+        'Bulletins, syllabi, roll numbers, and complete passer lists are released exclusively through '
+        '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>.</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<li><strong>2026 Bar Examinations:</strong> Official results are scheduled for release on <strong>January 8, 2027</strong>. '
+        '(For context, the 2025 Bar recorded 5,594 passers out of 11,420 examinees — 48.98%.)</li>'
+        '<li><strong>Shari&#39;ah Special Bar (SSBE):</strong> Covers four specialized Islamic legal subjects including '
+        'Jurisprudence (<em>Fiqh</em>), Family Relations, Succession, and Shari&#39;ah Court Procedure. The 2026 SSBE recorded '
+        '235 passers out of 796 examinees (29.52%).</li>'
+        '<li><strong>After passing:</strong> Successful candidates follow official Bar Bulletins for clearances, oath-taking, '
+        'and signing the Roll of Attorneys.</li>'
+        '</ul>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
+        'Read our complete <a href="/guides/bar-and-shariah-exam-guide/">Supreme Court Bar &amp; Shari&#39;ah Exam Guide</a> '
+        'for digitalized exam structure, BARISTA application tips, and official verification links.</p>'
+        '</section>'
+    ),
+    "dost": (
+        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
+        '<h2 style="margin-top:0;font-size:1.15rem;">About DOST-SEI Scholarship Qualifiers &amp; Next Steps</h2>'
+        '<p style="line-height:1.68;">The Department of Science and Technology – Science Education Institute (DOST-SEI) '
+        'awards nationwide scholarships for priority degrees in Science, Technology, Engineering, and Mathematics (STEM). '
+        'Official qualifier lists, program guidelines, and notices are published directly at '
+        '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a> and '
+        '<a href="https://www.science-scholarships.ph/" rel="noopener" target="_blank">science-scholarships.ph</a>.</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<li><strong>Undergraduate Scholarships:</strong> Open to graduating Grade 12 / senior high school students under '
+        'the <strong>RA 7687</strong> and <strong>Merit</strong> tracks.</li>'
+        '<li><strong>Junior Level Science Scholarship (JLSS):</strong> For incoming third-year college students enrolled in '
+        'approved STEM programs under RA 7687, Merit, and RA 10612.</li>'
+        '<li><strong>After qualifying:</strong> Watch for regional orientation schedules, scholarship agreement signing, '
+        'and enrollment requirements directly from your DOST Regional Office.</li>'
+        '</ul>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
+        'Read our <a href="/guides/dost-sei-scholarship-guide/">DOST-SEI Scholarship Guide</a> for exam coverage in '
+        'reasoning, language, science, and math, or browse free open textbooks in the <a href="/books/">Academic Book Search</a>.</p>'
+        '</section>'
+    ),
+    "pnpa": (
+        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
+        '<h2 style="margin-top:0;font-size:1.15rem;">About PNPA Cadetship (PNPACAT) Results &amp; Screening Stages</h2>'
+        '<p style="line-height:1.68;">The Philippine National Police Academy (PNPA) trains future commissioned officers '
+        'for the PNP, BFP, and BJMP under a full government scholarship leading to a Bachelor of Science in Public Safety '
+        '(BSPS) degree. Official announcements, result folders, and admission notices are issued exclusively at '
+        '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.</p>'
+        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<li><strong>Stage 1 is only the beginning:</strong> Passing the written PNPACAT qualifies candidates to advance '
+        'through medical and physical health exams, neuro-psychiatric screening, the Physical Agility Test (PAT), and final interviews.</li>'
+        '<li><strong>Prepare documents early:</strong> Keep your PSA birth certificate, academic records, valid ID, and '
+        'medical clearance requirements ready so you never miss regional screening dates.</li>'
+        '<li><strong>Verify links carefully:</strong> Always open publicly shared result folders directly through links posted '
+        'by <a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.</li>'
+        '</ul>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
+        'Read our <a href="/guides/pnpa-cadetship-exam-guide/">PNPA Cadetship Exam Guide</a> for full eligibility rules, '
+        'height and GWA requirements, written test coverage, and preparation tips.</p>'
+        '</section>'
+    ),
 }
 
 
@@ -151,6 +258,7 @@ def results_index(head, FOOT, exams, agency="prc"):
               '<a href="/books/">Academic Book Search</a>.</p>'
             '</div>'
         )
+    inner += AGENCY_GUIDES.get(key, "")
     return shell(head, FOOT, f'{info["title"]} – PH Exam Result',
                  f'Recent {org} examination results, official verification links, and passers lists.', path,
                  "", info["title"], "Recent releases and official verification resources.", inner,
