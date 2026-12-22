@@ -1,0 +1,12 @@
+{
+  "actorSpecification": 1,
+  "name": "csc-scraper",
+  "title": "CSC Exam Portal Scraper (Prototype A)",
+  "description": "Targets https://exam.csc.gov.ph/ only. Supports mode=recon (inspect selectors/DataTables/XHR) and mode=scrape (extract all passers Full Names by category, year, examDate, examTypes, and regions with exact count verification).",
+  "version": "0.1",
+  "buildTag": "latest",
+  "dockerfile": "../Dockerfile",
+  "defaultMemoryMbytes": 2048,
+  "minMemoryMbytes": 1024,
+  "maxMemoryMbytes": 4096
+}
