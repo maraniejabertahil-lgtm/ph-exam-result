@@ -1,0 +1,12 @@
+{
+  "actorSpecification": 1,
+  "name": "apify-csc-watcher",
+  "title": "CSC Advisory Checker (Prototype A)",
+  "description": "Reads the inside of a single www.csc.gov.ph Examination Advisory page. Returns isPasserRelease=true with examDate/category/examTypes when a List of Passers is confirmed posted; otherwise action=sleep.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "dockerfile": "../Dockerfile",
+  "defaultMemoryMbytes": 1024,
+  "minMemoryMbytes": 512,
+  "maxMemoryMbytes": 2048
+}
