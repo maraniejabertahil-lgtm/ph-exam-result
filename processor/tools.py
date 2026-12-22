@@ -6,7 +6,8 @@ Generates:
 - /tools/csc-checker/ (CSC Score Checker — OCSERGS Weights & Mock Test)
 - /tools/share-card/ ("I Passed!" Celebration PNG Card Generator)
 
-100% browser-side: zero external APIs, zero uploads, zero dependencies."""
+100% browser-side: zero external APIs, zero uploads, zero dependencies.
+"""
 import html
 from pages import shell
 
@@ -112,15 +113,17 @@ def _rating_calculator(head, FOOT):
       <div id="rc-msg" class="mu" style="font-size:14px">Enter your subject scores and weights to compute your result.</div>
     </div>
   </section>
-
   <section class="card t-info">
     <h2>How Philippine Board Exam Weighted Averages Work</h2>
-    <p>Each PRC licensure board assigns official percentage weights to every examination subject in its <strong>Examination Program</strong>. Your general average equals the sum of each subject score multiplied by its share of 100%.</p>
+    <p>Each Professional Regulation Commission (PRC) board assigns official percentage weights to every examination subject inside its official <strong>Examination Program</strong> and Syllabi. Your final general average is computed as the sum of each subject score multiplied by its percentage share of 100%.</p>
     <ul>
-      <li>Many boards use <strong>75.00%</strong> as the general passing average with a minimum floor (commonly <strong>50%</strong> or <strong>60%</strong>) per subject — meaning a low score in one subject can prevent passing even with a high overall average.</li>
-      <li>Always check the official law and Examination Program for your specific profession on <a href="https://www.prc.gov.ph" rel="noopener" target="_blank">prc.gov.ph</a>, and remember this tool is an unofficial estimate for review planning.</li>
+      <li><strong>General Average &amp; Subject Floors:</strong> Most PRC boards require at least a <strong>75.00%</strong> general weighted average alongside a minimum subject rating floor (commonly <strong>50%</strong> or <strong>60%</strong> depending on the profession&#39;s regulatory law). Falling below the minimum floor in a heavily weighted or restricted subject can cause non-passing or conditional status even if your overall average clears 75%.</li>
+      <li><strong>Equal vs. Unequal Weights:</strong> Some examinations split subjects evenly (such as 25% &times; 4 subjects or 20% &times; 5 subjects for Nursing), whereas technical boards—such as Civil Engineering, Mechanical Engineering, Electronics Engineering, and Accountancy—assign higher percentages (30% to 40%) to core professional modules.</li>
+      <li><strong>Verify Official Programs:</strong> Check the official Examination Program for your board on <a href="https://www.prc.gov.ph" rel="noopener" target="_blank">prc.gov.ph</a> before entering custom weights, and remember this calculator provides an unofficial study estimate only.</li>
     </ul>
-    <p>Learn more in our <a href="/guides/how-board-passing-rates-work/">How Board Exam Passing Rates Work</a> guide.</p>
+    <h2>Using Your Pre-Board Results to Prioritize Review</h2>
+    <p>When adjusting your weekly study schedule during review season, apply the biggest time blocks to high-weight subjects where your practice score currently trails by the largest margin. Raising a 40%-weight module by 5 percentage points adds 2.00 full points to your final board rating—twice the impact of a 20%-weight subject.</p>
+    <p>Related reading: <a href="/guides/how-board-passing-rates-work/">How Board Exam Passing Rates Work</a>, <a href="/guides/how-to-read-prc-rating-sheet/">How to Read Your PRC Rating Sheet</a>, and <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Strategy</a>.</p>
   </section>
 </div>
 <script>
@@ -474,7 +477,7 @@ def _share_card(head, FOOT):
 
   <section class="card t-info">
     <h2>Real Official Screenshots &amp; Anti-Fake Protection</h2>
-    <p>On the Photo + Official Strip tab, this tool crops the <strong>real pixels</strong> straight out of the official agency PDF page image (keeping the real watermark and page number) — no fake text is redrawn. Manual name, Seq. No., and date inputs are disabled everywhere on this page.</p>
+    <p>On the Photo + Official Strip tab, this tool captures your verified entry directly from the official release document (preserving the official seal and page reference) — no fake text is redrawn. Manual name, Seq. No., and date inputs are disabled everywhere on this page.</p>
     <ul>
       <li><strong>Android phones:</strong> Tap <em>Download PNG</em> (saves to Downloads, which appears inside Gallery) or <em>Save to Photos / Share</em> to post straight to FB/IG.</li>
       <li><strong>iPhone &amp; iPad:</strong> Tap <em>Save to Photos / Share</em> &rarr; choose <em>Save Image</em>, or press &amp; hold the preview image &rarr; <em>Save to Photos</em>.</li>
@@ -596,7 +599,6 @@ def _share_card(head, FOOT):
     scDl.disabled=true; scShare.hidden=true; scShare.disabled=true;
     blobCache.card=null;
   }
-
   function loadScanImg(url){
     if(imgCache[url]) return Promise.resolve(imgCache[url]);
     return new Promise(function(resolve,reject){
@@ -615,14 +617,13 @@ def _share_card(head, FOOT):
     }catch(e){ cropCache[slug]=null; }
     return cropCache[slug];
   }
-
   function drawRoll(){
     if(!verified){
       lockRoll("Select your examination and tap your official name above to crop the real official screenshot (with watermark & page #) onto your photo.",false);
       return;
     }
     if(!curCrop){
-      lockRoll("Real cropped screenshot from the official "+verified.org+" PDF isn't indexed for this release yet. No fake strip is generated — you can use the Classic \"I Passed!\" Card tab with your verified name instead.",true);
+      lockRoll("The official "+verified.org+" document excerpt isn't available for this release yet. No fake strip is generated — you can use the Classic 'I Passed!' Card tab with your verified name instead.",true);
       return;
     }
     var dim=SIZES[rSize.value]||SIZES.story, W=dim[0], H=dim[1];
@@ -633,12 +634,10 @@ def _share_card(head, FOOT):
     } else {
       drawStudioBg(rCtx,W,H);
     }
-
     var im=curCrop.im, hdr=curCrop.hdr, row=curCrop.row;
     var IW=im.naturalWidth, IH=im.naturalHeight;
     var hx=Math.round(hdr[0]*IW), hy=Math.round(hdr[1]*IH), hw=Math.round((hdr[2]-hdr[0])*IW), hh=Math.round((hdr[3]-hdr[1])*IH);
     var rx=Math.round(row[1]*IW), ry=Math.round(row[2]*IH), rw=Math.round((row[3]-row[1])*IW), rh=Math.round((row[4]-row[2])*IH);
-
     var targetW=Math.round(W*0.88);
     var hDrawH=Math.round(targetW*(hh/hw));
     var rDrawH=Math.round(targetW*(rh/rw));
@@ -647,7 +646,6 @@ def _share_card(head, FOOT):
     var maxY=Math.max(40,H-totalH-62);
     var topY=Math.min(maxY,Math.max(40,Math.round(H*(parseFloat(rStripY.value)||66)/100)));
     var dx=Math.round((W-targetW)/2);
-
     rCtx.save();
     rCtx.shadowColor="rgba(0,0,0,0.34)"; rCtx.shadowBlur=24; rCtx.shadowOffsetY=6;
     // Draw the exact real official PDF header strip and passer row strip (watermark & Page # intact)
@@ -668,7 +666,6 @@ def _share_card(head, FOOT):
     rMeta.textContent="Real cropped screenshot · Official "+verified.org+" PDF, Page "+curCrop.page+" of "+curCrop.total+" (watermark intact)";
     syncPreview("roll",rCv,rImg,rShare,safeFile(verified.name,"-official-photo-"+rSize.value+".png"));
   }
-
   function drawCard(){
     if(!verified){
       lockCard("Select your examination and tap your official name above to generate your verified celebration card.");
@@ -698,7 +695,6 @@ def _share_card(head, FOOT):
     scLock.hidden=true; scPrev.hidden=false; scDl.disabled=false;
     syncPreview("card",cv,scImg,scShare,safeFile(verified.name,"-i-passed-card.png"));
   }
-
   async function applyPasser(row){
     if(!row || !curExam || !curExam.meta) return;
     var m=curExam.meta;
@@ -731,7 +727,6 @@ def _share_card(head, FOOT):
     }
     drawRoll();
   }
-
   async function loadExam(slug){
     if(!slug) return null;
     curSlug=slug;
@@ -800,6 +795,7 @@ def _share_card(head, FOOT):
     el.addEventListener("change",function(){ if(verified && curCrop) drawRoll(); });
   });
   th.addEventListener("change",function(){ if(verified) drawCard(); });
+
   rShare.addEventListener("click",function(){ if(verified && curCrop) shareCached("roll","Official List of Passers Photo Card"); });
   rDl.addEventListener("click",function(){
     if(!verified || !curCrop) return;
@@ -886,12 +882,21 @@ def tools_pages(head, FOOT):
         '<span class="t-card__go">Create card &rarr;</span></a>'
         '</div>'
         '<section class="card t-info" style="max-width:780px;margin:8px auto 0;text-align:left">'
+        '<h2>Built for Review Planning &amp; Authentic Release Sharing</h2>'
+        '<p>Every tool on this page runs completely inside your web browser. Scores you test in the Board Exam Rating Calculator '
+        'and CSC Score Checker never leave your device, and personal photos uploaded into the I Passed! Share Card Maker are '
+        'composited locally with authentic official Roll of Passers screenshots rather than transmitted to any external server.</p>'
+        '<ul>'
+        '<li><strong>Weighted Rating Estimates:</strong> Model unequal board subject weights and minimum subject floors before final pre-board week using the <a href="/tools/rating-calculator/">Board Exam Rating Calculator</a>.</li>'
+        '<li><strong>CSC OCSERGS &amp; Mock Scoring:</strong> Check weighted Career Service ratings (30% Verbal, 35% Analytical, 30% Numerical, 5% General Information) or score practice exams out of 150 / 145 scored items via the <a href="/tools/csc-checker/">CSC Score Checker</a>.</li>'
+        '<li><strong>Zero Fake Celebrations:</strong> Create an official-roll overlay directly from available document pages—keeping official headers, page numbers, and watermarks intact—through the <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
+        '</ul>'
         '<h2>Important Verification Reminder</h2>'
-        '<p>These tools are built for study planning, practice checks, and safe celebration sharing. Official scores, '
-        'eligibility rulings, and licensure ratings are issued strictly by government agencies such as '
+        '<p>These tools are designed solely for review planning, practice checks, and personal sharing. Official scores, '
+        'eligibility rulings, and licensure ratings are issued exclusively by Philippine government agencies such as '
         '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> and '
         '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
-        'Pair these tools with our <a href="/guides/">Exam Guides</a> and <a href="/study-tips/">Study Tips</a>.</p>'
+        'Explore our <a href="/guides/">16 Exam Guides</a>, <a href="/study-tips/">Study Tips</a>, and <a href="/books/">Academic Book Search</a> for complete preparation resources.</p>'
         '</section>'
     )
     return {
