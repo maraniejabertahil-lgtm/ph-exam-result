@@ -16,30 +16,30 @@ E = html.escape
 CSS = """
 .t-intro{max-width:760px;margin:0 auto 20px;color:var(--mu);font-size:15.5px;line-height:1.68;text-align:center}
 .t-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:10px 0 20px}
-.t-card{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .15s}
-.t-card:hover{border-color:#0a7cff;transform:translateY(-2px)}
-.t-card__tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#0a7cff}
+.t-card{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s}
+.t-card:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
+.t-card__tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri,#02344d)}
 .t-card__title{font-size:1.08rem;font-weight:700;margin:0;color:var(--text)}
 .t-card__desc{font-size:14px;line-height:1.58;color:var(--mu);margin:0;flex:1}
-.t-card__go{font-size:13.5px;font-weight:700;color:#0a7cff;margin-top:4px}
+.t-card__go{font-size:13.5px;font-weight:700;color:var(--pri,#02344d);margin-top:4px}
 .t-wrap{max-width:780px;margin:0 auto;text-align:left}
-.t-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#0a7cff;text-decoration:none;margin:2px 0 12px}
+.t-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--pri,#02344d);text-decoration:none;margin:2px 0 12px}
 .t-back:hover{text-decoration:underline}
 .t-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.t-tab{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 14px inherit;cursor:pointer;min-height:44px;text-align:center}
-.t-tab:hover{border-color:#0a7cff}
-.t-tab.is-on{background:#0a7cff;border-color:#0a7cff;color:#fff}
+.t-tab{padding:10px 14px;border-radius:4px 18px 4px 18px;border:1px solid var(--line);background:#fff;color:var(--text);font:700 14px inherit;cursor:pointer;min-height:46px;text-align:center;transition:background-color .15s,color .15s,border-color .15s}
+.t-tab:hover{border-color:var(--pri,#02344d)}
+.t-tab.is-on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}
 .t-pane[hidden]{display:none}
 .t-row{display:grid;grid-template-columns:1.6fr .8fr .8fr auto;gap:8px;align-items:center;margin-bottom:8px}
 .t-row-hd{font-size:12.5px;font-weight:700;color:var(--mu);margin-bottom:6px}
-.t-inp,.t-sel{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:14.5px}
+.t-inp,.t-sel{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);font:inherit;font-size:16px}
 .t-lbl{display:block;font-size:13.5px;font-weight:600;margin:10px 0 4px;color:var(--text)}
 .t-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .t-btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .t-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 14.5px inherit;cursor:pointer;min-height:42px}
-.t-btn:hover{border-color:#0a7cff;color:#0a7cff}
-.t-btn--pri{background:#0a7cff;border-color:#0a7cff;color:#fff}
-.t-btn--pri:hover{background:#0066d6;border-color:#0066d6;color:#fff}
+.t-btn:hover{border-color:var(--pri,#02344d);color:var(--pri,#02344d)}
+.t-btn--pri{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}
+.t-btn--pri:hover{background:#091936;border-color:#091936;color:#fff}
 .t-btn--del{padding:8px 11px;min-height:40px;color:#b42318}
 .t-res{margin-top:16px;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .t-res__big{font-size:2rem;font-weight:700;line-height:1.15;margin:4px 0}
@@ -48,28 +48,23 @@ CSS = """
 .t-badge--pass{background:#e6f6ec;color:#116b36}
 .t-badge--warn{background:#fff4e5;color:#9a4d00}
 .t-badge--fail{background:#fdecea;color:#a4261c}
-@media(prefers-color-scheme:dark){
-  .t-badge--pass{background:#153624;color:#6ce097}
-  .t-badge--warn{background:#3b2a10;color:#ffc470}
-  .t-badge--fail{background:#3c1917;color:#ff948a}
-}
 .t-info{margin-top:18px;font-size:14.5px;line-height:1.68;color:var(--text)}
 .t-info h2{font-size:1.14rem;margin:16px 0 6px;color:var(--text)}
 .t-info h2:first-child{margin-top:0}
 .t-info p,.t-info li{margin:0 0 8px}
 .t-info ul{padding-left:20px;margin:0 0 10px}
-.t-info a{color:#0a7cff;font-weight:600;text-decoration:none}
+.t-info a{color:var(--pri,#02344d);font-weight:600;text-decoration:none}
 .t-info a:hover{text-decoration:underline}
 .t-file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .t-file input[type=file]{display:none}
-.t-range{width:100%;accent-color:#0a7cff;margin:4px 0 2px}
+.t-range{width:100%;accent-color:var(--pri,#02344d);margin:4px 0 2px}
 .t-chk{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text);cursor:pointer;margin-top:8px}
 .t-hits{list-style:none;margin:6px 0 0;padding:0;max-height:190px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .t-hits[hidden]{display:none}
 .t-hits li button{width:100%;text-align:left;padding:9px 11px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:500 13.5px inherit;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
 .t-hits li:last-child button{border-bottom:0}
-.t-hits li button:hover{background:rgba(10,124,255,.1);color:#0a7cff}
-.t-auto-ok{margin:8px 0 0;padding:8px 11px;border-radius:10px;background:rgba(10,124,255,.09);color:var(--text);font-size:13.5px;line-height:1.45}
+.t-hits li button:hover{background:rgba(2,52,77,.09);color:var(--pri,#02344d)}
+.t-auto-ok{margin:8px 0 0;padding:8px 11px;border-radius:10px;background:rgba(2,52,77,.08);color:var(--text);font-size:13.5px;line-height:1.45}
 .t-lock{padding:24px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mu);background:var(--bg);font-size:14px;line-height:1.5;margin-top:12px}
 .t-lock[hidden]{display:none}
 .t-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -896,7 +891,7 @@ def tools_pages(head, FOOT):
         'eligibility rulings, and licensure ratings are issued exclusively by Philippine government agencies such as '
         '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> and '
         '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
-        'Explore our <a href="/guides/">16 Exam Guides</a>, <a href="/study-tips/">Study Tips</a>, and <a href="/books/">Academic Book Search</a> for complete preparation resources.</p>'
+        'Explore our <a href="/guides/">20 Exam Guides</a>, <a href="/study-tips/">Study Tips</a>, and <a href="/books/">Academic Book Search</a> for complete preparation resources.</p>'
         '</section>'
     )
     return {
