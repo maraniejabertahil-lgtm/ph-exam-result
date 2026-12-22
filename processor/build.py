@@ -1,7 +1,8 @@
 """Builds the entire static website from data/ and config.json into site/."""
-import html, json, shutil, sys
+import html, json, re, shutil, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exam_page
 from pages import landing_page, static_pages, not_found_page
@@ -21,69 +22,74 @@ RETENTION = timedelta(days=int(CFG.get("retention_days", 14)))
 SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 14))))
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
-
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&display=swap');:root{--bg:#f5f7f6;--card:#fff;--text:#16211b;--mu:#5f6d65;--line:#dfe6e2;--g:#22b35e;--g2:#17924a;--gbg:#e8f7ee}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#17201b;--text:#e7efe9;--mu:#9baba1;--line:#27342d;--g:#2fc76e;--g2:#25a85a;--gbg:#173225}}
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap');
+:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--g2);text-decoration:none;font-weight:600}
-.top{background:var(--card);border-bottom:1px solid var(--line);position:relative;padding:12px 56px 10px;text-align:center}
-.fb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--g);color:#fff}
-.fb svg{width:12px;height:12px;fill:currentColor}
-.brand{display:block;margin-top:4px;font-weight:700;font-size:1.25rem;color:var(--text);text-decoration:none}
-.login{position:absolute;right:14px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--g);display:flex;align-items:center;justify-content:center}
-.login svg,.sbtn svg{width:20px;height:20px;fill:currentColor}
-.wrap{max-width:900px;margin:0 auto;padding:14px 16px 8px}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--pri);text-decoration:none;font-weight:600}
+a:hover{color:var(--ink)}
+.wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}
+.hdr-shell{background:transparent;padding:0 10px 6px}
+.site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:16px 12px 10px;text-decoration:none;color:#0b1437;margin:0}
+.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}
+.brand__mark .p{color:#0a7cff}
+.brand__mark .h{color:#e8590c}
+.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}
+.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:999px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:4px 8px}
+.nav__list{list-style:none;margin:0;padding:0 4px;display:flex;justify-content:flex-start;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nav__list::-webkit-scrollbar{display:none}
+.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.88);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}
+.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.08)}
+.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.16);font-weight:700}
+.nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}
+@media(min-width:780px){
+  .nav__list{justify-content:center;gap:8px}
+}
+@media(max-width:680px){
+  .site-header .brand{padding:14px 12px 9px}
+  .brand__mark{font-size:2.4rem}
+}
 .bar{display:flex;align-items:center;gap:8px}
-.letters{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.letters button{flex:0 0 auto;min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 12px system-ui;cursor:pointer}
-.letters button:hover{border-color:var(--g)}
-.letters button.on{background:var(--g);border-color:var(--g);color:#fff}
-.sbtn{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--g);display:flex;align-items:center;justify-content:center;cursor:pointer}
-.sbtn[aria-expanded="true"]{background:var(--g);color:#fff;border-color:var(--g)}
+.letters{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.letters button{flex:0 0 auto;min-width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px inherit;cursor:pointer}
+.letters button:hover{border-color:var(--pri)}
+.letters button.on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}
+.sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}
 .sbox{margin:6px 0 4px}
 .sbox[hidden]{display:none}
-input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-h1{font-size:1.4rem;margin:8px 0}
-h2{font-size:1.15rem;margin:6px 0 4px}
-.exsel{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:600 15px system-ui;margin-bottom:8px}
-.mu{color:var(--mu);font-size:14px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}
+.card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}
+h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(1.65rem,5.5vw,2.25rem);line-height:1.1;margin:8px 0;color:var(--ink);letter-spacing:.01em}
+h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:700;font-size:clamp(1.25rem,4vw,1.5rem);line-height:1.18;margin:6px 0 6px;color:var(--ink)}
+.exsel{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 16px inherit;margin-bottom:8px}
+.mu{color:var(--mu);font-size:14.5px}
 .names{list-style:none;margin:0;padding:0}
-.names li{padding:10px 4px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15px}
+.names li{padding:11px 6px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15.5px}
 .names li:last-child{border-bottom:none}
 .empty{color:var(--mu);text-align:center;padding:24px 0;font-size:15px}
 .res a{font-weight:600;text-decoration:none}
 table{width:100%;border-collapse:collapse}
-td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-td:first-child{width:70px;color:var(--mu)}
-tr.grp th{background:var(--bg);color:var(--g2);font-size:14px}
-.tabs a{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:99px;margin:2px;text-decoration:none}
-.backbtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);margin:4px 0 6px}
-.backbtn svg{width:20px;height:20px;fill:currentColor}
-.bar{display:flex;align-items:center;gap:8px}
-.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin}
-.letterrow a,.letterrow span{flex:0 0 auto}
-.letterrow a,.letterrow span{min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);font:600 12px system-ui;text-decoration:none}
-.letterrow span{color:var(--line)}
-footer{color:var(--mu);font-size:12px;text-align:center;padding:24px 16px 40px;line-height:1.6}
-.site-header{background:var(--card);border-bottom:1px solid var(--line);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:24px 16px 20px;text-decoration:none;color:var(--text);margin:0}
-.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}
-.brand__mark .p{color:#0a7cff}
-.brand__mark .h{color:#e8590c}
-.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.nav{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.nav__list{list-style:none;margin:0;padding:0 16px;display:flex;justify-content:center;gap:clamp(1.25rem,4vw,3.25rem);overflow-x:auto;scrollbar-width:none}
-.nav__list::-webkit-scrollbar{display:none}
-.nav__link{display:block;position:relative;padding:16px 0 17px;font-size:1.05rem;font-weight:500;color:var(--text);text-decoration:none;white-space:nowrap}
-.nav__link:hover{color:#0a7cff}
-.nav__link[aria-current="page"]{color:#0a7cff;font-weight:700}
-.nav__link[aria-current="page"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;border-radius:4px 4px 0 0;background:#0a7cff}
-.nav__link:focus-visible,.site-header .brand:focus-visible{outline:3px solid #0a7cff;outline-offset:4px;border-radius:4px}
-@media(max-width:680px){.site-header .brand{padding:16px 16px 14px}.brand__mark{font-size:2.4rem}.nav__list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow-x:visible}.nav__list li{border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.nav__list li:nth-child(3n){border-right:none}.nav__list li:nth-child(n+4){border-bottom:1px solid var(--line)}.nav__list li:last-child:nth-child(3n+1){grid-column:1 / -1;border-right:none;border-bottom:none}.nav__link{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 6px;font-size:.86rem;line-height:1.18;white-space:normal}.nav__link[aria-current="page"]{background:rgba(10,124,255,.07)}.nav__link[aria-current="page"]::after{bottom:0;height:3px;border-radius:0}}
-"""
+td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+td:first-child{width:68px;color:var(--mu);font-weight:600}
+tr.grp th{background:var(--soft);color:var(--pri);font-size:14px}
+.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;margin:3px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}
+.tabs a:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936}
+.backbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 6px;box-shadow:var(--shadow-sm)}
+.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.letterrow a,.letterrow span{flex:0 0 auto;min-width:36px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font:700 13px inherit;text-decoration:none;color:var(--ink)}
+.letterrow a:hover{border-color:var(--pri);background:var(--soft)}
+.letterrow span{color:#cbd5e1;background:var(--soft)}
+footer{max-width:960px;margin:16px auto 0;color:var(--mu);font-size:13px;text-align:center;padding:18px 16px 40px;line-height:1.68}
+.ft-pillars{font:700 13px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
+footer a{color:var(--pri);font-weight:700}
+""".strip()
 
 FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3V14h2.8v8h3.4z"/></svg>'
 USER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.2 0-8 2.1-8 5v2h16v-2c0-2.9-3.8-5-8-5z"/></svg>'
@@ -223,7 +229,7 @@ def site_header(path=""):
     books = _cur(path.startswith("books/"))
     tools = _cur(path.startswith("tools/"))
     return (
-        '<header class="site-header">'
+        '<div class="hdr-shell"><header class="site-header">'
         f'{ad_banner_top()}'
         '<a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><span class="p">P</span><span class="h">H</span></span><span class="brand__name">Exam Result</span></a>'
         '<nav class="nav" aria-label="Main"><ul class="nav__list">'
@@ -234,10 +240,60 @@ def site_header(path=""):
         f'<li><a class="nav__link" href="/study-tips/"{tips}>Study Tips</a></li>'
         f'<li><a class="nav__link" href="/books/"{books}>Books</a></li>'
         f'<li><a class="nav__link" href="/tools/"{tools}>Free Tools</a></li>'
-        '</ul></nav></header>')
+        '</ul></nav></header></div>')
 
 
 OG_SLUGS = set()   # exams whose share picture (site/og/<slug>.png) was made in this build
+
+
+SHORT_WORDS = {
+    "physical-therapists": "pt",
+    "occupational-therapists": "ot",
+    "x-ray-technologists": "xray",
+    "radiologic-technologists": "radtech",
+    "speech-language-pathologists": "slp",
+    "dental-technologists": "dental-tech",
+    "professional-electrical-engineers": "pee",
+    "registered-electrical-engineers": "ree",
+    "professional-mechanical-engineers": "pme",
+    "mechanical-engineers": "me",
+    "civil-engineers": "ce",
+    "chemical-engineers": "che",
+    "electronics-engineers": "ece",
+    "certified-public-accountants": "cpa",
+    "professional-teachers": "let",
+    "criminologists": "cle",
+    "medical-technologists": "medtech",
+    "agriculturists": "agri",
+    "pharmacists": "pharma",
+    "architects": "ale",
+    "midwives": "mle",
+    "dentists": "dentists",
+    "nurses": "pnle",
+}
+
+
+def make_short_code(m, used):
+    sl = m.get("slug", "")
+    mon = (m.get("month") or "")[:3].lower()
+    yr = str(m.get("year") or "")[-2:]
+    tail = f"-{mon}{yr}" if (mon or yr) else ""
+    base = None
+    for k, abbr in SHORT_WORDS.items():
+        if k in sl:
+            base = abbr
+            break
+    if not base:
+        cleaned = re.sub(r"^(?:january|february|march|april|may|june|july|august|september|october|november|december)-\d{4}-", "", sl)
+        parts = [w for w in cleaned.split("-") if w not in ("and", "the", "for", "of", "licensure", "examination", "oral")][:2]
+        base = "-".join(parts) or sl[:16]
+    cand = f"{base}{tail}".strip("-")
+    n = 2
+    while cand in used:
+        cand = f"{base}{tail}-{n}"
+        n += 1
+    used.add(cand)
+    return cand
 
 
 def og_image_for(path):
@@ -278,10 +334,13 @@ def head(title, desc, path="", noindex=False, jsonld=None):
             f'{canon}{ld}<style>{CSS}</style>{ga}{ads}</head><body>'
             f'{site_header(path)}<main class="wrap">')
 
-FOOT = (f'</main>{ad_banner_bottom()}<footer>Independent site, not affiliated with PRC, CSC, or any Philippine government agency. '
+
+FOOT = (f'</main>{ad_banner_bottom()}<footer>'
+        f'<p class="ft-pillars">Verified &middot; Accessible &middot; Independent</p>'
+        f'Independent site, not affiliated with PRC, CSC, or any Philippine government agency. '
         f'Always verify official results directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
         f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
-        f'<a href="/about/">About</a> &middot; <a href="/mission/">Mission</a> &middot; '
+        f'<br><a href="/about/">About</a> &middot; <a href="/mission/">Mission</a> &middot; '
         f'<a href="/policies/">Policies</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
 
 
@@ -321,6 +380,7 @@ def main():
             d["meta"] = m
             archived_scans += 1
     print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window; {archived_scans} with scans archived (>{SCAN_RETENTION.days}d)")
+
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
     OG_SLUGS.clear()
     pics = [("default", "LICENSURE EXAM RESULTS", "Official lists of passers, topnotchers and schools")]
@@ -335,13 +395,11 @@ def main():
 
     state_f = ROOT / "data" / "state.json"
     state = json.loads(state_f.read_text()) if state_f.exists() else {"upcoming": []}
-
-    exam_list, dash_exams, urls = [], [], ["/"]
+    exam_list, dash_exams, urls, used_short, short_rows = [], [], ["/"], set(), []
     for d in exams:
         m, rows = d["meta"], d["passers"]
         label = f'{m["exam"]} · {m["month"]} {m["year"]}'
         shutil.copy(ROOT / "data" / f'{m["slug"]}.json', SITE / "data" / f'{m["slug"]}.json')
-
         # Letter files for this examination only (one examination is shown at a time)
         per = {L: [] for L in LETTERS}
         for r in rows:
@@ -354,9 +412,11 @@ def main():
         for L in LETTERS:
             per[L].sort()
             write(f'letters/{m["slug"]}/{L}.json', json.dumps(per[L], ensure_ascii=False, separators=(",", ":")))
-
         exam_list.append({"slug": m["slug"], "label": label, "released": released(m)})
+        scode = make_short_code(m, used_short)
+        short_rows.append({"code": scode, "target": f'/{m["slug"]}/', "exam": m["exam"], "month": m["month"], "year": m["year"]})
         dash_exams.append({
+            "short": f"/r/{scode}",
             "slug": m["slug"],
             "exam": m["exam"],
             "month": m["month"],
@@ -373,7 +433,6 @@ def main():
             "has_schools": bool(m.get("schools") or m.get("schools_scans")),
             "letters": {L: len(per[L]) for L in LETTERS if per[L]},
         })
-
         # List pages: all names (200 per page), one page set per letter, frame on the first all-names page.
         # Only the canonical first page (/<slug>/) goes into sitemap.xml; letter/paginated slices carry noindex, follow.
         scans = m.get("scans") or None
@@ -406,17 +465,27 @@ def main():
     for rel, doc in tools_pages(head, FOOT).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
-
     for rel, doc in static_pages(head, FOOT, CFG).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
 
     # Dedicated HTTP 404 page for Cloudflare Pages (prevents Soft 404s; excluded from sitemap).
     write("404.html", not_found_page(head, FOOT))
-
     write("robots.txt", f'User-agent: *\nAllow: /\nSitemap: {CFG["site_url"]}/sitemap.xml\n')
     if (ROOT / "ads.txt").exists():
         shutil.copy(ROOT / "ads.txt", SITE / "ads.txt")
+    redirects = [
+        "/r/prc /results/ 301",
+        "/r/csc /results/csc/ 301",
+        "/r/bar /results/bar/ 301",
+        "/r/dost /results/dost/ 301",
+        "/r/pnpa /results/pnpa/ 301",
+        "/r/tools /tools/ 301",
+        "/r/guides /guides/ 301",
+        "/r/upcoming /upcoming/ 301",
+    ] + [f'/r/{r["code"]} {r["target"]} 301' for r in short_rows]
+    write("_redirects", "\n".join(redirects) + "\n")
+    write("data/shortlinks.json", json.dumps(short_rows, ensure_ascii=False, indent=2))
     write("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + "".join(f'<url><loc>{CFG["site_url"]}{u}</loc></url>' for u in urls) + "</urlset>")
     write("data/dashboard.json", json.dumps({
@@ -428,7 +497,6 @@ def main():
     rel = ROOT / "data" / "releases.json"
     if rel.exists():
         shutil.copy(rel, SITE / "data" / "releases.json")
-
     # Owner page: Firebase sign-in and dashboard (processor/owner.html), served at /owner/
     owner_src = ROOT / "processor" / "owner.html"
     if owner_src.exists():
@@ -444,7 +512,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
     blocked = ("adsterra", "bauval.org", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
     for html_file in SITE.rglob("*.html"):
