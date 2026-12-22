@@ -1,10 +1,22 @@
-"""Exam Results: release list (/results/ and /results/csc/), a hub per release (/results/<slug>/),
-and the Topnotchers and Performance of Schools pages. Same look as Home (pages.shell)."""
+"""Exam Results: release list (/results/, /results/csc/, /results/bar/, /results/dost/, /results/pnpa/),
+release hubs (/results/<slug>/), and populated Topnotchers & Performance of Schools pages.
+Empty placeholder subpages (without rows or scans) are skipped so every page carries real value."""
 import html
 from datetime import datetime
 from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
 
 E = html.escape
+
+GUIDE_CARD_CSS = """
+.r-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:20px auto 16px;text-align:left;max-width:780px;line-height:1.68}
+.r-guide h2{font-size:1.12rem;margin:0 0 8px;color:var(--text)}
+.r-guide h3{font-size:1rem;margin:14px 0 6px;color:var(--text)}
+.r-guide p,.r-guide li{font-size:14.5px;color:var(--mu);margin:0 0 8px}
+.r-guide ul{margin:0 0 10px;padding-left:20px}
+.r-guide p:last-child,.r-guide ul:last-child{margin-bottom:0}
+.r-guide a{color:#0a7cff;font-weight:600;text-decoration:none}
+.r-guide a:hover{text-decoration:underline}
+"""
 
 
 def _when(m):
@@ -20,13 +32,17 @@ def _has_stat(m):
 
 
 def _stat(m):
-    return f'{m["passed"]:,} of {m["examinees"]:,} passed' if _has_stat(m) else ""
+    if not _has_stat(m):
+        return ""
+    pct = m["passed"] / m["examinees"] * 100
+    return f'{m["passed"]:,} of {m["examinees"]:,} passed ({pct:.2f}%)'
 
 
 def _excerpt(m):
     if _has_stat(m):
+        pct = m["passed"] / m["examinees"] * 100
         return (f'The Professional Regulation Commission (PRC) announces that {m["passed"]:,} out of '
-                f'{m["examinees"]:,} passed the {m["exam"]} examination given in {m["month"]} {m["year"]}.')
+                f'{m["examinees"]:,} ({pct:.2f}%) passed the {m["exam"]} examination given in {m["month"]} {m["year"]}.')
     return f'Official list of passers for the {m["exam"]} examination, {m["month"]} {m["year"]}.'
 
 
@@ -107,26 +123,26 @@ AGENCY_META = {
         "empty_body": (
             'No PNPACAT release is listed in the current display window yet. '
             'Official Philippine National Police Academy notices and passers lists are published at '
-            '<a href="https://pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.'
+            '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.'
         ),
         "bullets": [
             "Philippine National Police Academy Cadet Admission Test (PNPACAT) passers",
             "Qualified examinees lists and testing room advisories",
             "Official links to publicly shared academy result folders",
         ],
-},
+    },
 }
 
 AGENCY_GUIDES = {
     "prc": (
-        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
-        '<h2 style="margin-top:0;font-size:1.15rem;">How to Verify PRC Results and Register After Passing</h2>'
-        '<p style="line-height:1.68;">Public passer lists published here are organized from official releases of the '
+        '<section class="r-guide">'
+        '<h2>How to Verify PRC Results and Register After Passing</h2>'
+        '<p>Public passer lists published here are organized from official releases of the '
         'Professional Regulation Commission (PRC) to help you search names quickly. Individual subject ratings are '
         'never listed publicly — always verify your official rating and registration status directly at '
         '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> using your '
         'Notice of Admission (NOA) application number.</p>'
-        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<ul>'
         '<li><strong>New passers:</strong> Read our <a href="/guides/prc-oath-taking-guide/">PRC Oath-Taking Guide (Face-to-Face vs. e-OATH)</a> '
         'and <a href="/guides/prc-leris-initial-registration/">PRC LERIS Initial Registration Guide</a> for exact documentary requirements.</li>'
         '<li><strong>Post-exam roadmap:</strong> Follow the <a href="/guides/post-exam-timeline-release-to-first-job/">Release Day to First Job Timeline</a> '
@@ -134,40 +150,45 @@ AGENCY_GUIDES = {
         '<li><strong>Upcoming examinees:</strong> Check <a href="/guides/prc-allowed-calculators/">PRC Allowed Calculators</a>, '
         '<a href="/guides/board-exam-day-checklist/">Exam-Day Checklist</a>, and <a href="/guides/how-board-passing-rates-work/">How Passing Rates Work</a>.</li>'
         '</ul>'
-        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
-        'Notice a suspicious link asking for your password or payment to view results? See our '
+        '<p>Notice a suspicious link asking for your password or payment to view results? See our '
         '<a href="/guides/how-to-spot-fake-exam-result-links/">Fake Exam Result Link Safety Guide</a>.</p>'
         '</section>'
     ),
     "csc": (
-        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
-        '<h2 style="margin-top:0;font-size:1.15rem;">How to Verify CSC Eligibility and Check OCSERGS Ratings</h2>'
-        '<p style="line-height:1.68;">Civil Service Commission (CSC) examinations establish eligibility for permanent '
+        '<section class="r-guide">'
+        '<h2>How to Verify CSC Eligibility and Check OCSERGS Ratings</h2>'
+        '<p>Civil Service Commission (CSC) examinations establish eligibility for permanent '
         'career positions in Philippine government agencies. When results are released, official lists of passers '
         'are published per region and examination level (Professional and Subprofessional), typically requiring a '
         'passing rating of <strong>80.00%</strong> or higher.</p>'
-        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<ul>'
         '<li><strong>Check your individual score:</strong> Use the official <strong>OCSERGS</strong> (Online Civil Service '
         'Examination Result Generation System) linked at <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
         'Keep your <strong>Examinee Number</strong> handy because OCSERGS requires it to display your rating.</li>'
         '<li><strong>Claiming your Certificate of Eligibility (CoE):</strong> Coordinate with the CSC Regional Office '
         'covering your testing venue using the instructions published with your exam cycle advisory.</li>'
+        '<li><strong>Board passers &amp; R.A. 1080:</strong> Already hold a PRC license or Bar admission? Check our '
+        '<a href="/guides/prc-vs-csc-ra-1080-eligibility/">PRC vs. CSC Eligibility (R.A. 1080) Guide</a> before taking another civil service test.</li>'
         '<li><strong>Preparing for the next cycle:</strong> Read our full <a href="/guides/csc-exam-guide/">CSC Exam Guide (CSE-PPT, COMEX, and OCSERGS)</a> '
-        'covering strict 7:45 AM gate cutoffs, transparent bags, black ballpens, and prohibited calculators.</li>'
+        'and practice with our <a href="/tools/csc-checker/">CSC Score Checker</a>.</li>'
         '</ul>'
-        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
-        'Always verify civil service announcements directly on <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> '
-        'and avoid unofficial pages asking for login details or payment. Browse more in <a href="/guides/">Exam Guides</a>.</p>'
+        '<h3>Passing Score Rules &amp; Next-Step Tips</h3>'
+        '<p>To pass the Career Service Examination (Professional or Subprofessional), an examinee must obtain an overall weighted rating '
+        'of at least <strong>80.00%</strong> across all tested competencies: Verbal Ability, Analytical Ability (Professional) or Clerical Operations (Subprofessional), '
+        'Numerical Reasoning, and General Information on the Philippine Constitution and Code of Conduct (R.A. 6713). Unlike certain licensure exams, '
+        'CSC eligibility does not expire once earned. Always verify announcements directly on <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> '
+        'and avoid unofficial pages asking for login details or payment. Browse more walkthroughs in <a href="/guides/">Exam Guides</a>.</p>'
         '</section>'
     ),
     "bar": (
-        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
-        '<h2 style="margin-top:0;font-size:1.15rem;">How Supreme Court Bar &amp; Shari&#39;ah Results Are Verified</h2>'
-        '<p style="line-height:1.68;">The Philippine Bar Examinations and Shari&#39;ah Special Bar Examinations (SSBE) '
+        '<section class="r-guide">'
+        '<h2>How Supreme Court Bar &amp; Shari&#39;ah Results Are Verified</h2>'
+        '<p>The Philippine Bar Examinations and Shari&#39;ah Special Bar Examinations (SSBE) '
         'are administered directly by the Supreme Court through the Office of the Bar Confidant (OBC). Official Bar '
         'Bulletins, syllabi, roll numbers, and complete passer lists are released exclusively through '
         '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>.</p>'
-        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
+        '<ul>'
+        '<li><strong>Core Tested Bar Subjects:</strong> Coverage follows Supreme Court syllabi across Political and Public International Law, Commercial and Taxation Laws, Civil Law, Labor Law and Social Legislation, Criminal Law, and Remedial Law with Legal and Judicial Ethics.</li>'
         '<li><strong>2026 Bar Examinations:</strong> Official results are scheduled for release on <strong>January 8, 2027</strong>. '
         '(For context, the 2025 Bar recorded 5,594 passers out of 11,420 examinees — 48.98%.)</li>'
         '<li><strong>Shari&#39;ah Special Bar (SSBE):</strong> Covers four specialized Islamic legal subjects including '
@@ -176,50 +197,64 @@ AGENCY_GUIDES = {
         '<li><strong>After passing:</strong> Successful candidates follow official Bar Bulletins for clearances, oath-taking, '
         'and signing the Roll of Attorneys.</li>'
         '</ul>'
-        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
-        'Read our complete <a href="/guides/bar-and-shariah-exam-guide/">Supreme Court Bar &amp; Shari&#39;ah Exam Guide</a> '
-        'for digitalized exam structure, BARISTA application tips, and official verification links.</p>'
+        '<h3>Digitalized Exam Format &amp; Verification</h3>'
+        '<p>Recent Philippine Bar Examinations are conducted digitally over three non-consecutive days across designated Local Testing Centers nationwide. '
+        'Candidates should track official notices exclusively on <a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a> '
+        'and never share BARISTA login credentials on unofficial sites. Read our complete <a href="/guides/bar-and-shariah-exam-guide/">Supreme Court Bar &amp; Shari&#39;ah Exam Guide</a> '
+        'and <a href="/guides/free-official-syllabi-and-review-references/">Official Syllabi &amp; Open Reference Guide</a> '
+        'for exam structure, BARISTA tips, and official verification steps.</p>'
         '</section>'
     ),
     "dost": (
-        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
-        '<h2 style="margin-top:0;font-size:1.15rem;">About DOST-SEI Scholarship Qualifiers &amp; Next Steps</h2>'
-        '<p style="line-height:1.68;">The Department of Science and Technology – Science Education Institute (DOST-SEI) '
-        'awards nationwide scholarships for priority degrees in Science, Technology, Engineering, and Mathematics (STEM). '
-        'Official qualifier lists, program guidelines, and notices are published directly at '
+        '<section class="r-guide">'
+        '<h2>About DOST-SEI Scholarship Qualifiers &amp; Post-Release Steps</h2>'
+        '<p>The Department of Science and Technology – Science Education Institute (DOST-SEI) '
+        'awards nationwide scholarships for priority college degrees in Science, Technology, Engineering, and Mathematics (STEM). '
+        'Official qualifier lists, program guidelines, and regional orientation notices are published directly at '
         '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a> and '
         '<a href="https://www.science-scholarships.ph/" rel="noopener" target="_blank">science-scholarships.ph</a>.</p>'
-        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
-        '<li><strong>Undergraduate Scholarships:</strong> Open to graduating Grade 12 / senior high school students under '
-        'the <strong>RA 7687</strong> and <strong>Merit</strong> tracks.</li>'
+        '<ul>'
+        '<li><strong>Undergraduate Scholarships (RA 7687 &amp; Merit):</strong> Open to graduating Grade 12 / senior high school students '
+        'who meet household socioeconomic guidelines (RA 7687) or top academic merit rankings regardless of family income (Merit).</li>'
+        '<li><strong>Priority Degree Programs Covered:</strong> Eligible tracks span pure and applied sciences, mathematics, engineering disciplines, agricultural and environmental sciences, computer science, and science education programs accredited by CHED or state universities.</li>'
         '<li><strong>Junior Level Science Scholarship (JLSS):</strong> For incoming third-year college students enrolled in '
-        'approved STEM programs under RA 7687, Merit, and RA 10612.</li>'
-        '<li><strong>After qualifying:</strong> Watch for regional orientation schedules, scholarship agreement signing, '
-        'and enrollment requirements directly from your DOST Regional Office.</li>'
+        'approved STEM programs under RA 7687, Merit, and RA 10612 (which includes a post-graduation science/math teaching track).</li>'
+        '<li><strong>Verification &amp; Potential Qualifiers:</strong> Examinees whose names appear with a reminder to resubmit '
+        'missing birth certificates, income proof, or school grades should coordinate promptly with their DOST Regional Office before deadlines expire.</li>'
+        '<li><strong>After qualifying:</strong> Watch for regional orientation schedules, Scholarship Agreement (SA) signing, '
+        'and enrollment requirements covering accredited universities and priority courses.</li>'
         '</ul>'
-        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
-        'Read our <a href="/guides/dost-sei-scholarship-guide/">DOST-SEI Scholarship Guide</a> for exam coverage in '
-        'reasoning, language, science, and math, or browse free open textbooks in the <a href="/books/">Academic Book Search</a>.</p>'
+        '<h3>Helpful Resources for STEM Examinees</h3>'
+        '<p>Scholarship benefits typically include tuition subsidies within prescribed limits, monthly living allowances, '
+        'annual book allowances, and thesis grants throughout completion of the approved degree program, paired with corresponding '
+        'post-graduation service obligations inside the Philippines. Read our complete <a href="/guides/dost-sei-scholarship-guide/">DOST-SEI Scholarship Guide</a> '
+        'for coverage across logical reasoning, language, science, and mathematics, review our <a href="/study-tips/">Study Tips</a>, '
+        'or search free open-access STEM textbooks in our <a href="/books/">Academic Book Search</a>.</p>'
         '</section>'
     ),
     "pnpa": (
-        '<section class="card" style="text-align:left;max-width:780px;margin:22px auto 0;">'
-        '<h2 style="margin-top:0;font-size:1.15rem;">About PNPA Cadetship (PNPACAT) Results &amp; Screening Stages</h2>'
-        '<p style="line-height:1.68;">The Philippine National Police Academy (PNPA) trains future commissioned officers '
-        'for the PNP, BFP, and BJMP under a full government scholarship leading to a Bachelor of Science in Public Safety '
-        '(BSPS) degree. Official announcements, result folders, and admission notices are issued exclusively at '
+        '<section class="r-guide">'
+        '<h2>About PNPA Cadetship (PNPACAT) Results &amp; Screening Stages</h2>'
+        '<p>The Philippine National Police Academy (PNPA) trains future commissioned officers '
+        'for the Philippine National Police (PNP), Bureau of Fire Protection (BFP), and Bureau of Jail Management and Penology (BJMP) '
+        'under a full government scholarship leading to a Bachelor of Science in Public Safety (BSPS) degree. Official announcements, '
+        'result folders, and admission notices are issued exclusively at '
         '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.</p>'
-        '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.68;">'
-        '<li><strong>Stage 1 is only the beginning:</strong> Passing the written PNPACAT qualifies candidates to advance '
-        'through medical and physical health exams, neuro-psychiatric screening, the Physical Agility Test (PAT), and final interviews.</li>'
-        '<li><strong>Prepare documents early:</strong> Keep your PSA birth certificate, academic records, valid ID, and '
-        'medical clearance requirements ready so you never miss regional screening dates.</li>'
-        '<li><strong>Verify links carefully:</strong> Always open publicly shared result folders directly through links posted '
-        'by <a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.</li>'
+        '<ul>'
+        '<li><strong>Stage 1 written pass is the first gate:</strong> Passing the written PNPACAT qualifies candidates to advance '
+        'through further screening stages—including Psychological and Psychiatric Examination (PPE), Medical and Dental Evaluation, '
+        'the Physical Agility Test (PAT), and final panel interviews.</li>'
+        '<li><strong>Prepare official documents early:</strong> Gather your PSA birth certificate, transcript or Form 137/138, '
+        'clearances, valid government ID, and medical baseline checks well before your assigned regional screening date.</li>'
+        '<li><strong>Protect your personal records:</strong> Always access publicly shared academy result folders solely through links '
+        'verified on <a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a> and beware of third-party pages charging fees for review clearances.</li>'
         '</ul>'
-        '<p class="mu" style="margin-bottom:0;font-size:13.5px;line-height:1.6;">'
-        'Read our <a href="/guides/pnpa-cadetship-exam-guide/">PNPA Cadetship Exam Guide</a> for full eligibility rules, '
-        'height and GWA requirements, written test coverage, and preparation tips.</p>'
+        '<h3>Preparation &amp; Reference Guides</h3>'
+        '<p>Successfully admitted cadets enter a four-year residential leadership program at Camp General Mariano N. Castaneda in Silang, Cavite, '
+        'with full government tuition coverage and cadet allowances. Upon graduation, commissionees choose among service tracks in the PNP, BFP, or BJMP. '
+        'Read our <a href="/guides/pnpa-cadetship-exam-guide/">PNPA Cadetship Exam Guide</a> for complete age, height, citizenship, '
+        'and written coverage rules, check <a href="/guides/csc-exam-guide/">Civil Service Exam Tips</a> for aptitude drills, '
+        'or explore <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Link Safety Tips</a>.</p>'
         '</section>'
     ),
 }
@@ -262,12 +297,15 @@ def results_index(head, FOOT, exams, agency="prc"):
     return shell(head, FOOT, f'{info["title"]} – PH Exam Result',
                  f'Recent {org} examination results, official verification links, and passers lists.', path,
                  "", info["title"], "Recent releases and official verification resources.", inner,
-                 main_page=True, subnav=results_subnav(key))
+                 GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key))
 
 
 def release_hub(head, FOOT, d):
     m = d["meta"]
     slug = m["slug"]
+    exam = m["exam"]
+    month = m["month"]
+    year = m["year"]
     org = m.get("source_org") or "PRC"
     is_csc = org == "CSC"
     topn = m.get("topnotchers") or []
@@ -275,25 +313,62 @@ def release_hub(head, FOOT, d):
     has_topn = bool(topn or m.get("topnotchers_scans"))
     has_schools = bool(schools or m.get("schools_scans"))
     extra_cards = "" if is_csc else (
-        (tile("star", "Topnotchers", f"{len(topn) or 'Images'} listed" if has_topn else "Not published yet",
+        (tile("star", "Topnotchers", f"{len(topn) or 'Official scans'} listed" if has_topn else "Not released separately",
               "Open", f"/results/{slug}/topnotchers/") if has_topn
-         else tile("star", "Topnotchers", "Not published yet"))
-        + (tile("school", "Performance of Schools", f"{len(schools) or 'Images'} schools" if has_schools else "Not published yet",
+         else tile("star", "Topnotchers", "Not released for this board"))
+        + (tile("school", "Performance of Schools", f"{len(schools) or 'Official scans'} available" if has_schools else "Not released separately",
                 "Open", f"/results/{slug}/schools/") if has_schools
-           else tile("school", "Performance of Schools", "Not published yet"))
+           else tile("school", "Performance of Schools", "Not released for this board"))
     )
     cards = (
         '<div class="grid">'
         + tile("list", "List of Successful Examinees", f'{len(d["passers"]):,} names', "Open", f"/{slug}/")
         + extra_cards
         + "</div>")
-    sub = f'{m["month"]} {m["year"]}.' + (f' {_stat(m)}.' if _has_stat(m) else "") + f' Released {_when(m)}.'
-    inner = (cards
-             + f'<p class="sub"><a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
-             + '<a class="btn" href="/results/">Back to Exam Results</a>')
-    return shell(head, FOOT, f'{m["exam"]} Results · {m["month"]} {m["year"]}',
-                 f'Results for {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/",
-                 "RELEASE", m["exam"], sub, inner)
+    sub = f'{month} {year}.' + (f' {_stat(m)}.' if _has_stat(m) else "") + f' Updated {_when(m)}.'
+
+    passed = m.get("passed") or len(d["passers"])
+    examinees = m.get("examinees")
+    rel_title = m.get("title") or f"{month} {year} {exam} Examination Results"
+    if passed and examinees:
+        pct = passed / examinees * 100
+        stats_line = (f'Out of <strong>{examinees:,}</strong> total examinees, <strong>{passed:,}</strong> '
+                      f'successfully passed—reflecting a national passing percentage of <strong>{pct:.2f}%</strong>.')
+    else:
+        stats_line = (f'A total of <strong>{passed:,}</strong> successful examinees appear in the official '
+                      f'release roster for <strong>{E(month)} {E(str(year))}</strong>.')
+
+    brief = (
+        '<section class="r-guide">'
+        f'<h2>{E(exam)} ({E(month)} {E(str(year))}) Release Summary &amp; Next Steps</h2>'
+        f'<p>Reference official announcement: <em>{E(rel_title)}</em>. {stats_line} '
+        'Official rosters are organized alphabetically so you can search any surname cleanly on mobile or desktop '
+        'and crop an official verification strip from available official document pages.</p>'
+        '<h3>What Passers Should Do After Checking Results</h3>'
+        '<ul>'
+        '<li><strong>Verify Individual Subject Ratings:</strong> Individual grades are released strictly via the official agency portal '
+        '(<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> for PRC LERIS or '
+        '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> for OCSERGS) using your Notice of Admission or Examinee Number.</li>'
+        '<li><strong>Book Initial Registration &amp; Oath-Taking:</strong> Check our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a> '
+        'and <a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a> for required documentary stamps, ID photos, and e-OATH reminders.</li>'
+        '<li><strong>Prepare Employment &amp; Eligibility Proof:</strong> Follow the <a href="/guides/post-exam-timeline-release-to-first-job/">Release-to-First-Job Timeline</a> '
+        'and review <a href="/guides/prc-vs-csc-ra-1080-eligibility/">R.A. 1080 Civil Service Exemption</a> for government job applications.</li>'
+        '<li><strong>Retaking or Checking Conditional Status?</strong> Read <a href="/guides/how-to-read-prc-rating-sheet/">How to Read Your PRC Rating Sheet</a> '
+        'and <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Strategy</a>.</li>'
+        '</ul>'
+        '<h3>Frequently Asked Questions for This Release</h3>'
+        '<ul>'
+        '<li><strong>Are individual subject ratings listed on this page?</strong> No. Official agencies do not publish examinee grades publicly; sign in to <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the agency portal using your NOA number.</li>'
+        '<li><strong>How can I save a verified screenshot of my name?</strong> Open the alphabetical <a href="/' + E(slug) + '/">List of Successful Examinees</a> and click the download icon beside your row (when official document pages are available) or create a privacy-safe card in <a href="/tools/share-card/">Share Card Maker</a>.</li>'
+        '</ul>'
+        f'<p>Primary source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>. '
+        'Need a spelling correction or entry removal? Visit <a href="/contact/">Contact Us</a>.</p>'
+        '</section>'
+    )
+    inner = cards + brief + '<a class="btn" href="/results/">Back to Exam Results</a>'
+    return shell(head, FOOT, f'{exam} Results · {month} {year} – PH Exam Result',
+                 f'Complete passers list, passing rate, and post-exam verification steps for {exam} ({month} {year}).',
+                 f"results/{slug}/", "RELEASE", exam, sub, inner, GUIDE_CARD_CSS)
 
 
 GALLERY_CSS = """
@@ -313,55 +388,112 @@ def _gallery(paths, alt):
 def topnotchers_page(head, FOOT, d):
     m = d["meta"]
     slug = m["slug"]
+    exam = m["exam"]
+    month = m["month"]
+    year = m["year"]
+    org = m.get("source_org") or "PRC"
     rows = m.get("topnotchers") or []
     scans = m.get("topnotchers_scans") or []
     if scans:
-        inner = _gallery(scans, "Topnotchers")
-    elif rows:
+        main_content = _gallery(scans, f"{exam} Topnotchers")
+    else:
         trs = "".join(
             f'<tr><td>{E(str(r.get("rank", "")))}</td><td>{E(str(r.get("name", "")))}</td>'
             f'<td>{E(str(r.get("school", "")))}</td></tr>' for r in rows)
-        inner = ('<div class="tablecard"><table><thead><tr><th>Rank</th><th>Name</th><th>School</th></tr></thead>'
-                 f'<tbody>{trs}</tbody></table></div>')
-    else:
-        inner = (f'<p class="sub">The topnotchers list is not on this site yet. Read the '
-                 f'<a href="{E(m["source"])}" rel="nofollow">official {E(m.get("source_org") or "PRC")} announcement</a>.</p>')
-    inner += f'<a class="btn" href="/results/{slug}/">Back to {E(m["exam"])}</a>'
-    return shell(head, FOOT, f'Topnotchers · {m["exam"]} {m["month"]} {m["year"]}',
-                 f'Topnotchers: {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/topnotchers/",
-                 "TOPNOTCHERS", "Topnotchers", f'{m["exam"]}, {m["month"]} {m["year"]}', inner, TABLE_CSS,
-                 subnav=exam_subnav(slug, "topnotchers"))
+        main_content = ('<div class="tablecard"><table><thead><tr><th>Rank</th><th>Name</th><th>School</th></tr></thead>'
+                        f'<tbody>{trs}</tbody></table></div>')
+
+    passed = m.get("passed")
+    examinees = m.get("examinees")
+    stat_txt = f" Out of {examinees:,} examinees, {passed:,} passed ({passed/examinees*100:.2f}%)." if (passed and examinees) else ""
+    brief = (
+        '<section class="r-guide">'
+        f'<h2>How {E(exam)} Topnotchers &amp; Highest Places Are Ranked</h2>'
+        f'<p>The list above presents the official examinees who garnered the highest weighted general averages in the '
+        f'<strong>{E(month)} {E(str(year))} {E(exam)}</strong> examination.{stat_txt} '
+        'Under Professional Regulation Commission (PRC) board rules, top places (typically Top 1 through Top 10) '
+        'are ranked based on the official weighted average computed across all subjects prescribed by the Board&#39;s Examination Program.</p>'
+        '<ul>'
+        '<li><strong>Tied Rankings:</strong> When two or more examinees earn identical weighted percentages to the hundredth of a decimal point, they share the same rank in the official resolution.</li>'
+        '<li><strong>Minimum General Average:</strong> Even among top ranks, examinees must satisfy all subject-floor passing thresholds required by their specific professional regulatory law.</li>'
+        '<li><strong>Verifying Institutional Honors:</strong> Universities, review centers, and alumni associations use official Highest Places notices to award academic commendations, scholarships, or institutional incentives—always verify spellings and ranks directly against the signed Commission announcement.</li>'
+        '<li><strong>Inspecting Your Own Rating:</strong> Examinees looking for their own percentile and subject grades can view them exclusively via '
+        '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> using their Notice of Admission (NOA).</li>'
+        '</ul>'
+        '<h3>Post-Release Steps &amp; Related Resources</h3>'
+        '<p>Both topnotchers and passers complete the same initial registration workflow through PRC LERIS: attend your oath-taking ceremony (face-to-face or e-OATH as scheduled), prepare documentary stamps and valid IDs, and book an appointment to claim your Professional Identification Card (PIC) and Certificate of Registration.</p>'
+        f'<p>Check the full <a href="/{E(slug)}/">alphabetical List of Passers</a>, review <a href="/guides/how-board-passing-rates-work/">How Board Exam Passing Rates Work</a>, '
+        'read our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a> and <a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a>, '
+        'read <a href="/guides/how-to-read-prc-rating-sheet/">How to Read Your PRC Rating Sheet</a>, or test weighted percentages in the '
+        '<a href="/tools/rating-calculator/">Board Exam Rating Calculator</a>. '
+        f'Official reference: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>.</p>'
+        '</section>'
+    )
+    inner = main_content + brief + f'<a class="btn" href="/results/{slug}/">Back to {E(exam)} Hub</a>'
+    return shell(head, FOOT, f'Topnotchers · {exam} {month} {year} – PH Exam Result',
+                 f'Official topnotchers and highest-ranking examinees for {exam}, {month} {year}.',
+                 f"results/{slug}/topnotchers/", "TOPNOTCHERS", "Topnotchers", f'{exam}, {month} {year}',
+                 inner, TABLE_CSS + GUIDE_CARD_CSS, subnav=exam_subnav(slug, "topnotchers"))
 
 
 def schools_page(head, FOOT, d):
     m = d["meta"]
     slug = m["slug"]
+    exam = m["exam"]
+    month = m["month"]
+    year = m["year"]
+    org = m.get("source_org") or "PRC"
     rows = m.get("schools") or []
     scans = m.get("schools_scans") or []
     if scans:
-        inner = _gallery(scans, "Performance of Schools")
-    elif rows:
+        main_content = _gallery(scans, f"{exam} Performance of Schools")
+    else:
         trs = "".join(
             f'<tr><td>{E(str(r.get("school", "")))}</td><td>{E(str(r.get("takers", "")))}</td>'
             f'<td>{E(str(r.get("passers", "")))}</td><td>{E(str(r.get("rate", "")))}</td></tr>' for r in rows)
-        inner = ('<div class="tablecard"><table><thead><tr><th>School</th><th>Examinees</th>'
-                 '<th>Passers</th><th>Passing rate</th></tr></thead>'
-                 f'<tbody>{trs}</tbody></table></div>')
-    else:
-        inner = (f'<p class="sub">The performance of schools is not on this site yet. Read the '
-                 f'<a href="{E(m["source"])}" rel="nofollow">official {E(m.get("source_org") or "PRC")} announcement</a>.</p>')
-    inner += f'<a class="btn" href="/results/{slug}/">Back to {E(m["exam"])}</a>'
-    return shell(head, FOOT, f'Performance of Schools · {m["exam"]} {m["month"]} {m["year"]}',
-                 f'School performance: {m["exam"]}, {m["month"]} {m["year"]}.', f"results/{slug}/schools/",
-                 "PERFORMANCE", "Performance of Schools", f'{m["exam"]}, {m["month"]} {m["year"]}', inner, TABLE_CSS,
-                 subnav=exam_subnav(slug, "schools"))
+        main_content = ('<div class="tablecard"><table><thead><tr><th>School</th><th>Examinees</th>'
+                        '<th>Passers</th><th>Passing rate</th></tr></thead>'
+                        f'<tbody>{trs}</tbody></table></div>')
+
+    passed = m.get("passed")
+    examinees = m.get("examinees")
+    stat_txt = f" Overall national passing rate stood at {passed/examinees*100:.2f}% ({passed:,} passers out of {examinees:,} examinees)." if (passed and examinees) else ""
+    brief = (
+        '<section class="r-guide">'
+        f'<h2>Understanding {E(exam)} Performance of Schools</h2>'
+        f'<p>The Performance of Schools report for the <strong>{E(month)} {E(str(year))} {E(exam)}</strong> examination '
+        f'tracks institutional passing percentages across participating Philippine colleges and universities.{stat_txt}</p>'
+        '<ul>'
+        '<li><strong>Top Performing Schools Criteria:</strong> Under standard Commission resolutions, an institution is formally recognized as a Top Performing School '
+        'when it fields the minimum examinee threshold set for that profession (commonly 50 or more examinees, or smaller thresholds for specialized boards) and achieves an overall passing percentage of <strong>80.00% or higher</strong>.</li>'
+        '<li><strong>First-Timers vs. Repeaters:</strong> Official PRC tables break down first-time examinees separately from repeaters and overall performance. Comparing a school&#39;s first-timer passing rate against the national rate gives prospective students a clearer view of curriculum readiness.</li>'
+        '<li><strong>Why Sample Size Varies Across Colleges:</strong> Smaller graduating cohorts with 10 to 25 examinees may hit 100% passing rates yet not meet the minimum taker count (often 50 or more examinees) required by board resolutions for formal Top Performing School ranking.</li>'
+        '<li><strong>Independent Verification:</strong> Full institutional counts and official resolutions remain published on <a href="https://www.prc.gov.ph" rel="noopener" target="_blank">prc.gov.ph</a>.</li>'
+        '</ul>'
+        '<h3>How Future Reviewees Should Interpret School Data</h3>'
+        '<p>When choosing a review timeline or evaluating school readiness, combine institutional performance data with official subject syllabi. Consistent strong passing rates reflect curriculum alignment and mock-board discipline, while individual success still hinges on mastering every weighted board subject above the minimum subject floor.</p>'
+        '<h3>Helpful Guides for Examinees &amp; Future Takers</h3>'
+        f'<p>Search the <a href="/{E(slug)}/">full alphabetical List of Passers</a>, read our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a>, '
+        'explore <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Passing Trends</a>, '
+        'understand <a href="/guides/how-board-passing-rates-work/">How Board Passing Rates Work</a>, or browse free academic references in the '
+        '<a href="/books/">Academic Book Search</a>. Official reference: '
+        f'<a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>.</p>'
+        '</section>'
+    )
+    inner = main_content + brief + f'<a class="btn" href="/results/{slug}/">Back to {E(exam)} Hub</a>'
+    return shell(head, FOOT, f'Performance of Schools · {exam} {month} {year} – PH Exam Result',
+                 f'School performance breakdown and institutional passing rates for {exam}, {month} {year}.',
+                 f"results/{slug}/schools/", "PERFORMANCE", "Performance of Schools", f'{exam}, {month} {year}',
+                 inner, TABLE_CSS + GUIDE_CARD_CSS, subnav=exam_subnav(slug, "schools"))
 
 
 def exam_results_pages(head, FOOT, d):
-    """Returns {relative path: html} for one release: hub, topnotchers, schools."""
-    slug = d["meta"]["slug"]
-    return {
-        f"results/{slug}/index.html": release_hub(head, FOOT, d),
-        f"results/{slug}/topnotchers/index.html": topnotchers_page(head, FOOT, d),
-        f"results/{slug}/schools/index.html": schools_page(head, FOOT, d),
-    }
+    """Returns {relative path: html} for one release: hub, plus populated topnotchers / schools."""
+    m = d["meta"]
+    slug = m["slug"]
+    out = {f"results/{slug}/index.html": release_hub(head, FOOT, d)}
+    if m.get("topnotchers") or m.get("topnotchers_scans"):
+        out[f"results/{slug}/topnotchers/index.html"] = topnotchers_page(head, FOOT, d)
+    if m.get("schools") or m.get("schools_scans"):
+        out[f"results/{slug}/schools/index.html"] = schools_page(head, FOOT, d)
+    return out
