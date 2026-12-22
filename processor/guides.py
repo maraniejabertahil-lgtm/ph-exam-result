@@ -1,8 +1,6 @@
 """Guides hub (/guides/) and article pages (/guides/<slug>/).
-
 Reads Markdown files with simple frontmatter from processor/content/guides/*.md.
-Zero external dependencies. Keeps HTML escaped and links safe.
-"""
+Zero external dependencies. Keeps HTML escaped and links safe."""
 import html
 import re
 from pathlib import Path
@@ -11,18 +9,17 @@ from pages import shell
 E = html.escape
 GUIDES_DIR = Path(__file__).resolve().parent / "content" / "guides"
 
-CSS = """
-.g-intro{max-width:760px;margin:0 auto 22px;color:var(--mu);font-size:15.5px;line-height:1.68;text-align:center}
+CSS = """.g-intro{max-width:760px;margin:0 auto 22px;color:var(--mu);font-size:15.5px;line-height:1.68;text-align:center}
 .g-cat{font-size:1.18rem;margin:28px 0 12px;color:var(--text);font-weight:700;padding-bottom:6px;border-bottom:2px solid var(--line)}
 .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:8px}
-.g-card{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .15s}
-.g-card:hover{border-color:#0a7cff;transform:translateY(-2px)}
-.g-card__meta{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#0a7cff}
+.g-card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s}
+.g-card:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
+.g-card__meta{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri,#02344d)}
 .g-card__title{font-size:1.05rem;font-weight:700;line-height:1.35;margin:0;color:var(--text)}
 .g-card__desc{font-size:14px;line-height:1.55;color:var(--mu);margin:0;flex:1}
-.g-card__go{font-size:13.5px;font-weight:700;color:#0a7cff;margin-top:6px}
+.g-card__go{font-size:13.5px;font-weight:700;color:var(--pri,#02344d);margin-top:6px}
 .g-article{max-width:780px;margin:0 auto;text-align:left}
-.g-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#0a7cff;text-decoration:none;margin:2px 0 12px}
+.g-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--pri,#02344d);text-decoration:none;margin:2px 0 12px}
 .g-back:hover{text-decoration:underline}
 .g-meta-bar{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px;color:var(--mu);margin:-6px 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .g-body h2{font-size:1.3rem;margin:26px 0 10px;color:var(--text);line-height:1.3}
@@ -30,20 +27,19 @@ CSS = """
 .g-body p{margin:0 0 14px;line-height:1.72;color:var(--text);font-size:15.5px}
 .g-body ul,.g-body ol{margin:0 0 16px;padding-left:24px;line-height:1.7;font-size:15.5px}
 .g-body li{margin:5px 0}
-.g-body blockquote{margin:16px 0;padding:12px 16px;border-left:4px solid #0a7cff;background:var(--bg);border-radius:0 10px 10px 0;color:var(--text)}
+.g-body blockquote{margin:16px 0;padding:12px 16px;border-left:4px solid var(--pri,#02344d);background:var(--bg);border-radius:0 10px 10px 0;color:var(--text)}
 .g-body blockquote p{margin:0}
 .g-body hr{border:0;border-top:1px solid var(--line);margin:24px 0}
-.g-body a{color:#0a7cff;text-decoration:none;font-weight:600}
+.g-body a{color:var(--pri,#02344d);text-decoration:none;font-weight:600}
 .g-body a:hover{text-decoration:underline}
 .g-tbl-wrap{overflow-x:auto;margin:16px 0}
 .g-body table{width:100%;border-collapse:collapse;font-size:14.5px}
 .g-body th,.g-body td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .g-body th{background:var(--bg);font-weight:700;color:var(--text)}
 .g-verify{margin-top:26px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px;color:var(--mu);line-height:1.6}
-.g-verify a{color:#0a7cff;font-weight:600}
+.g-verify a{color:var(--pri,#02344d);font-weight:600}
 .g-related{margin-top:26px}
-.g-related h2{font-size:1.12rem;margin:0 0 12px;color:var(--text)}
-"""
+.g-related h2{font-size:1.12rem;margin:0 0 12px;color:var(--text)}"""
 
 
 def _safe_href(url):
