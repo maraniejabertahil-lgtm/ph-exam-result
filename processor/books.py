@@ -13,18 +13,18 @@ PAGE_CSS = """
 .sr{position:absolute;left:-9999px}
 .mu{color:var(--mu);font-size:14px}
 .bsearch{display:flex;gap:8px;margin:12px 0}
-.bsearch input{flex:1;min-width:0}
-.bsearch button{padding:10px 16px;border:0;border-radius:10px;background:#2f6fe0;color:#fff;font-weight:700;cursor:pointer}
+.bsearch input{flex:1;min-width:0;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:16px}
+.bsearch button{min-height:46px;padding:10px 20px;border:0;border-radius:999px;background:linear-gradient(135deg,#091936,#02344d);color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(9,25,54,.16)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:5px 12px;cursor:pointer;font:600 13px system-ui}
-.chips button:hover{border-color:#2f6fe0}
-.bk{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;text-align:left}
+.chips button:hover{border-color:var(--pri,#02344d)}
+.bk{display:flex;gap:12px;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:14px;margin:10px 0;text-align:left;box-shadow:var(--shadow-sm)}
 .bk img,.bkph{width:60px;height:90px;object-fit:cover;border-radius:6px;background:var(--line);flex:0 0 auto}
 .bk h3{margin:0 0 2px;font-size:1rem;color:var(--text)}
 .bk p{margin:2px 0;color:var(--mu);font-size:14px}
 .tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 8px;background:var(--gbg);color:var(--g2);margin:0 4px 4px 0}
 .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px}
-.actions button{padding:6px 12px;border:0;border-radius:8px;background:#2f6fe0;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.actions button{min-height:40px;padding:8px 16px;border:0;border-radius:999px;background:linear-gradient(135deg,#091936,#02344d);color:#fff;font-weight:700;cursor:pointer;font-size:14px}
 .actions a{font-size:14px}
 #reader{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
 #reader .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -33,13 +33,13 @@ PAGE_CSS = """
 #reader iframe{width:100%;height:70vh;min-height:420px;border:0;border-radius:8px;background:var(--bg)}
 #reader .rsrc{font-size:13px;color:var(--mu);margin:8px 0 0}
 .note{color:var(--mu);font-size:13px;text-align:left;margin-top:16px}
-.bguide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:22px 0 6px;text-align:left;line-height:1.68}
+.bguide{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px 20px;margin:22px 0 6px;text-align:left;line-height:1.68;box-shadow:var(--shadow-sm)}
 .bguide h2{font-size:1.15rem;margin:0 0 8px;color:var(--text)}
 .bguide h3{font-size:1rem;margin:16px 0 6px;color:var(--text)}
 .bguide p{margin:0 0 10px;color:var(--mu);font-size:14.5px}
 .bguide ul{margin:0 0 12px;padding-left:20px;color:var(--mu);font-size:14.5px}
 .bguide li{margin:4px 0}
-.bguide a{color:#0a7cff;font-weight:600}
+.bguide a{color:var(--pri,#02344d);font-weight:600}
 """
 
 BOOKS_JS = """
