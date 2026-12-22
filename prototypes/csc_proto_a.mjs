@@ -9,7 +9,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { PlaywrightCrawler, ProxyConfiguration } from 'crawlee';
+import { PlaywrightCrawler, ProxyConfiguration, playwrightBrowserPool, handleCloudflareChallengeHook } from 'crawlee';
 import { firefox } from 'playwright';
 
 const OUT_DIR = process.env.OUT_DIR || './out';
@@ -370,24 +370,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`[proto-a] mode=${MODE} url=${startUrl} proxy=${PROXY_URL ? 'enabled' : 'direct (GitHub IP)'}`);
 
     const interceptedXhr = [];
+    const browserPool = playwrightBrowserPool({
+        launchContext: { launcher: firefox },
+        headless: false,
+        maxOpenPagesPerBrowser: 1,
+        useFingerprints: true,
+        fingerprintOptions: { fingerprintGeneratorOptions: { browsers: ['firefox'], operatingSystems: ['linux', 'windows'] } },
+    });
     const crawler = new PlaywrightCrawler({
         proxyConfiguration,
-        useSessionPool: true,
-        persistCookiesPerSession: true,
+        browserPool,
+        saveResponseCookies: true,
         maxRequestRetries: MAX_RETRIES,
         maxConcurrency: 1,
         requestHandlerTimeoutSecs: 600,
         navigationTimeoutSecs: 45,
-        browserPoolOptions: {
-            useFingerprints: true,
-            fingerprintOptions: { fingerprintGeneratorOptions: { browsers: ['firefox'], operatingSystems: ['linux', 'windows'] } },
-        },
-        launchContext: { launcher: firefox, launchOptions: { headless: false } },
         preNavigationHooks: [
             async ({ page }) => {
                 await page.route('**/*', (route) => {
                     const type = route.request().resourceType();
-                    if (['image', 'font', 'media', 'stylesheet'].includes(type)) return route.abort();
+                    if (type === 'media') return route.abort();
                     if (/google-analytics|googletagmanager|doubleclick|facebook\.net|cloudflareinsights/i.test(route.request().url())) return route.abort();
                     return route.continue();
                 });
@@ -398,6 +400,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
                         interceptedXhr.push({ method: res.request().method(), url: res.url(), status: res.status(), contentType: ct });
                     }
                 });
+            },
+        ],
+        postNavigationHooks: [
+            handleCloudflareChallengeHook(),
+            async ({ response, page }) => {
+                const st = response ? response.status() : 0;
+                const ttl = await page.title().catch(() => '');
+                const html = await page.content().catch(() => '');
+                if (SAVE_SCREENSHOT && isCloudflareBlock(st, ttl, html)) {
+                    await page.screenshot({ path: path.join(OUT_DIR, 'blocked.png'), fullPage: true }).catch(() => {});
+                }
             },
         ],
         async requestHandler({ request, response, page, session }) {
@@ -540,5 +553,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         },
     });
 
-    await crawler.run([startUrl]);
+    try {
+        await crawler.run([startUrl]);
+    } finally {
+        await browserPool.destroy().catch(() => {});
+    }
 }
