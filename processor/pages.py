@@ -33,66 +33,79 @@ def _fb(CFG):
 
 
 LANDING_CSS = """
-.lp{text-align:center;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-.hero{background:linear-gradient(180deg,rgba(10,124,255,.07),rgba(34,179,94,.04) 70%,transparent);border:1px solid var(--line);border-radius:24px;padding:34px 22px 26px;margin:8px 0 22px;box-shadow:0 8px 30px rgba(16,32,24,.04)}
-.eyebrow{display:inline-block;color:#0a7cff;background:rgba(10,124,255,.09);font-weight:700;letter-spacing:.06em;font-size:12px;padding:5px 12px;border-radius:99px;margin:0 0 12px}
-.lp h1{margin:4px 0 8px;font-size:clamp(1.75rem,4.5vw,2.4rem);line-height:1.18;letter-spacing:-.02em;color:var(--text)}
-.sub{color:var(--mu);margin:0 auto 18px;max-width:620px;line-height:1.6;font-size:15.5px}
-.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
-.btn{display:inline-block;background:#0a7cff;color:#fff;padding:11px 20px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14.5px;border:0;cursor:pointer;transition:transform .12s,background-color .15s}
-.btn:hover{background:#0667d8;transform:translateY(-1px)}
-.btn--ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
-.btn--ghost:hover{background:var(--card);border-color:#0a7cff;color:#0a7cff}
-.hsearch{max-width:640px;margin:18px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;box-shadow:0 4px 18px rgba(16,32,24,.05)}
+.lp{text-align:center;font-family:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.hero{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:28px 16px 24px;margin:6px 0 20px;box-shadow:0 22px 46px -14px rgba(9,25,54,.30)}
+.hero .eyebrow{display:inline-block;color:var(--cyan,#a6e5ff);background:rgba(255,255,255,.11);border:1px solid rgba(166,229,255,.26);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}
+.eyebrow{display:inline-block;color:var(--pri,#02344d);background:rgba(2,52,77,.09);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.10em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}
+.lp h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;margin:4px 0 8px;font-size:clamp(2rem,8vw,3.1rem);line-height:1.05;letter-spacing:.01em;text-transform:uppercase;color:var(--ink,#091936)}
+.hero h1{color:#fff}
+.hero h1 span{display:block;color:var(--cream,#eef0df);font-size:.72em;margin-top:4px}
+.sub{color:var(--mu);margin:0 auto 16px;max-width:620px;line-height:1.6;font-size:15.5px}
+.hero .sub{color:rgba(255,255,255,.88)}
+.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;background:#fff;color:var(--ink,#091936);padding:11px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid #fff;cursor:pointer;transition:transform .14s,background-color .15s,color .15s;box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.btn:hover{background:var(--cream,#eef0df);color:var(--ink,#091936);transform:translateY(-1px)}
+.btn--ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);box-shadow:none}
+.btn--ghost:hover{background:rgba(255,255,255,.14);border-color:#fff;color:#fff}
+.lp > .btn,.card .btn{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936;box-shadow:0 8px 20px rgba(9,25,54,.18)}
+.lp > .btn--ghost,.card .btn--ghost{background:#fff;color:var(--ink,#091936);border:1.5px solid var(--ink,#091936);box-shadow:none}
+.lp > .btn--ghost:hover,.card .btn--ghost:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff}
+.hsearch{max-width:650px;margin:16px auto 0;background:#fff;border-radius:20px;padding:12px;text-align:left;box-shadow:0 14px 32px rgba(9,25,54,.24);color:var(--text)}
 .hsearch-row{display:flex;gap:8px;flex-wrap:wrap}
-.hsearch select,.hsearch input{flex:1;min-width:170px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:500 14.5px "Plus Jakarta Sans",system-ui,sans-serif}
-.hsearch input:focus,.hsearch select:focus{outline:2px solid #0a7cff;outline-offset:1px;border-color:#0a7cff}
+.hsearch select,.hsearch input{flex:1;min-width:170px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft,#f3f4f6);color:var(--text);font:500 16px "Sofia Sans",system-ui,sans-serif;min-height:46px}
+.hsearch input:focus,.hsearch select:focus{outline:2px solid var(--pri,#02344d);outline-offset:1px;border-color:var(--pri,#02344d);background:#fff}
 .hsearch-res{margin:10px 0 0;padding:0;list-style:none;max-height:240px;overflow-y:auto}
-.hsearch-res li{padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.hsearch-res li{padding:10px;border-bottom:1px solid var(--line);font-size:14.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .hsearch-res li:last-child{border-bottom:none}
-.hsearch-res a{color:#0a7cff;font-weight:600;white-space:nowrap}
-.hsearch-note{font-size:12.5px;color:var(--mu);margin:8px 2px 0}
+.hsearch-res a{color:var(--pri,#02344d);font-weight:700;white-space:nowrap}
+.hsearch-note{font-size:13px;color:var(--mu);margin:8px 2px 0}
 .sec-h{text-align:left;margin:24px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sec-h h2{margin:0;font-size:1.2rem;color:var(--text)}
-.sec-h a{font-size:13.5px;color:#0a7cff;font-weight:600}
+.sec-h h2{margin:0;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:1.45rem;text-transform:uppercase;letter-spacing:.01em;color:var(--ink,#091936)}
+.sec-h a{font-size:14px;color:var(--pri,#02344d);font-weight:700}
 .relgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}
-.relcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .12s,box-shadow .15s}
-.relcard:hover{border-color:#0a7cff;transform:translateY(-2px);box-shadow:0 8px 22px rgba(10,124,255,.08)}
-.relcard h3{margin:0 0 4px;font-size:1rem;line-height:1.35;color:var(--text)}
-.relmeta{font-size:13px;color:var(--mu);margin:0 0 10px}
-.rbar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
-.rbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0a7cff,#22b35e)}
-.rstat{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu)}
+.relcard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s,box-shadow .15s}
+.relcard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px);box-shadow:var(--shadow)}
+.relcard h3{margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.3;color:var(--ink,#091936)}
+.relmeta{font-size:13.5px;color:var(--mu);margin:0 0 10px}
+.rbar{height:8px;border-radius:99px;background:var(--soft,#f3f4f6);overflow:hidden;margin:8px 0 5px}
+.rbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#091936,#02344d 65%,#2f6f30)}
+.rstat{display:flex;justify-content:space-between;font-size:13px;color:var(--mu)}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
-.acard{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .12s}
-.acard:hover{border-color:#0a7cff;transform:translateY(-1px)}
-.acard h3{margin:6px 0 4px;font-size:.98rem;color:var(--text)}
-.acard p{margin:0;font-size:13.5px;color:var(--mu);line-height:1.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.tile{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 16px;text-decoration:none;color:var(--text);transition:border-color .15s,transform .12s}
-.tile:hover{border-color:#0a7cff;transform:translateY(-1px)}
-.ic{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:rgba(10,124,255,.1);color:#0a7cff;margin-bottom:8px}
-.ic svg{width:24px;height:24px}
-.tile h2{margin:0 0 6px;font-size:1.1rem;color:var(--text)}
+.acard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s}
+.acard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
+.acard h3{margin:8px 0 4px;font-size:1.02rem;font-weight:700;color:var(--ink,#091936)}
+.acard p{margin:0;font-size:14px;color:var(--mu);line-height:1.52}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:20px 18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s;text-align:left}
+.tile:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--soft,#f3f4f6);color:var(--pri,#02344d);margin-bottom:8px}
+.ic svg{width:22px;height:22px}
+.tile h2{margin:0 0 6px;font-family:"Sofia Sans",sans-serif;font-weight:700;font-size:1.08rem;color:var(--ink,#091936)}
 .tile p{margin:0 0 8px;color:var(--mu);font-size:14.5px;line-height:1.55}
-.go{color:#0a7cff;font-weight:700;font-size:14px}
-.edcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:20px;text-align:left;line-height:1.68}
-.edcard h2{margin:0 0 8px;font-size:1.18rem;color:var(--text)}
-.edcard h3{margin:16px 0 6px;font-size:1rem;color:var(--text)}
-.edcard p,.edcard li{margin:0 0 10px;color:var(--mu);font-size:14.5px}
+.go{color:var(--pri,#02344d);font-weight:700;font-size:14px}
+.edcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:24px;padding:22px;margin-top:20px;text-align:left;line-height:1.68;box-shadow:var(--shadow-sm)}
+.edcard h2{margin:0 0 8px;font-family:"Sofia Sans Condensed",sans-serif;font-size:1.45rem;text-transform:uppercase;color:var(--ink,#091936)}
+.edcard h3{margin:16px 0 6px;font-size:1.05rem;color:var(--ink,#091936)}
+.edcard p,.edcard li{margin:0 0 10px;color:var(--mu);font-size:15px}
 .edcard ul{margin:0 0 10px;padding-left:20px}
-.edcard a{color:#0a7cff;font-weight:600}
-.brandcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 16px;margin-top:18px;text-align:center}
-.brandcard h2{margin:6px 0 4px;color:var(--text)}
+.edcard a{color:var(--pri,#02344d);font-weight:700}
+.brandcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:22px 16px;margin-top:18px;text-align:center;box-shadow:var(--shadow-sm)}
+.brandcard h2{margin:6px 0 4px;color:var(--ink,#091936)}
 .brandcard p{margin:0;color:var(--mu);font-size:14px}
 .brandcard hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}
-.copy{color:var(--mu);font-size:12.5px;margin:0}
+.copy{color:var(--mu);font-size:13px;margin:0}
+.spot-banner{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:26px 18px;margin:10px 0 18px;box-shadow:0 22px 46px -14px rgba(9,25,54,.28);text-align:center}
+.spot-banner .spot-eye{font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d7e8f2;margin:0 0 8px}
+.spot-banner h2{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(1.75rem,7.2vw,2.8rem);line-height:1.02;text-transform:uppercase;color:#fff;margin:0 0 8px}
+.spot-banner .spot-sub{color:var(--cream,#eef0df);font-size:15px;margin:0 0 14px}
 @media(max-width:720px){.agrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr}}
-@media(max-width:480px){.grid,.agrid{grid-template-columns:1fr}.hero{padding:24px 14px 20px}.edcard{padding:16px}}
-@media(prefers-color-scheme:dark){
-  .hero{background:linear-gradient(180deg,rgba(10,124,255,.14),rgba(47,199,110,.06) 75%,transparent)}
-  .eyebrow{color:#7cb8ff;background:rgba(10,124,255,.18)}
-  .ic{background:rgba(10,124,255,.18);color:#7cb8ff}
+@media(max-width:520px){
+  .grid,.agrid{grid-template-columns:1fr}
+  .hero{padding:22px 14px 20px;border-radius:22px}
+  .hero-cta .btn{width:100%}
+  .hsearch-row{flex-direction:column}
+  .hsearch select,.hsearch input{width:100%;min-width:0}
+  .edcard{padding:18px 16px}
 }
 """
 
@@ -258,7 +271,7 @@ def landing_page(head, FOOT, CFG, exams=None):
         f'<style>{LANDING_CSS}</style><section class="lp">'
         '<div class="hero">'
         '<p class="eyebrow">INDEPENDENT PHILIPPINE EXAM PORTAL</p>'
-        '<h1>Find Official Exam Results Fast</h1>'
+        '<h1>Find Official Exam Results<span>Fast &amp; Verified in One Place</span></h1>'
         '<p class="sub">Search recent Philippine licensure passers, view passing rates and school summaries, '
         'and stay updated on upcoming PRC, CSC, Bar, DOST-SEI, and PNPA releases.</p>'
         '<div class="hsearch" role="search">'
@@ -300,7 +313,7 @@ def landing_page(head, FOOT, CFG, exams=None):
         '<h3>Frequently Asked Questions</h3>'
         '<ul>'
         '<li><strong>Does PH Exam Result show individual subject grades?</strong> No. Official agencies keep personal subject ratings private. To inspect your official scores after passing or failing, sign in to the issuing portal such as PRC LERIS or CSC OCSERGS using your examinee number or Notice of Admission (NOA).</li>'
-        '<li><strong>Why are my guides and tools free without sign-in?</strong> All 16 <a href="/guides/">exam guides</a>, the <a href="/books/">Academic Book Search</a>, and client-side tools like our Rating Calculator run directly in your browser without accounts or paywalls.</li>'
+        '<li><strong>Why are my guides and tools free without sign-in?</strong> All 20 <a href="/guides/">exam guides</a>, the <a href="/books/">Academic Book Search</a>, and client-side tools like our Rating Calculator run directly in your browser without accounts or paywalls.</li>'
         '<li><strong>Can I request a name correction or removal?</strong> Yes. Visit our <a href="/contact/">Contact Us</a> page or read our <a href="/policies/">Editorial &amp; Name Removal Policy</a> to submit a correction with your exam title and page URL.</li>'
         '</ul>'
         '</section>'
@@ -322,7 +335,6 @@ def _card(inner):
 def static_pages(head, FOOT, CFG):
     fb = _fb(CFG)
     pages = {}
-
     pages["about/index.html"] = (
         head("About Us – PH Exam Result", "About PH Exam Result, an independent directory of Philippine examination results, guides, and free examinee tools.", "about/")
         + '<h1>About Us</h1>'
@@ -343,7 +355,6 @@ def static_pages(head, FOOT, CFG):
 <p>To report a typographical discrepancy, ask a question, or request a name correction or removal, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message {fb}.</p>
 """)
         + FOOT)
-
     pages["mission/index.html"] = (
         head("Our Mission – PH Exam Result", "The mission, editorial standards, and educational purpose of PH Exam Result.", "mission/")
         + '<h1>Our Mission</h1>'
@@ -354,7 +365,7 @@ def static_pages(head, FOOT, CFG):
 <ul>
 <li><strong>Mobile Speed on Any Connection:</strong> Many examinees and families check results from provinces or on prepaid mobile data. Every page is built as lightweight static HTML with fast alphabetical filtering so even lists with thousands of passers open smoothly without downloading multi-megabyte PDFs just to inspect one surname.</li>
 <li><strong>Fidelity to Official Government Releases:</strong> Rather than inventing unverified predictions or retyping unverified social media rumors, we anchor every release page directly to official agency announcements and clearly separate confirmed facts from unofficial review tips.</li>
-<li><strong>Guidance Beyond the Result Name List:</strong> Seeing your name—or falling short on a first attempt—immediately raises practical questions about LERIS appointments, oath-taking schedules, OCSERGS ratings, conditional grades, or refresher course rules. Our <a href="/guides/">16 original guides</a> and <a href="/study-tips/">Study Tips</a> answer those exact questions in plain language.</li>
+<li><strong>Guidance Beyond the Result Name List:</strong> Seeing your name—or falling short on a first attempt—immediately raises practical questions about LERIS appointments, oath-taking schedules, OCSERGS ratings, conditional grades, or refresher course rules. Our <a href="/guides/">20 original guides</a> and <a href="/study-tips/">Study Tips</a> answer those exact questions in plain language.</li>
 <li><strong>Respect for Examinee Privacy &amp; Safety:</strong> We never ask visitors for PRC LERIS passwords, Notice of Admission (NOA) numbers, or personal payments, and we actively educate readers on spotting phishing pages through our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Result Link Safety Guide</a>.</li>
 </ul>
 <h2>Why Verified Context Matters More Than Raw Lists</h2>
@@ -363,7 +374,6 @@ def static_pages(head, FOOT, CFG):
 <p>We review our guides, tool formulas, and release templates regularly to keep pace with updated PRC resolutions, approved calculator lists, CPD renewal extensions, and Civil Service advisories. If you notice any detail that should be clarified, updated, or removed, our <a href="/contact/">Contact Us</a> page explains how to reach our editorial team directly for prompt verification.</p>
 """)
         + FOOT)
-
     pages["policies/index.html"] = (
         head("Our Policies – PH Exam Result", "Privacy policy, terms of service, editorial accuracy, and name removal policy for PH Exam Result.", "policies/")
         + '<h1>Our Policies</h1>'
@@ -396,7 +406,6 @@ def static_pages(head, FOOT, CFG):
 <p><em>Last updated: December 2026</em></p>
 """)
         + FOOT)
-
     pages["contact/index.html"] = (
         head("Contact Us – PH Exam Result", "Contact PH Exam Result for name corrections, removal requests, broken link reports, or general questions.", "contact/")
         + '<h1>Contact Us</h1>'
@@ -419,7 +428,6 @@ def static_pages(head, FOOT, CFG):
 <p>PH Exam Result is an independent informational portal, <strong>not</strong> the Professional Regulation Commission (PRC), Civil Service Commission (CSC), Supreme Court, DOST-SEI, or PNPA. We cannot access private examination ratings, reset agency accounts, issue Certifications of Rating, or reschedule board oath-taking slots. Please <strong>never send</strong> your LERIS password, Notice of Admission (NOA) copy, payment receipts, or government ID photos to us. For official account resets, rating checks, or appointments, visit <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> directly.</p>
 """)
         + FOOT)
-
     return pages
 
 
@@ -444,32 +452,21 @@ def not_found_page(head, FOOT):
 
 
 SUBNAV_CSS = """
-.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .snav--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .snav--5{grid-template-columns:repeat(5,minmax(0,1fr))}
-.snav__item{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.25;text-align:center;transition:border-color .15s,background-color .15s,color .15s}
-.snav__item:hover{border-color:#0a7cff;color:#0a7cff}
-.snav__ic{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:rgba(10,124,255,.1);color:#0a7cff;display:inline-flex;align-items:center;justify-content:center}
-.snav__ic svg{width:17px;height:17px}
+.snav__item{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 12px;border:1.5px solid rgba(9,25,54,.14);border-radius:999px 14px 999px 14px;background:#fff;color:var(--ink,#091936);text-decoration:none;font-size:13.8px;font-weight:700;line-height:1.2;text-align:center;box-shadow:var(--shadow-sm);transition:border-color .15s,background-color .15s,color .15s,transform .12s}
+.snav__item:hover{border-color:var(--ink,#091936);transform:translateY(-1px)}
+.snav__ic{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--soft,#f3f4f6);color:var(--pri,#02344d);display:inline-flex;align-items:center;justify-content:center}
+.snav__ic svg{width:16px;height:16px}
 .snav__lbl{min-width:0}
-.snav__item[aria-current="page"]{background:rgba(10,124,255,.1);border-color:#0a7cff;color:#0667d8;font-weight:700}
-.snav__item[aria-current="page"] .snav__ic{background:#0a7cff;color:#fff}
-.snav__item:focus-visible{outline:3px solid #0a7cff;outline-offset:2px}
+.snav__item[aria-current="page"]{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff;box-shadow:0 10px 22px rgba(9,25,54,.22)}
+.snav__item[aria-current="page"] .snav__ic{background:rgba(255,255,255,.16);color:#a6e5ff}
+.snav__item:focus-visible{outline:3px solid var(--pri,#02344d);outline-offset:2px}
 @media(max-width:720px){
-  .snav--5{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .snav--5::-webkit-scrollbar{display:none}
-  .snav--5 .snav__item{flex:0 0 auto;min-width:112px}
-}
-@media(max-width:600px){
-  .snav{gap:6px}
-  .snav__item{flex-direction:column;gap:5px;padding:8px 6px;font-size:12px}
-  .snav__ic{width:32px;height:32px}
-}
-@media(prefers-color-scheme:dark){
-  .snav__ic{background:rgba(10,124,255,.2);color:#7cb8ff}
-  .snav__item:hover{border-color:#5b92ff;color:#8bb4ff}
-  .snav__item[aria-current="page"]{background:rgba(10,124,255,.22);border-color:#5b92ff;color:#e6efff}
-  .snav__item[aria-current="page"] .snav__ic{background:#0a7cff;color:#fff}
+  .snav,.snav--5{display:flex;overflow-x:auto;gap:8px;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .snav::-webkit-scrollbar,.snav--5::-webkit-scrollbar{display:none}
+  .snav__item,.snav--5 .snav__item{flex:0 0 auto;min-width:auto;padding:8px 14px;white-space:nowrap}
 }
 """
 
@@ -511,13 +508,7 @@ def exam_subnav(slug, active):
     return '<nav class="snav" aria-label="Exam sections">' + "".join(out) + "</nav>"
 
 
-TABLE_CSS = """
-.tablecard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 16px;margin-top:14px;text-align:left}
-.tablecard table{width:100%;border-collapse:collapse}
-.tablecard th,.tablecard td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-.tablecard th{color:var(--mu);font-weight:600}
-.tablecard tr:last-child td{border-bottom:none}
-"""
+TABLE_CSS = """.tablecard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:10px 16px;margin-top:14px;text-align:left;box-shadow:var(--shadow-sm)}.tablecard table{width:100%;border-collapse:collapse}.tablecard th,.tablecard td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}.tablecard th{color:var(--mu);font-weight:600}.tablecard tr:last-child td{border-bottom:none}"""
 
 
 def tile(icon, title, desc, cta="", href=None):
