@@ -86,8 +86,11 @@ jobs:
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
             npx playwright install firefox
           fi
-          npx playwright install-deps firefox
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null 2>&1 || true
+          # Ubuntu runners already have all core Firefox GUI libs + xvfb pre-installed;
+          # skip slow optional codec/CJK font downloads unless a required binary is missing.
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          fi
 
       - name: Run Prototype A (Crawlee + Firefox + xvfb + fingerprints)
         env:
