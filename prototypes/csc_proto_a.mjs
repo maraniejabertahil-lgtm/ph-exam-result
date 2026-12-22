@@ -363,17 +363,123 @@ async function waitForResultHeader(page, examType, examDate, region, timeoutMs =
     return { matched: false, subtitle: '' };
 }
 
+async function waitForTableReady(page, timeoutMs = 30000) {
+    const start = Date.now();
+    let lastCount = -1;
+    let stableTicks = 0;
+    while (Date.now() - start < timeoutMs) {
+        const snap = await page.evaluate(() => {
+            const spinnerEls = Array.from(document.querySelectorAll('.theme-loader, .loader-bg, .pre-loader, .loader-block, .preloader, #preloader, .spinner-border'));
+            const spinnerVisible = spinnerEls.some((el) => {
+                const st = getComputedStyle(el);
+                const r = el.getBoundingClientRect();
+                return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0.05 && r.width > 5 && r.height > 5;
+            });
+            const infoTxt = Array.from(document.querySelectorAll('.dataTables_info, [id$="_info"], div[role="status"]'))
+                .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join(' | ');
+            const hasDtInfo = /of\s+[\d,]+\s+entr|showing\s+0\s+to\s+0|no\s+matching|no\s+data/i.test(infoTxt);
+            const jq = window.jQuery || window.$;
+            let isDataTable = false;
+            try {
+                if (jq?.fn?.DataTable) {
+                    isDataTable = Array.from(document.querySelectorAll('table')).some((t) => jq.fn.DataTable.isDataTable(t));
+                }
+            } catch {}
+            const table = Array.from(document.querySelectorAll('table')).find((t) => (t.querySelector('thead')?.innerText || '').toLowerCase().includes('full name')) || document.querySelector('table');
+            const rowCount = table ? table.querySelectorAll('tbody tr').length : 0;
+            const bodyTxt = table?.querySelector('tbody')?.innerText || '';
+            const isEmpty = /no\s+data\s+available|no\s+matching\s+records|showing\s+0\s+to\s+0\s+of\s+0/i.test(`${infoTxt} ${bodyTxt}`);
+            return { readyState: document.readyState, spinnerVisible, hasDtInfo, isDataTable, rowCount, isEmpty, infoTxt };
+        }).catch(() => ({ readyState: 'loading', spinnerVisible: true, hasDtInfo: false, isDataTable: false, rowCount: 0, isEmpty: false, infoTxt: '' }));
+
+        if (snap.readyState === 'complete' && !snap.spinnerVisible) {
+            if (snap.isEmpty) return { ...snap, waitedMs: Date.now() - start, exitReason: 'empty' };
+            if (snap.hasDtInfo && snap.isDataTable) return { ...snap, waitedMs: Date.now() - start, exitReason: 'datatables_ready' };
+            if (snap.rowCount > 0 && snap.rowCount === lastCount) {
+                stableTicks += 1;
+                if (stableTicks >= 5) return { ...snap, waitedMs: Date.now() - start, exitReason: 'stable_dom' };
+            } else {
+                stableTicks = 0;
+            }
+        } else {
+            stableTicks = 0;
+        }
+        lastCount = snap.rowCount;
+        await page.waitForTimeout(500);
+    }
+    return { readyState: 'timeout', waitedMs: Date.now() - start, exitReason: 'timeout' };
+}
+
+async function inspectResultDiagnostics(page) {
+    return await page.evaluate(() => {
+        const table = Array.from(document.querySelectorAll('table')).find((t) => (t.querySelector('thead')?.innerText || '').toLowerCase().includes('full name')) || document.querySelector('table');
+        const infoTxt = Array.from(document.querySelectorAll('.dataTables_info, [id$="_info"], div[role="status"]'))
+            .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+            .filter(Boolean)
+            .join(' | ');
+        const headers = table ? Array.from(table.querySelectorAll('thead th, thead td')).map((th) => (th.innerText || '').replace(/\s+/g, ' ').trim()) : [];
+        const rawDomRowCount = table ? table.querySelectorAll('tbody tr').length : 0;
+        const jq = window.jQuery || window.$;
+        let isDataTable = false;
+        let isServerSide = null;
+        let dtRecordsTotal = null;
+        try {
+            if (jq?.fn?.DataTable && table && jq.fn.DataTable.isDataTable(table)) {
+                isDataTable = true;
+                const st = jq(table).DataTable().settings()[0];
+                isServerSide = Boolean(st?.oFeatures?.bServerSide);
+                dtRecordsTotal = typeof st?.fnRecordsTotal === 'function' ? st.fnRecordsTotal() : null;
+            }
+        } catch {}
+        const spinnerEls = Array.from(document.querySelectorAll('.theme-loader, .loader-bg, .pre-loader, .loader-block, .preloader, #preloader, .spinner-border'));
+        const spinnerVisible = spinnerEls.some((el) => {
+            const st = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0.05 && r.width > 5 && r.height > 5;
+        });
+        const paginationSummary = Array.from(document.querySelectorAll('.paginate_button, .pagination a, .pagination button, ul.pagination li, a[rel="next"]'))
+            .slice(0, 14)
+            .map((el) => `${el.tagName}:${(el.textContent || '').replace(/\s+/g, ' ').trim()}[${(el.className || '').toString().slice(0, 40)}]`);
+        const totalHints = Array.from(document.querySelectorAll('div,p,span,small,h4,h5'))
+            .filter((el) => el.children.length === 0)
+            .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+            .filter((t) => t.length < 120 && /showing\s+\d+|\bof\s+[\d,]+\s+entr|total\s*[:\d]|\d+\s+passers/i.test(t))
+            .slice(0, 6);
+        return {
+            readyState: document.readyState,
+            spinnerVisible,
+            infoText: infoTxt,
+            tableHeaders: headers,
+            rawDomRowCount,
+            isDataTable,
+            isServerSide,
+            dtRecordsTotal,
+            hasLengthSelect: Boolean(document.querySelector('select[name$="_length"], .dataTables_length select')),
+            paginationSummary,
+            totalHints,
+        };
+    }).catch(() => ({}));
+}
+
 async function extractPassersFromTable(page) {
     const parseTotalInfo = () => page.evaluate(() => {
-        const txt = (document.querySelector('.dataTables_info, [id$="_info"], div[role="status"]')?.textContent || '').replace(/\s+/g, ' ').trim();
+        const txt = Array.from(document.querySelectorAll('.dataTables_info, [id$="_info"], div[role="status"]'))
+            .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+            .filter(Boolean)
+            .join(' | ');
         const m = txt.match(/of\s+([\d,]+)\s+entr/i);
         const expectedTotal = m ? Number(m[1].replace(/,/g, '')) : null;
         const isEmpty = /no\s+data\s+available|no\s+matching\s+records|showing\s+0\s+to\s+0\s+of\s+0/i.test(`${txt} ${document.querySelector('table tbody')?.innerText || ''}`);
         return { infoText: txt, expectedTotal, isEmpty };
     });
 
+    const diag = await inspectResultDiagnostics(page);
     const info = await parseTotalInfo();
-    if (info.isEmpty || info.expectedTotal === 0) return { names: [], expectedTotal: 0, method: 'empty_table' };
+    if (info.isEmpty || info.expectedTotal === 0) {
+        return { names: [], expectedTotal: 0, method: 'empty_table', diagnostics: diag };
+    }
 
     // Fast path: read all rows from client-side DataTables memory
     const fast = await page.evaluate(() => {
@@ -397,47 +503,88 @@ async function extractPassersFromTable(page) {
         } catch { return null; }
     });
     if (fast && !fast.isServerSide && fast.count > 0 && (info.expectedTotal === null || fast.count === info.expectedTotal)) {
-        return { names: fast.names, expectedTotal: info.expectedTotal ?? fast.count, method: 'datatables_memory' };
+        return { names: fast.names, expectedTotal: info.expectedTotal ?? fast.count, method: 'datatables_memory', diagnostics: diag };
     }
 
     // Fallback: switch Show entries to 100 and paginate
     const lengthSel = page.locator('select[name$="_length"], .dataTables_length select').first();
     if (await lengthSel.isVisible().catch(() => false)) {
         if ((await lengthSel.locator('option[value="100"], option:has-text("100")').count()) > 0) {
-            await lengthSel.selectOption('100').catch(() => {});
-            await page.waitForTimeout(500);
+            const prevLen = await lengthSel.inputValue().catch(() => '');
+            if (prevLen !== '100') {
+                await lengthSel.selectOption('100').catch(() => {});
+                await page.waitForFunction(() => {
+                    const txt = (document.querySelector('.dataTables_info, [id$="_info"], div[role="status"]')?.textContent || '').replace(/\s+/g, ' ');
+                    const t = Array.from(document.querySelectorAll('table')).find((x) => (x.querySelector('thead')?.innerText || '').toLowerCase().includes('full name')) || document.querySelector('table');
+                    const rc = t ? t.querySelectorAll('tbody tr').length : 0;
+                    return /showing\s+1\s+to\s+(?:100|\d{1,2})\s+of/i.test(txt) && rc > 10 || (rc > 0 && /of\s+\d{1,2}\s+entr/i.test(txt));
+                }, null, { timeout: 15000 }).catch(() => {});
+                await page.waitForTimeout(300);
+            }
         }
     }
     const collected = [];
     const seen = new Set();
-    const maxPages = Math.min(500, Math.max(5, Math.ceil((info.expectedTotal || 5000) / 100) + 5));
+    let pagesVisited = 0;
+    const maxPages = Math.min(600, Math.max(5, Math.ceil((info.expectedTotal || 20000) / 100) + 5));
     for (let p = 0; p < maxPages; p++) {
-        const rows = await page.evaluate(() => {
+        const pageSnap = await page.evaluate(() => {
             const table = Array.from(document.querySelectorAll('table')).find((t) => (t.querySelector('thead')?.innerText || '').toLowerCase().includes('full name')) || document.querySelector('table');
-            if (!table) return [];
-            return Array.from(table.querySelectorAll('tbody tr'))
-                .map((tr) => (tr.querySelector('td:first-child')?.innerText || '').replace(/\s+/g, ' ').trim())
+            if (!table) return { rows: [], infoText: '' };
+            const ths = Array.from(table.querySelectorAll('thead th, thead td')).map((th) => (th.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase());
+            let nameIdx = ths.findIndex((h) => h.includes('full name'));
+            if (nameIdx < 0) nameIdx = ths.findIndex((h) => h.includes('name'));
+            if (nameIdx < 0) nameIdx = 0;
+            const rows = Array.from(table.querySelectorAll('tbody tr'))
+                .map((tr) => {
+                    const tds = tr.querySelectorAll('td');
+                    const cell = tds[nameIdx] || tds[0];
+                    return (cell?.innerText || '').replace(/\s+/g, ' ').trim();
+                })
                 .filter((t) => t && !/no\s+data\s+available|no\s+matching\s+records/i.test(t));
+            const infoText = Array.from(document.querySelectorAll('.dataTables_info, [id$="_info"], div[role="status"]'))
+                .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join(' | ');
+            return { rows, infoText };
         });
-        const sig = `${rows.slice(0, 3).join('|')}#${rows.length}`;
+        const rows = pageSnap.rows;
+        const sig = `${pageSnap.infoText}|${rows.slice(0, 2).join('|')}#${rows.length}`;
         if (p > 0 && seen.has(sig)) break;
         seen.add(sig);
         collected.push(...rows);
-        const nextBtn = page.locator('.paginate_button.next, li.next, button.next, a[id$="_next"]').first();
+        pagesVisited += 1;
+
+        const rangeMatch = pageSnap.infoText.match(/showing\s+[\d,]+\s+to\s+([\d,]+)\s+of\s+([\d,]+)/i);
+        if (rangeMatch && Number(rangeMatch[1].replace(/,/g, '')) >= Number(rangeMatch[2].replace(/,/g, ''))) break;
+
+        const nextBtn = page.locator('a.paginate_button.next, li.paginate_button.next a, li.next a, button.next, a[id$="_next"], a[rel="next"], ul.pagination li:not(.disabled) a:has-text("Next"), .paginate_button.next, li.next').first();
         if (!(await nextBtn.isVisible().catch(() => false))) break;
         const disabled = await nextBtn.evaluate((el) => `${el.className || ''} ${el.parentElement?.className || ''}`.toLowerCase().includes('disabled') || el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true');
         if (disabled) break;
+        const prevInfo = pageSnap.infoText;
         const prevFirst = rows[0] || '';
         await nextBtn.click();
-        await page.waitForFunction((old) => {
+        await page.waitForFunction(({ oldInfo, oldFirst }) => {
+            const curInfo = Array.from(document.querySelectorAll('.dataTables_info, [id$="_info"], div[role="status"]'))
+                .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join(' | ');
+            if (oldInfo && curInfo && curInfo !== oldInfo) return true;
             const t = Array.from(document.querySelectorAll('table')).find((x) => (x.querySelector('thead')?.innerText || '').toLowerCase().includes('full name')) || document.querySelector('table');
-            const cur = (t?.querySelector('tbody tr td:first-child')?.innerText || '').replace(/\s+/g, ' ').trim();
-            return cur && cur !== old;
-        }, prevFirst, { timeout: 10000 }).catch(() => {});
-        await page.waitForTimeout(200);
+            const curFirst = (t?.querySelector('tbody tr td:first-child')?.innerText || '').replace(/\s+/g, ' ').trim();
+            return curFirst && curFirst !== oldFirst;
+        }, { oldInfo: prevInfo, oldFirst: prevFirst }, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(250);
     }
     const finalInfo = await parseTotalInfo();
-    return { names: collected, expectedTotal: finalInfo.expectedTotal ?? info.expectedTotal ?? collected.length, method: 'show_100_pagination' };
+    const expectedTotal = finalInfo.expectedTotal ?? info.expectedTotal ?? null;
+    return {
+        names: collected,
+        expectedTotal,
+        method: 'show_100_pagination',
+        diagnostics: { ...diag, pagesVisited, finalInfoText: finalInfo.infoText },
+    };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -464,7 +611,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         saveResponseCookies: true,
         maxRequestRetries: MAX_RETRIES,
         maxConcurrency: 1,
-        requestHandlerTimeoutSecs: 600,
+        requestHandlerTimeoutSecs: 900,
         navigationTimeoutSecs: 45,
         preNavigationHooks: [
             async ({ page }) => {
@@ -607,20 +754,36 @@ if (import.meta.url === `file://${process.argv[1]}`) {
                         await page.locator(cssForSelect(cur.dateSel)).selectOption({ value: dateOpt.value });
                         await page.locator(cssForSelect(cur.typeSel)).selectOption({ value: tOpt.value });
                         await page.locator(cssForSelect(cur.regionSel)).selectOption({ value: rOpt.value });
-                        await Promise.all([
-                            page.waitForLoadState('domcontentloaded', { timeout: 25000 }).catch(() => {}),
+                        const [postRes] = await Promise.all([
+                            page.waitForResponse((r) => (r.request().method() === 'POST' || r.url().includes('list_passers')) && !/google|analytics|cloudflare|beacon/i.test(r.url()), { timeout: 30000 }).catch(() => null),
                             page.getByRole('button', { name: /search/i }).first().click(),
                         ]);
-                        const hdr = await waitForResultHeader(page, tOpt.text, dateOpt.text, rOpt.text, 25000);
+                        await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
+                        await page.waitForTimeout(800);
+                        const hdr = await waitForResultHeader(page, tOpt.text, dateOpt.text, rOpt.text, 35000);
                         if (!hdr.matched) {
+                            if (SAVE_SCREENSHOT && regionSummaries.length === 0) await page.screenshot({ path: path.join(OUT_DIR, 'sample_result.png'), fullPage: false }).catch(() => {});
                             regionSummaries.push({ examType: tOpt.text, examDate: dateOpt.text, region: rOpt.text, status: 'subtitle_mismatch', expectedTotal: null, collected: 0, countMatch: false });
                             continue;
                         }
+                        const readySnap = await waitForTableReady(page, 45000);
+                        console.log(`[proto-a]   post=${postRes ? postRes.status() : 'none'} tableReady=${readySnap.exitReason} (${readySnap.waitedMs}ms)`);
                         const res = await extractPassersFromTable(page);
-                        const countMatch = res.names.length === res.expectedTotal;
-                        regionSummaries.push({ examType: tOpt.text, examDate: dateOpt.text, region: rOpt.text, status: 'ok', method: res.method, expectedTotal: res.expectedTotal, collected: res.names.length, countMatch });
+                        const countMatch = res.expectedTotal !== null && res.names.length === res.expectedTotal;
+                        const statusText = countMatch ? 'ok' : (res.expectedTotal === null ? 'total_unknown' : 'count_mismatch');
+                        const firstRow = res.names[0] || '';
+                        const lastRow = res.names[res.names.length - 1] || '';
+                        const summaryItem = {
+                            examType: tOpt.text, examDate: dateOpt.text, region: rOpt.text,
+                            status: statusText, method: res.method,
+                            expectedTotal: res.expectedTotal, collected: res.names.length, countMatch,
+                            firstRow, lastRow,
+                            readyExit: readySnap.exitReason, readyMs: readySnap.waitedMs,
+                        };
+                        if (!countMatch || targetRegs.length <= 2) summaryItem.diagnostics = res.diagnostics;
+                        regionSummaries.push(summaryItem);
                         for (const fullName of res.names) allRows.push({ category: CATEGORY, year: YEAR, examDate: dateOpt.text, examType: tOpt.text, region: rOpt.text, fullName });
-                        console.log(`[proto-a]   -> ${res.names.length}/${res.expectedTotal} (${res.method}, match=${countMatch})`);
+                        console.log(`[proto-a]   -> ${res.names.length}/${res.expectedTotal ?? 'UNKNOWN'} (${res.method}, status=${statusText}, first="${firstRow}", last="${lastRow}")`);
                         if (SAVE_SCREENSHOT && regionSummaries.length === 1) await page.screenshot({ path: path.join(OUT_DIR, 'sample_result.png'), fullPage: false }).catch(() => {});
                         if (DELAY_MS > 0) await page.waitForTimeout(DELAY_MS);
                     }
