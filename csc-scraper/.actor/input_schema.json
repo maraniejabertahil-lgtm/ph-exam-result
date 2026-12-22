@@ -1,0 +1,112 @@
+{
+  "title": "CSC Exam Portal Scraper Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "portalUrl": {
+      "title": "CSC Exam Portal URL",
+      "type": "string",
+      "default": "https://exam.csc.gov.ph/",
+      "editor": "textfield"
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string",
+      "description": "recon = inspect forms/dropdowns/DataTables/XHR without bulk scraping. scrape = extract all passer Full Names.",
+      "enum": ["recon", "scrape"],
+      "default": "recon"
+    },
+    "category": {
+      "title": "Sidebar Category",
+      "type": "string",
+      "description": "Exact sidebar section label.",
+      "enum": [
+        "Pen and Paper Test",
+        "Computer Examination",
+        "CS Digital Exam (CSDEx)",
+        "Other Examination",
+        "Non-CSE Exam"
+      ],
+      "default": "Pen and Paper Test"
+    },
+    "year": {
+      "title": "Year (for Pen and Paper Test / Computer Examination)",
+      "type": "string",
+      "description": "e.g. 2026. Leave blank for Other Examination.",
+      "editor": "textfield",
+      "default": "2026"
+    },
+    "subMenu": {
+      "title": "Sub-Menu (optional, e.g. FOE, POE, BCLTE, CSE-FSO)",
+      "type": "string",
+      "description": "Used under Other Examination to pick the exact sidebar link. Defaults to first item in examTypes if omitted.",
+      "editor": "textfield",
+      "default": ""
+    },
+    "examDate": {
+      "title": "Date of Exam (DD Month YYYY)",
+      "type": "string",
+      "description": "Exact date from apify-csc-watcher, e.g. 09 August 2026 or 08 March 2026.",
+      "editor": "textfield",
+      "default": ""
+    },
+    "examTypes": {
+      "title": "Type(s) of Exam",
+      "type": "array",
+      "description": "e.g. [\"CSE Professional\", \"CSE SubProfessional\"] or [\"FOE\"]. Leave empty to scrape all options in dropdown.",
+      "editor": "stringList",
+      "default": []
+    },
+    "regions": {
+      "title": "Region(s)",
+      "type": "array",
+      "description": "Use [\"all\"] or [] to scrape every region dynamically. For a fast test, set [\"Region 1\"].",
+      "editor": "stringList",
+      "default": ["Region 1"]
+    },
+    "useProxy": {
+      "title": "Use Apify Proxy",
+      "type": "boolean",
+      "default": true
+    },
+    "proxyGroups": {
+      "title": "Proxy Groups",
+      "type": "array",
+      "description": "Leave empty for Apify default (free datacenter). Set [\"RESIDENTIAL\"] only if blocked.",
+      "editor": "stringList",
+      "default": []
+    },
+    "proxyCountry": {
+      "title": "Proxy Country Code (optional)",
+      "type": "string",
+      "description": "Optional 2-letter code (e.g. PH) when using RESIDENTIAL proxy.",
+      "editor": "textfield",
+      "default": ""
+    },
+    "blockAssets": {
+      "title": "Block Heavy Assets",
+      "type": "boolean",
+      "description": "Blocks images, fonts, CSS, and media to save proxy bandwidth.",
+      "default": true
+    },
+    "delayMs": {
+      "title": "Delay Between Searches (ms)",
+      "type": "integer",
+      "default": 600,
+      "minimum": 100,
+      "maximum": 5000
+    },
+    "maxRetries": {
+      "title": "Max Request Retries",
+      "type": "integer",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 5
+    },
+    "saveScreenshot": {
+      "title": "Save Debug Screenshot",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
