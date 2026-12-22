@@ -1,0 +1,15 @@
+{
+  "name": "apify-csc-watcher",
+  "version": "0.1.0",
+  "description": "Standalone Prototype A: opens a CSC Examination Advisory URL, reads the body, confirms whether a List of Passers has been posted, and outputs structured scraper parameters.",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js"
+  },
+  "dependencies": {
+    "apify": "^3.2.0",
+    "crawlee": "^3.12.0",
+    "playwright": "^1.49.0"
+  }
+}
