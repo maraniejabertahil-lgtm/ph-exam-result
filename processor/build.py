@@ -1,34 +1,29 @@
-"""Builds the static website in /site from /data (no server needed).
-
-Public homepage: A-Z row + search (matches the FIRST NAME, the text before the comma),
-one examination at a time (selector shows name and release date), 14-day retention.
-Owner page: processor/owner.html is copied to /owner/ (Firebase sign-in, owner only).
-"""
-import json, html, shutil
+"""Builds the entire static website from data/ and config.json into site/."""
+import html, json, shutil, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from pages import landing_page, static_pages
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import exam_page
+from pages import landing_page, static_pages, not_found_page
 from study_tips import study_tips_page
 from guides import guide_pages
 from tools import tools_pages
-from books import books_page
+from exam_results import exam_results_pages, results_index
 from upcoming import upcoming_page, build_status
-from exam_results import results_index, exam_results_pages
-import exam_page
+from books import books_page
 
 ROOT = Path(__file__).resolve().parent.parent
-CFG = json.loads((ROOT / "config.json").read_text())
 SITE = ROOT / "site"
-E = html.escape
-LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-RETENTION = timedelta(days=int(CFG.get("retention_days", 14)))
-SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 14))))
-FB_URL = CFG.get("facebook_url") or "https://www.facebook.com/"
-OWNER_URL = CFG.get("owner_url") or "#"          # set to https://ph-exam-result.pages.dev/owner/ in config.json
+CFG = json.loads((ROOT / "config.json").read_text())
 NOW = datetime.now(timezone.utc)
 STAMP = "%Y-%m-%d %H:%M UTC"
+RETENTION = timedelta(days=int(CFG.get("retention_days", 14)))
+SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 14))))
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+E = html.escape
 
-CSS = """@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&display=swap');:root{--bg:#f5f7f6;--card:#fff;--text:#16211b;--mu:#5f6d65;--line:#dfe6e2;--g:#22b35e;--g2:#17924a;--gbg:#e8f7ee}
+CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&display=swap');:root{--bg:#f5f7f6;--card:#fff;--text:#16211b;--mu:#5f6d65;--line:#dfe6e2;--g:#22b35e;--g2:#17924a;--gbg:#e8f7ee}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#17201b;--text:#e7efe9;--mu:#9baba1;--line:#27342d;--g:#2fc76e;--g2:#25a85a;--gbg:#173225}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -72,7 +67,7 @@ tr.grp th{background:var(--bg);color:var(--g2);font-size:14px}
 .letterrow a,.letterrow span{flex:0 0 auto}
 .letterrow a,.letterrow span{min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);font:600 12px system-ui;text-decoration:none}
 .letterrow span{color:var(--line)}
-footer{color:var(--mu);font-size:12px;text-align:center;padding:24px 0 40px}
+footer{color:var(--mu);font-size:12px;text-align:center;padding:24px 16px 40px;line-height:1.6}
 .site-header{background:var(--card);border-bottom:1px solid var(--line);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:24px 16px 20px;text-decoration:none;color:var(--text);margin:0}
 .brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}
@@ -169,7 +164,7 @@ def parse(stamp):
 
 
 def live(meta):
-    """True while a result is within the retention window (default 14 days after processing)."""
+    """True while a result is within the retention window (default 365 days after processing)."""
     t = parse(meta.get("updated")) or NOW
     return NOW - t <= RETENTION
 
@@ -251,19 +246,21 @@ def og_image_for(path):
     return f'{CFG["site_url"]}/og/{slug}.png'
 
 
-def head(title, desc, path=""):
+def head(title, desc, path="", noindex=False, jsonld=None):
     ga = (f'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{{"token":"{CFG["cf_beacon"]}"}}\'></script>'
           if CFG.get("cf_beacon") else "")
     ad_mode = (CFG.get("ad_mode") or "none").strip().lower()
     ads = ""
-    if ad_mode == "adsense" and CFG.get("adsense_client"):
+    if not noindex and ad_mode == "adsense" and CFG.get("adsense_client"):
         ads = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={CFG["adsense_client"]}" crossorigin="anonymous"></script>'
-    elif ad_mode == "adsterra" and CFG.get("adsterra_head_script"):
+    elif not noindex and ad_mode == "adsterra" and CFG.get("adsterra_head_script"):
         ads = CFG["adsterra_head_script"]
     gsc = (f'<meta name="google-site-verification" content="{E(CFG["gsc_verification"])}">'
            if CFG.get("gsc_verification") else "")
-    if CFG.get("adsense_client"):
+    if not noindex and CFG.get("adsense_client"):
         gsc += f'<meta name="google-adsense-account" content="{E(CFG["adsense_client"])}">'
+    robots = '<meta name="robots" content="noindex, follow">' if noindex else ""
+    canon = "" if noindex else f'<link rel="canonical" href="{CFG["site_url"]}/{path}">'
     img = og_image_for(path)
     og = (f'<meta property="og:type" content="website"><meta property="og:site_name" content="PH Exam Result">'
           f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">'
@@ -271,16 +268,21 @@ def head(title, desc, path=""):
           f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
           f'<meta property="og:image:alt" content="{E(title)}"><meta name="twitter:card" content="summary_large_image">'
           f'<meta name="twitter:image" content="{img}">')
+    ld = ""
+    if jsonld and not noindex:
+        ld_txt = json.dumps(jsonld, ensure_ascii=False).replace("</", "<\\/")
+        ld = f'<script type="application/ld+json">{ld_txt}</script>'
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{gsc}{og}'
-            f'<link rel="canonical" href="{CFG["site_url"]}/{path}"><style>{CSS}</style>{ga}{ads}</head><body>'
+            f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{robots}{gsc}{og}'
+            f'{canon}{ld}<style>{CSS}</style>{ga}{ads}</head><body>'
             f'{site_header(path)}<main class="wrap">')
 
 FOOT = (f'</main>{ad_banner_bottom()}<footer>Independent site, not affiliated with PRC, CSC, or any Philippine government agency. '
         f'Always verify official results directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
         f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
-        f'<a href="/about/">About</a> &middot; <a href="/policies/">Policies</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
+        f'<a href="/about/">About</a> &middot; <a href="/mission/">Mission</a> &middot; '
+        f'<a href="/policies/">Policies</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
 
 
 def write(rel, content):
@@ -373,7 +375,7 @@ def main():
         })
 
         # List pages: all names (200 per page), one page set per letter, frame on the first all-names page.
-        # The design lives in processor/exam_page.py; it returns the paths it wrote, for the sitemap.
+        # Only the canonical first page (/<slug>/) goes into sitemap.xml; letter/paginated slices carry noindex, follow.
         scans = m.get("scans") or None
         for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans):
             if u.count("/") == 2:
@@ -384,12 +386,12 @@ def main():
             write(rel, doc)
             urls.append("/" + rel.replace("index.html", ""))
 
-    # Homepage. The examination list is embedded so the selector works without a request.
+    # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
     for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
         write(rpath + "index.html", results_index(head, FOOT, exams, ag))
         urls.append("/" + rpath)
-    write("index.html", landing_page(head, FOOT, CFG))
+    write("index.html", landing_page(head, FOOT, CFG, exams))
     status = build_status(state, exams)
     write("status.json", json.dumps(status, ensure_ascii=False))
     write("upcoming/index.html", upcoming_page(head, FOOT, INDEX_JS, exams_json, status))
@@ -408,6 +410,9 @@ def main():
     for rel, doc in static_pages(head, FOOT, CFG).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
+
+    # Dedicated HTTP 404 page for Cloudflare Pages (prevents Soft 404s; excluded from sitemap).
+    write("404.html", not_found_page(head, FOOT))
 
     write("robots.txt", f'User-agent: *\nAllow: /\nSitemap: {CFG["site_url"]}/sitemap.xml\n')
     if (ROOT / "ads.txt").exists():
