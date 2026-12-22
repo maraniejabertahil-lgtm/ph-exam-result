@@ -25,7 +25,7 @@ CSS = """
 .ex .sbtn svg{width:20px;height:20px;fill:currentColor}
 .ex .sbox{margin:8px 0}
 .ex .sbox[hidden]{display:none}
-.ex .sbox input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.ex .sbox input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);font:inherit;font-size:16px}
 .ex .mu{color:var(--mu);font-size:14px}
 .ex table{width:100%;border-collapse:collapse}
 .ex th,.ex td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;color:var(--text);vertical-align:middle}
@@ -33,22 +33,22 @@ CSS = """
 .ex th:first-child,.ex td:first-child{width:92px;white-space:nowrap;color:var(--mu)}
 .ex th.dlcol,.ex td.dlcol{width:64px;text-align:right;white-space:nowrap;padding-right:4px}
 .ex .dlbtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--g2);cursor:pointer;padding:0;transition:background-color .15s,border-color .15s,color .15s}
-.ex .dlbtn:hover{border-color:#0a7cff;color:#0a7cff;background:rgba(10,124,255,.08)}
+.ex .dlbtn:hover{border-color:var(--pri,#02344d);color:var(--pri,#02344d);background:rgba(2,52,77,.08)}
 .ex .dlbtn:active{transform:scale(.95)}
 .ex .dlbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ex-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
 .ex-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .ex-stat b{display:block;font-size:1.12rem;color:var(--text);line-height:1.2}
 .ex-stat span{display:block;font-size:12px;color:var(--mu);margin-top:2px}
-.ex-brief{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0 16px;line-height:1.68}
+.ex-brief{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px 20px;margin:14px 0 16px;line-height:1.68;box-shadow:var(--shadow-sm)}
 .ex-brief h2{font-size:1.08rem;margin:0 0 8px;color:var(--text)}
 .ex-brief h3{font-size:.98rem;margin:14px 0 6px;color:var(--text)}
 .ex-brief p,.ex-brief li{font-size:14.5px;color:var(--mu);margin:0 0 8px}
 .ex-brief p:last-child,.ex-brief ul:last-child{margin-bottom:0}
 .ex-brief ul{margin:0 0 10px;padding-left:20px}
-.ex-brief a{color:#0a7cff;font-weight:600}
+.ex-brief a{color:var(--pri,#02344d);font-weight:600}
 .ex-subnote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 12px;font-size:13.5px;color:var(--mu);line-height:1.55}
-.ex-subnote a{color:#0a7cff;font-weight:600}
+.ex-subnote a{color:var(--pri,#02344d);font-weight:600}
 .cmod{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}
 .cmod[hidden]{display:none}
 .cmod__box{width:100%;max-width:580px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
@@ -66,7 +66,7 @@ CSS = """
 .cmod__tip[hidden]{display:none}
 .cmod__btns{display:flex;flex-wrap:wrap;gap:8px}
 .cmod__btn{flex:1;min-width:130px;display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;text-decoration:none;cursor:pointer;min-height:44px;text-align:center}
-.cmod__btn--pri{background:#0a7cff;border-color:#0a7cff;color:#fff}
+.cmod__btn--pri{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}
 .cmod__btn[hidden]{display:none}
 .pagerwrap{display:flex;justify-content:flex-end;margin:10px 0 14px}
 .pager{display:flex;align-items:center;gap:6px;max-width:100%;font:600 13px system-ui}
@@ -82,7 +82,7 @@ CSS = """
 .official .pg:last-child{margin-bottom:0}
 .official .pg img{display:block;width:100%;height:auto}
 .official .pg.ph{aspect-ratio:1 / var(--page-ratio);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#4f5d6b;font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px dashed #cfd6de;box-sizing:border-box;background:linear-gradient(110deg,#f7f9fb 30%,#eef2f7 50%,#f7f9fb 70%);background-size:200% 100%;animation:phShimmer 1.8s ease-in-out infinite}
-.official .pg.ph .ph-spin{width:32px;height:32px;border-radius:50%;border:3px solid #d7e1ec;border-top-color:#2f6fe0;animation:phSpin .9s linear infinite}
+.official .pg.ph .ph-spin{width:32px;height:32px;border-radius:50%;border:3px solid #d7e1ec;border-top-color:var(--pri,#02344d);animation:phSpin .9s linear infinite}
 .official .pg.ph strong{font-size:15px;color:#1f2d3d}
 @keyframes phSpin{to{transform:rotate(360deg)}}
 @keyframes phShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
