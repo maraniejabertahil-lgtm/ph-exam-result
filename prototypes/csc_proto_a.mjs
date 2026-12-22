@@ -173,33 +173,114 @@ export function classifyAdvisory({ url, title = '', heading = '', toLine = '', s
     };
 }
 
+async function dumpSidebarLinks(page) {
+    return page.evaluate(() => {
+        const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
+        const items = [];
+        const links = document.querySelectorAll('.pcoded-navbar a, nav a, .sidebar a, a:has(.pcoded-mtext)');
+        for (const a of links) {
+            const label = clean(a.querySelector('.pcoded-mtext')?.textContent || a.textContent);
+            const rawHref = a.getAttribute('href') || '';
+            const href = a.href || '';
+            const parentText = clean(a.closest('.pcoded-hasmenu')?.querySelector(':scope > a')?.textContent || a.closest('ul.pcoded-submenu')?.previousElementSibling?.textContent || '');
+            if (label && label.length < 80) items.push({ parent: parentText, label, rawHref, href });
+        }
+        return items.slice(0, 80);
+    }).catch(() => []);
+}
+
+async function clickElementSmart(locator, label) {
+    try {
+        await locator.click({ timeout: 5000 });
+        return 'click';
+    } catch {
+        const ok = await locator.evaluate((el) => {
+            const target = el.closest('a, button, li') || el;
+            target.click();
+            return true;
+        }).catch(() => false);
+        if (!ok) throw new Error(`Failed to click ${label}`);
+        return 'js_click';
+    }
+}
+
 async function openSidebarIfCollapsed(page) {
-    const visible = await page.locator('text="Pen and Paper Test"').first().isVisible().catch(() => false);
-    if (visible) return;
-    for (const sel of ['button.navbar-toggler', '[data-toggle="collapse"]', '[data-bs-toggle="collapse"]', 'header button', 'nav button', '.sidebar-toggle', 'button:has(svg)']) {
+    await page.setViewportSize({ width: 1440, height: 900 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const inView = await page.evaluate(() => {
+        const el = Array.from(document.querySelectorAll('.pcoded-mtext, a, span')).find((e) => (e.textContent || '').trim() === 'Pen and Paper Test');
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth;
+    }).catch(() => false);
+    if (inView) return;
+    for (const sel of ['#mobile-collapse', '#mobile-collapse2', '.mobile-menu', 'a.mobile-menu', 'button.navbar-toggler', '[data-toggle="collapse"]', '[data-bs-toggle="collapse"]', '.sidebar-toggle']) {
         const el = page.locator(sel).first();
-        if (await el.isVisible().catch(() => false)) {
-            await el.click({ timeout: 4000 }).catch(() => {});
+        if ((await el.count()) > 0 && (await el.isVisible().catch(() => false))) {
+            await clickElementSmart(el, sel).catch(() => {});
             await page.waitForTimeout(400);
-            if (await page.locator('text="Pen and Paper Test"').first().isVisible().catch(() => false)) return;
+            const nowInView = await page.evaluate(() => {
+                const n = Array.from(document.querySelectorAll('.pcoded-mtext, a, span')).find((e) => (e.textContent || '').trim() === 'Pen and Paper Test');
+                if (!n) return false;
+                const r = n.getBoundingClientRect();
+                return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth;
+            }).catch(() => false);
+            if (nowInView) return;
         }
     }
 }
 
 async function navigateToCategoryPage(page, category, year, subMenu) {
     await openSidebarIfCollapsed(page);
-    const catLocator = page.getByText(category, { exact: false }).first();
-    await catLocator.waitFor({ state: 'visible', timeout: 15000 });
-    await catLocator.click();
-    await page.waitForTimeout(500);
     const targetChild = subMenu || (category === 'Pen and Paper Test' || category === 'Computer Examination' ? year : '');
+    const catLower = normText(category).toLowerCase();
+    const childLower = normText(targetChild).toLowerCase();
+
+    // Fast path: jump straight to the matching same-origin sidebar <a href>
+    const directHref = await page.evaluate(({ catL, chL }) => {
+        const clean = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const links = Array.from(document.querySelectorAll('.pcoded-navbar a, nav a, .sidebar a, a:has(.pcoded-mtext)'));
+        const isRealHref = (raw) => raw && raw !== '#' && !raw.startsWith('#') && !/^javascript:/i.test(raw);
+        for (const a of links) {
+            const raw = (a.getAttribute('href') || '').trim();
+            if (!isRealHref(raw)) continue;
+            const label = clean(a.querySelector('.pcoded-mtext')?.textContent || a.textContent);
+            const parent = clean(a.closest('.pcoded-hasmenu')?.querySelector(':scope > a')?.textContent || a.closest('ul.pcoded-submenu')?.previousElementSibling?.textContent || '');
+            if (chL) {
+                if (label === chL && (!catL || !parent || parent.includes(catL))) return a.href;
+            } else if (label === catL || label.includes(catL)) {
+                return a.href;
+            }
+        }
+        return '';
+    }, { catL: catLower, chL: childLower }).catch(() => '');
+
+    if (directHref && /^https?:/i.test(directHref)) {
+        console.log(`[proto-a] Direct nav -> ${directHref}`);
+        await page.goto(directHref, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await page.waitForTimeout(800);
+        return;
+    }
+
+    // Fallback: click pcoded category + child (with JS click fallback for off-screen sidebars)
+    const catAnchor = page.locator('.pcoded-navbar a, nav a, .sidebar a, a').filter({ hasText: category }).first();
+    await catAnchor.waitFor({ state: 'attached', timeout: 15000 });
+    const how1 = await clickElementSmart(catAnchor, category);
+    console.log(`[proto-a] Category "${category}" via ${how1}`);
+    await page.waitForTimeout(500);
     if (targetChild) {
         const escaped = targetChild.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const child = page.locator('a, li, button').filter({ hasText: new RegExp(`^\\s*>?\\s*${escaped}\\s*$`, 'i') }).first();
-        const clickable = (await child.count()) > 0 ? child : page.getByText(targetChild, { exact: true }).first();
-        await clickable.waitFor({ state: 'visible', timeout: 10000 });
-        await Promise.all([page.waitForLoadState('domcontentloaded', { timeout: 20000 }).catch(() => {}), clickable.click()]);
-        await page.waitForTimeout(700);
+        const catGroup = page.locator('.pcoded-hasmenu, li').filter({ hasText: category }).first();
+        const scopedChild = catGroup.locator('a').filter({ hasText: new RegExp(`^\\s*>?\\s*${escaped}\\s*$`, 'i') }).first();
+        const childAnchor = (await scopedChild.count()) > 0
+            ? scopedChild
+            : page.locator('.pcoded-submenu a, .pcoded-navbar a, a').filter({ hasText: new RegExp(`^\\s*>?\\s*${escaped}\\s*$`, 'i') }).first();
+        await childAnchor.waitFor({ state: 'attached', timeout: 10000 });
+        await Promise.all([
+            page.waitForLoadState('domcontentloaded', { timeout: 25000 }).catch(() => {}),
+            clickElementSmart(childAnchor, targetChild).then((how2) => console.log(`[proto-a] Child "${targetChild}" via ${how2}`)),
+        ]);
+        await page.waitForTimeout(800);
     }
 }
 
@@ -387,6 +468,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         navigationTimeoutSecs: 45,
         preNavigationHooks: [
             async ({ page }) => {
+                await page.setViewportSize({ width: 1440, height: 900 }).catch(() => {});
                 await page.route('**/*', (route) => {
                     const type = route.request().resourceType();
                     if (type === 'media') return route.abort();
@@ -459,12 +541,28 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             }
 
             if (MODE === 'recon') {
-                const homeMeta = await inspectFilterForm(page);
-                await navigateToCategoryPage(page, CATEGORY, YEAR, SUB_MENU).catch((e) => console.log('[proto-a] nav warning:', e.message));
+                const sidebarLinks = await dumpSidebarLinks(page);
+                const homeRowPreview = await page.evaluate(() => {
+                    return Array.from(document.querySelectorAll('#my-cons tbody tr, table tbody tr')).slice(0, 5).map((tr) =>
+                        Array.from(tr.querySelectorAll('td')).map((td) => (td.innerText || '').replace(/\s+/g, ' ').trim())
+                    );
+                }).catch(() => []);
+                const navError = await navigateToCategoryPage(page, CATEGORY, YEAR, SUB_MENU).then(() => '').catch((e) => {
+                    console.log('[proto-a] nav warning:', e.message);
+                    return e.message;
+                });
                 const categoryMeta = await inspectFilterForm(page);
                 if (SAVE_SCREENSHOT) await page.screenshot({ path: path.join(OUT_DIR, 'recon.png'), fullPage: true }).catch(() => {});
-                writeJson('output.json', { mode: 'recon', status: 'ok', httpStatus: status, title: pageTitle, homeMeta, categoryMeta, interceptedXhr, checkedAt: new Date().toISOString() });
-                console.log(`[proto-a] RECON OK: selects=${categoryMeta.selects.length} tables=${categoryMeta.tables.length} xhr=${interceptedXhr.length}`);
+                writeJson('output.json', {
+                    mode: 'recon', status: navError ? 'nav_warning' : 'ok', httpStatus: status, title: pageTitle,
+                    navError, landedUrl: categoryMeta.url,
+                    categoryMeta,
+                    homeRowPreview,
+                    sidebarLinks,
+                    interceptedXhr,
+                    checkedAt: new Date().toISOString(),
+                });
+                console.log(`[proto-a] RECON DONE: url=${categoryMeta.url} selects=${categoryMeta.selects.length} tables=${categoryMeta.tables.length} links=${sidebarLinks.length} xhr=${interceptedXhr.length}`);
                 return;
             }
 
