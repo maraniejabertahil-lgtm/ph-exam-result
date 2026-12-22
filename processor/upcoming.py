@@ -54,16 +54,16 @@ RING_CSS = """
 #wait{padding:8px 0 16px}
 .ringwrap{position:relative;width:min(240px,70vw);margin:20px auto 8px}
 .ringwrap svg{width:100%;height:auto;display:block}
-.trk{fill:none;stroke:#eaf1ff;stroke-width:12}
-.arc{fill:none;stroke:#2f6fe0;stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset .9s linear}
+.trk{fill:none;stroke:#e4edf2;stroke-width:12}
+.arc{fill:none;stroke:#02344d;stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset .9s linear}
 .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .pct b{font-size:2.4rem;color:var(--text);line-height:1.1}
 .prep{color:var(--mu);font-size:.95rem;margin-top:4px}
 #wexam{text-align:center;margin:12px 0 0}
-.calbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:#0a7cff;font:600 13.5px inherit;cursor:pointer;min-height:38px}
-.calbtn:hover{border-color:#0a7cff;background:rgba(10,124,255,.06)}
+.calbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--pri,#02344d);font:700 14px inherit;cursor:pointer;min-height:44px}
+.calbtn:hover{border-color:var(--pri,#02344d);background:rgba(2,52,77,.06)}
 .wcal{text-align:center;margin-top:6px}
-.ic.done{background:var(--gbg,#e8f7ee);color:var(--g2,#17924a)}
+.ic.done{background:#e7f3e8;color:#2f6f30}
 .up-info{max-width:780px;margin:26px auto 0;text-align:left}
 .up-info h2{font-size:1.15rem;margin:18px 0 6px;color:var(--text)}
 .up-info h2:first-child{margin-top:0}
@@ -71,7 +71,7 @@ RING_CSS = """
 .up-info p{margin:0 0 10px}
 .up-info ul{margin:0 0 12px;padding-left:20px}
 .up-info li{margin:4px 0}
-.up-info a{color:#0a7cff;text-decoration:none;font-weight:600}
+.up-info a{color:var(--pri,#02344d);text-decoration:none;font-weight:600}
 .up-info a:hover{text-decoration:underline}
 """
 
