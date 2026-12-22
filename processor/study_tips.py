@@ -16,7 +16,7 @@ CSS = """
 .tip-body ul{margin:0 0 14px;padding-left:22px;line-height:1.65}
 .tip-body li{margin:4px 0}
 .tip-note{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px;color:var(--mu);line-height:1.6}
-.tip-note a{color:#2f6fe0;text-decoration:none;font-weight:600}
+.tip-note a{color:var(--pri,#02344d);text-decoration:none;font-weight:600}
 .tip-note a:hover{text-decoration:underline}
 """
 
