@@ -7,16 +7,7 @@ from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
 
 E = html.escape
 
-GUIDE_CARD_CSS = """
-.r-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:20px auto 16px;text-align:left;max-width:780px;line-height:1.68}
-.r-guide h2{font-size:1.12rem;margin:0 0 8px;color:var(--text)}
-.r-guide h3{font-size:1rem;margin:14px 0 6px;color:var(--text)}
-.r-guide p,.r-guide li{font-size:14.5px;color:var(--mu);margin:0 0 8px}
-.r-guide ul{margin:0 0 10px;padding-left:20px}
-.r-guide p:last-child,.r-guide ul:last-child{margin-bottom:0}
-.r-guide a{color:#0a7cff;font-weight:600;text-decoration:none}
-.r-guide a:hover{text-decoration:underline}
-"""
+GUIDE_CARD_CSS = """.r-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:20px auto 16px;text-align:left;max-width:780px;line-height:1.68}.r-guide h2{font-size:1.12rem;margin:0 0 8px;color:var(--text)}.r-guide h3{font-size:1rem;margin:14px 0 6px;color:var(--text)}.r-guide p,.r-guide li{font-size:14.5px;color:var(--mu);margin:0 0 8px}.r-guide ul{margin:0 0 10px;padding-left:20px}.r-guide p:last-child,.r-guide ul:last-child{margin-bottom:0}.r-guide a{color:var(--pri,#02344d);font-weight:600;text-decoration:none}.r-guide a:hover{text-decoration:underline}"""
 
 
 def _when(m):
@@ -132,6 +123,7 @@ AGENCY_META = {
         ],
     },
 }
+
 
 AGENCY_GUIDES = {
     "prc": (
@@ -268,7 +260,17 @@ def results_index(head, FOOT, exams, agency="prc"):
     want = info["source_org"]
     filtered = [d for d in exams if (d["meta"].get("source_org") or "PRC").upper() == want]
     if filtered:
-        inner = '<div class="grid">' + "".join(
+        top = filtered[0]["meta"]
+        top_stat = _stat(top) or _when(top)
+        spot = (
+            '<div class="spot-banner">'
+            '<p class="spot-eye">Latest Release</p>'
+            f'<h2>{E(top["exam"])}</h2>'
+            f'<p class="spot-sub">{E(top["month"])} {E(str(top["year"]))} &middot; {E(top_stat)}</p>'
+            f'<a class="btn" href="/results/{E(top["slug"])}/">View Passers &amp; Stats &rarr;</a>'
+            '</div>'
+        )
+        inner = spot + '<div class="grid">' + "".join(
             tile("list",
                  f'{d["meta"]["exam"]} · {d["meta"]["month"]} {d["meta"]["year"]}',
                  f'{_when(d["meta"])}. {_excerpt(d["meta"])}',
@@ -337,7 +339,6 @@ def release_hub(head, FOOT, d):
     else:
         stats_line = (f'A total of <strong>{passed:,}</strong> successful examinees appear in the official '
                       f'release roster for <strong>{E(month)} {E(str(year))}</strong>.')
-
     brief = (
         '<section class="r-guide">'
         f'<h2>{E(exam)} ({E(month)} {E(str(year))}) Release Summary &amp; Next Steps</h2>'
@@ -371,11 +372,7 @@ def release_hub(head, FOOT, d):
                  f"results/{slug}/", "RELEASE", exam, sub, inner, GUIDE_CARD_CSS)
 
 
-GALLERY_CSS = """
-.scanlist{margin-top:12px}
-.scanlist figure{margin:0 0 14px;padding:6px;background:#2b2b2b;border-radius:8px}
-.scanlist img{width:100%;height:auto;display:block;background:#fff}
-"""
+GALLERY_CSS = """.scanlist{margin-top:12px}.scanlist figure{margin:0 0 14px;padding:6px;background:#2b2b2b;border-radius:8px}.scanlist img{width:100%;height:auto;display:block;background:#fff}"""
 
 
 def _gallery(paths, alt):
@@ -402,7 +399,6 @@ def topnotchers_page(head, FOOT, d):
             f'<td>{E(str(r.get("school", "")))}</td></tr>' for r in rows)
         main_content = ('<div class="tablecard"><table><thead><tr><th>Rank</th><th>Name</th><th>School</th></tr></thead>'
                         f'<tbody>{trs}</tbody></table></div>')
-
     passed = m.get("passed")
     examinees = m.get("examinees")
     stat_txt = f" Out of {examinees:,} examinees, {passed:,} passed ({passed/examinees*100:.2f}%)." if (passed and examinees) else ""
