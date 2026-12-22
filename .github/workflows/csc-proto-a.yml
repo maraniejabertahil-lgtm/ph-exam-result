@@ -1,0 +1,132 @@
+name: csc-proto-a
+
+# Standalone Prototype A (100% independent — NO Apify account, NO Facebook post, NO live deploy).
+# Delete this file and prototypes/csc_proto_a.mjs anytime to unplug completely.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to test"
+        type: choice
+        options: [recon, check_advisory, scrape]
+        default: recon
+      advisory_url:
+        description: "For check_advisory: full https://www.csc.gov.ph/examination-advisories/... URL"
+        required: false
+        default: "https://www.csc.gov.ph/examination-advisories/examination-advisory-no-20-s-2026-update-on-the-release-of-examination-results-for-the-11-october-2026-reset-cse-ppt-in-the-koronadal-city-testing-center"
+      category:
+        description: "Sidebar category on exam.csc.gov.ph"
+        type: choice
+        options:
+          - "Pen and Paper Test"
+          - "Computer Examination"
+          - "CS Digital Exam (CSDEx)"
+          - "Other Examination"
+          - "Non-CSE Exam"
+        default: "Pen and Paper Test"
+      year:
+        description: "Year (for Pen and Paper Test / Computer Examination)"
+        required: false
+        default: "2026"
+      sub_menu:
+        description: "Optional sub-menu (e.g. FOE, POE, BCLTE, CSE-FSO)"
+        required: false
+        default: ""
+      exam_date:
+        description: "For scrape: exact Date of Exam (DD Month YYYY, e.g. 08 March 2026)"
+        required: false
+        default: "08 March 2026"
+      exam_types:
+        description: "Comma-separated Type(s) of Exam (blank = all options)"
+        required: false
+        default: "CSE Professional"
+      regions:
+        description: "Comma-separated Region(s) or 'all' (default Region 1 for fast test)"
+        required: false
+        default: "Region 1"
+      save_screenshot:
+        description: "Save screenshot inside uploaded artifact"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: csc-proto-a
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Playwright Firefox browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-firefox-node22-${{ runner.os }}
+
+      - name: Install standalone Crawlee + Playwright Firefox (no repo package.json touched)
+        run: |
+          mkdir -p /tmp/csc-proto-a-run
+          cd /tmp/csc-proto-a-run
+          npm init -y >/dev/null 2>&1
+          npm pkg set type=module
+          npm install --no-audit --no-fund --silent crawlee playwright
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install firefox
+          fi
+          npx playwright install-deps firefox
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null 2>&1 || true
+
+      - name: Run Prototype A (Crawlee + Firefox + xvfb + fingerprints)
+        env:
+          PROTO_MODE: ${{ inputs.mode }}
+          ADVISORY_URL: ${{ inputs.advisory_url }}
+          CATEGORY: ${{ inputs.category }}
+          YEAR: ${{ inputs.year }}
+          SUB_MENU: ${{ inputs.sub_menu }}
+          EXAM_DATE: ${{ inputs.exam_date }}
+          EXAM_TYPES: ${{ inputs.exam_types }}
+          REGIONS: ${{ inputs.regions }}
+          SAVE_SCREENSHOT: ${{ inputs.save_screenshot && 'true' || 'false' }}
+          PROXY_URL: ${{ secrets.CSC_PROXY_URL }}
+          OUT_DIR: /tmp/csc-proto-a-out
+          CRAWLEE_STORAGE_DIR: /tmp/csc-proto-a-storage
+        run: |
+          mkdir -p "$OUT_DIR"
+          cp prototypes/csc_proto_a.mjs /tmp/csc-proto-a-run/csc_proto_a.mjs
+          cd /tmp/csc-proto-a-run
+          xvfb-run -a -s "-ac -screen 0 1920x1080x24+32 -nolisten tcp" node csc_proto_a.mjs
+
+      - name: Print summary to Job Summary
+        if: always()
+        run: |
+          echo "### Prototype A Result (\`${{ inputs.mode }}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f /tmp/csc-proto-a-out/output.json ]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            head -c 4000 /tmp/csc-proto-a-out/output.json >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No output.json generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Prototype A results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csc-proto-a-${{ inputs.mode }}-${{ github.run_id }}
+          path: /tmp/csc-proto-a-out/
+          retention-days: 7
+          if-no-files-found: warn
