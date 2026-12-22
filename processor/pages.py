@@ -1,17 +1,14 @@
-"""Static pages for PH Exam Result: Home (airy modern landing + Did I Pass search),
-About, Mission, Policies, Contact, and shared page shell.
-"""
+"""Shared layout (shell, subnavs, tiles) and content pages: Home, About, Mission, Policies, Contact, 404."""
 import html
 from datetime import datetime
 
 E = html.escape
 
 ICON = {
-    "about": '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".8"/>',
+    "cap": '<path d="M12 4L3 8.5l9 4.5 9-4.5-9-4.5z"/><path d="M7 10.5v5c0 1.8 2.2 3 5 3s5-1.2 5-3v-5"/>',
     "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
-    "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
-    "headset": '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',
-    "cap": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>',
+    "shield": '<path d="M12 3l8 3v5c0 5-3.4 9.2-8 10-4.6-.8-8-5-8-10V6l8-3z"/>',
+    "headset": '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2" y="13" width="4" height="6" rx="1"/><rect x="18" y="13" width="4" height="6" rx="1"/><path d="M20 19v1a2 2 0 0 1-2 2h-4"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     "star": '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     "school": '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5"/>',
@@ -32,7 +29,7 @@ def _icon(name):
 
 def _fb(CFG):
     url = CFG.get("facebook_url")
-    return f'<a href="{E(url)}" rel="noopener" target="_blank">our Facebook Page</a>' if url else "our Facebook Page (coming soon)"
+    return f'<a href="{E(url)}" rel="noopener" target="_blank">our Facebook Page</a>' if url else "our Facebook Page"
 
 
 LANDING_CSS = """
@@ -79,13 +76,19 @@ LANDING_CSS = """
 .tile h2{margin:0 0 6px;font-size:1.1rem;color:var(--text)}
 .tile p{margin:0 0 8px;color:var(--mu);font-size:14.5px;line-height:1.55}
 .go{color:#0a7cff;font-weight:700;font-size:14px}
+.edcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:20px;text-align:left;line-height:1.68}
+.edcard h2{margin:0 0 8px;font-size:1.18rem;color:var(--text)}
+.edcard h3{margin:16px 0 6px;font-size:1rem;color:var(--text)}
+.edcard p,.edcard li{margin:0 0 10px;color:var(--mu);font-size:14.5px}
+.edcard ul{margin:0 0 10px;padding-left:20px}
+.edcard a{color:#0a7cff;font-weight:600}
 .brandcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 16px;margin-top:18px;text-align:center}
 .brandcard h2{margin:6px 0 4px;color:var(--text)}
 .brandcard p{margin:0;color:var(--mu);font-size:14px}
 .brandcard hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}
 .copy{color:var(--mu);font-size:12.5px;margin:0}
 @media(max-width:720px){.agrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr}}
-@media(max-width:480px){.grid,.agrid{grid-template-columns:1fr}.hero{padding:24px 14px 20px}}
+@media(max-width:480px){.grid,.agrid{grid-template-columns:1fr}.hero{padding:24px 14px 20px}.edcard{padding:16px}}
 @media(prefers-color-scheme:dark){
   .hero{background:linear-gradient(180deg,rgba(10,124,255,.14),rgba(47,199,110,.06) 75%,transparent)}
   .eyebrow{color:#7cb8ff;background:rgba(10,124,255,.18)}
@@ -101,11 +104,8 @@ HOME_JS = """
   if (!sel || !inp || !rel) return;
   function mk(t, txt, c) { var e = document.createElement(t); if (txt != null) e.textContent = txt; if (c) e.className = c; return e; }
   function renderLatest() {
+    if (!exams.length) return;
     rel.replaceChildren();
-    if (!exams.length) {
-      rel.appendChild(mk("p", "New official releases will appear here automatically as soon as they are published.", "sub"));
-      return;
-    }
     exams.slice(0, 6).forEach(function(e) {
       var a = mk("a", null, "relcard");
       a.href = "/results/" + e.slug + "/";
@@ -160,10 +160,8 @@ HOME_JS = """
   }
   fetch("/data/dashboard.json").then(function(r){ return r.json(); }).then(function(d){
     exams = (d && Array.isArray(d.exams)) ? d.exams : [];
-    sel.replaceChildren();
-    if (!exams.length) {
-      var o = mk("option", "No live results yet"); o.value = ""; sel.appendChild(o);
-    } else {
+    if (exams.length) {
+      sel.replaceChildren();
       exams.forEach(function(e) {
         var o = mk("option", e.exam + " · " + e.month + " " + e.year);
         o.value = e.slug; sel.appendChild(o);
@@ -177,7 +175,42 @@ HOME_JS = """
 """
 
 
-def landing_page(head, FOOT, CFG):
+def _ssr_exam_options(exams):
+    if not exams:
+        return '<option value="">No live results listed yet</option>'
+    return "".join(
+        f'<option value="{E(d["meta"]["slug"], quote=True)}">'
+        f'{E(d["meta"]["exam"])} &middot; {E(d["meta"]["month"])} {E(str(d["meta"]["year"]))}</option>'
+        for d in exams
+    )
+
+
+def _ssr_latest_cards(exams):
+    if not exams:
+        return '<p class="sub">New official releases appear here automatically as soon as they are published by official agencies.</p>'
+    cards = []
+    for d in exams[:6]:
+        m = d["meta"]
+        slug = E(m["slug"], quote=True)
+        sub = f'{E(m["month"])} {E(str(m["year"]))}'
+        if m.get("published_on"):
+            sub += f' &middot; Released {E(m["published_on"])}'
+        passed, examinees = m.get("passed"), m.get("examinees")
+        if passed and examinees:
+            pct = min(100.0, round((passed / examinees) * 1000) / 10)
+            stat = (
+                f'<div class="rbar"><i style="width:{pct:.1f}%"></i></div>'
+                f'<div class="rstat"><span>{passed:,} / {examinees:,} passed</span>'
+                f'<strong>{pct:.1f}%</strong></div>'
+            )
+        else:
+            cnt = len(d.get("passers") or [])
+            stat = f'<p class="go">{cnt:,} passers listed &middot; View full list →</p>'
+        cards.append(f'<a class="relcard" href="/results/{slug}/"><h3>{E(m["exam"])}</h3><p class="relmeta">{sub}</p>{stat}</a>')
+    return "".join(cards)
+
+
+def landing_page(head, FOOT, CFG, exams=None):
     agencies = [
         ("cap", "PRC Licensure", "Board exam passer lists, topnotchers, passing rates, and school performance.", "/results/"),
         ("scale", "Bar & Shari'ah", "Supreme Court Bar and Shari'ah Special Bar announcements & official links.", "/results/bar/"),
@@ -202,6 +235,25 @@ def landing_page(head, FOOT, CFG):
         f'<a class="tile" href="{href}">{_icon(ic)}<h2>{title}</h2><p>{desc}</p><span class="go">{cta} →</span></a>'
         for ic, title, desc, cta, href in tiles
     )
+    ssr_opts = _ssr_exam_options(exams or [])
+    ssr_cards = _ssr_latest_cards(exams or [])
+    site_url = (CFG.get("site_url") or "https://ph-exam-result.pages.dev").rstrip("/")
+    jsonld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": "PH Exam Result",
+            "url": site_url + "/",
+            "email": "phexamresult@gmail.com",
+            "description": "Independent Philippine examination results directory, post-exam guides, and free student review tools.",
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "PH Exam Result",
+            "url": site_url + "/",
+        },
+    ]
     body = (
         f'<style>{LANDING_CSS}</style><section class="lp">'
         '<div class="hero">'
@@ -211,7 +263,7 @@ def landing_page(head, FOOT, CFG):
         'and stay updated on upcoming PRC, CSC, Bar, DOST-SEI, and PNPA releases.</p>'
         '<div class="hsearch" role="search">'
         '<div class="hsearch-row">'
-        '<select id="hsel" aria-label="Select examination"><option value="">Loading recent exams…</option></select>'
+        f'<select id="hsel" aria-label="Select examination">{ssr_opts}</select>'
         '<input id="hsq" type="search" placeholder="Did I pass? Type surname…" autocomplete="off" aria-label="Search passer surname">'
         '</div>'
         '<p class="hsearch-note" id="hsnote">Pick an exam and type at least 2 letters to check quickly.</p>'
@@ -222,7 +274,7 @@ def landing_page(head, FOOT, CFG):
         '<a class="btn btn--ghost" href="/upcoming/">Upcoming Releases</a>'
         '</div></div>'
         '<div class="sec-h"><h2>Latest Releases</h2><a href="/results/">View all results →</a></div>'
-        '<div class="relgrid" id="relbox"><p class="sub">Loading latest results…</p></div>'
+        f'<div class="relgrid" id="relbox">{ssr_cards}</div>'
         '<div class="sec-h"><h2>Exam Agencies</h2></div>'
         f'<div class="agrid">{agency_html}</div>'
         '<div class="sec-h"><h2>Featured Guides &amp; Free Tools</h2><a href="/guides/">All guides →</a></div>'
@@ -236,6 +288,22 @@ def landing_page(head, FOOT, CFG):
         '</div>'
         '<div class="sec-h"><h2>Guides &amp; Transparency</h2><a href="/about/">About Us →</a></div>'
         f'<div class="grid">{tile_html}</div>'
+        '<section class="edcard" aria-label="How PH Exam Result verifies information and frequently asked questions">'
+        '<h2>How PH Exam Result Verifies Public Announcements</h2>'
+        '<p>Every exam summary published on PH Exam Result is checked directly against official public announcements issued by Philippine government authorities—including the '
+        '<a href="https://www.prc.gov.ph" rel="noopener" target="_blank">Professional Regulation Commission (PRC)</a>, '
+        '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">Civil Service Commission (CSC)</a>, '
+        'the <a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">Supreme Court of the Philippines</a>, '
+        '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">DOST-SEI</a>, and the '
+        '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">Philippine National Police Academy</a>. '
+        'Along with fast alphabetical lookup, recent PDF releases include real cropped verification strips preserving the official document header, page number, and watermark.</p>'
+        '<h3>Frequently Asked Questions</h3>'
+        '<ul>'
+        '<li><strong>Does PH Exam Result show individual subject grades?</strong> No. Official agencies keep personal subject ratings private. To inspect your official scores after passing or failing, sign in to the issuing portal such as PRC LERIS or CSC OCSERGS using your examinee number or Notice of Admission (NOA).</li>'
+        '<li><strong>Why are my guides and tools free without sign-in?</strong> All 16 <a href="/guides/">exam guides</a>, the <a href="/books/">Academic Book Search</a>, and client-side tools like our Rating Calculator run directly in your browser without accounts or paywalls.</li>'
+        '<li><strong>Can I request a name correction or removal?</strong> Yes. Visit our <a href="/contact/">Contact Us</a> page or read our <a href="/policies/">Editorial &amp; Name Removal Policy</a> to submit a correction with your exam title and page URL.</li>'
+        '</ul>'
+        '</section>'
         '<div class="brandcard">' + _icon("cap") + '<h2>PH Exam Result</h2>'
         '<p>Independent educational directory. Always verify official results directly on the issuing government agency website.</p><hr>'
         f'<p class="copy">© {datetime.now().year} PH Exam Result · <a href="/about/">About</a> · <a href="/mission/">Mission</a> · <a href="/policies/">Policies</a> · <a href="/contact/">Contact</a></p></div>'
@@ -243,11 +311,12 @@ def landing_page(head, FOOT, CFG):
         '</section>'
     )
     return head("PH Exam Result – Philippine Board & Licensure Exam Results",
-                "Search official Philippine licensure passer lists, passing rates, schedules, and guides for PRC, CSC, Bar, DOST-SEI, and PNPA exams.") + body + FOOT
+                "Search official Philippine licensure passer lists, passing rates, schedules, and guides for PRC, CSC, Bar, DOST-SEI, and PNPA exams.",
+                jsonld=jsonld) + body + FOOT
 
 
 def _card(inner):
-    return f'<section class="card">{inner}</section>'
+    return f'<section class="card" style="line-height:1.68">{inner}</section>'
 
 
 def static_pages(head, FOOT, CFG):
@@ -255,27 +324,48 @@ def static_pages(head, FOOT, CFG):
     pages = {}
 
     pages["about/index.html"] = (
-        head("About Us – PH Exam Result", "About PH Exam Result, an independent directory of Philippine examination results.", "about/")
+        head("About Us – PH Exam Result", "About PH Exam Result, an independent directory of Philippine examination results, guides, and free examinee tools.", "about/")
         + '<h1>About Us</h1>'
         + _card(f"""
-<p>PH Exam Result is an independent online directory that helps Filipino examinees, students, and professionals access and check PRC licensure examination results and CSC civil service examination results in the Philippines.</p>
-<p>Our platform provides alphabetical lists of passers, board passing rates, topnotchers, and school performance summaries. We aim to make examination information accessible through a fast, clean, and mobile-friendly website.</p>
-<p>PH Exam Result is not affiliated with, associated with, or officially connected to the Professional Regulation Commission (PRC), the Civil Service Commission (CSC), or any government agency. All official examination results, statistics, and announcements remain the property of their respective government agencies. Visitors are encouraged to verify their results and complete official requirements through government websites.</p>
-<p>For questions, suggestions, name removal requests, or corrections, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us at {fb}.</p>
+<h2>Who We Are</h2>
+<p>PH Exam Result is an independent Philippine educational directory and examinee resource portal built to help board examinees, graduating students, parents, and working professionals navigate official examination announcements cleanly on mobile phones and desktop browsers.</p>
+<p>Checking examination announcements on release day can be overwhelming when official PDF files are dozens of pages long or portal servers experience heavy traffic. We organize public release announcements into fast, structured, alphabetical pages paired with plain-language guides so visitors know both whether their name appears on the public roll and what official administrative steps come next.</p>
+<h2>What Our Platform Covers</h2>
+<ul>
+<li><strong>Official Release Summaries &amp; Searchable Lists:</strong> Organized alphabetical rosters, Topnotchers summaries, and School Performance breakdowns for examinations announced by the Professional Regulation Commission (PRC), alongside agency hubs for the Civil Service Commission (CSC), Supreme Court Bar and Shari&#39;ah examinations, DOST-SEI Scholarships, and PNPA Cadetship notices.</li>
+<li><strong>Original Post-Exam &amp; Review Guides:</strong> Detailed walkthroughs in our <a href="/guides/">Exam Guides</a> covering LERIS initial registration, face-to-face and virtual oath-taking, CPD renewal rules, R.A. 1080 eligibility, reading PRC rating sheets, approved calculators, and scam-link protection.</li>
+<li><strong>Privacy-First Student Utilities:</strong> Browser-based calculators and real-screenshot celebration tools under <a href="/tools/">Free Tools</a> plus our open-access <a href="/books/">Academic Book Search</a>.</li>
+</ul>
+<h2>How Verification &amp; Updates Work</h2>
+<p>Each result published on PH Exam Result is cross-checked directly against the primary issuing government release before listing. Where downloadable official PDF files are published by the agency, we preserve page-scan references and direct links to the official source URL so examinees can independently double-check every entry. Pages remain hosted within a clear retention cycle and are reviewed whenever corrections are submitted.</p>
+<h2>Independence &amp; Corrections</h2>
+<p>PH Exam Result is strictly an independent informational website. We are not affiliated with, endorsed by, or connected to the PRC, CSC, Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency. Individual ratings, initial registration appointments, and certificates are handled exclusively on official agency portals.</p>
+<p>To report a typographical discrepancy, ask a question, or request a name correction or removal, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message {fb}.</p>
 """)
         + FOOT)
 
     pages["mission/index.html"] = (
-        head("Our Mission – PH Exam Result", "The mission and educational purpose of PH Exam Result.", "mission/")
+        head("Our Mission – PH Exam Result", "The mission, editorial standards, and educational purpose of PH Exam Result.", "mission/")
         + '<h1>Our Mission</h1>'
         + _card("""
-<p>PH Exam Result exists to make public licensure and civil service examination information easy to find. We publish official passer lists in alphabetical order, clearly labelled and kept up to date, so examinees can check their results quickly on any device.</p>
-<p>Our goal is accuracy, speed, and respect for the people whose names appear on these lists. We want every examinee, student, and professional to have clear, reliable information when it matters most.</p>
+<h2>Making Public Exam Information Clear, Calm, and Accessible</h2>
+<p>Waiting for national licensure or qualifying examination results is one of the most stressful milestones in a Filipino student or professional&#39;s career. PH Exam Result was created with a straightforward mission: deliver accurate, public examination information alongside practical guidance without cluttered pop-ups, paywalls, or misleading clicks.</p>
+<h2>Four Editorial Pillars That Guide Every Page</h2>
+<ul>
+<li><strong>Mobile Speed on Any Connection:</strong> Many examinees and families check results from provinces or on prepaid mobile data. Every page is built as lightweight static HTML with fast alphabetical filtering so even lists with thousands of passers open smoothly without downloading multi-megabyte PDFs just to inspect one surname.</li>
+<li><strong>Fidelity to Official Government Releases:</strong> Rather than inventing unverified predictions or retyping unverified social media rumors, we anchor every release page directly to official agency announcements and clearly separate confirmed facts from unofficial review tips.</li>
+<li><strong>Guidance Beyond the Result Name List:</strong> Seeing your name—or falling short on a first attempt—immediately raises practical questions about LERIS appointments, oath-taking schedules, OCSERGS ratings, conditional grades, or refresher course rules. Our <a href="/guides/">16 original guides</a> and <a href="/study-tips/">Study Tips</a> answer those exact questions in plain language.</li>
+<li><strong>Respect for Examinee Privacy &amp; Safety:</strong> We never ask visitors for PRC LERIS passwords, Notice of Admission (NOA) numbers, or personal payments, and we actively educate readers on spotting phishing pages through our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Result Link Safety Guide</a>.</li>
+</ul>
+<h2>Why Verified Context Matters More Than Raw Lists</h2>
+<p>Sharing a bare list of names is rarely helpful on its own. An examinee who passes immediately wonders when PRC LERIS registration opens, whether face-to-face or virtual oath-taking applies, and what original documents must be prepared. An examinee who sees conditional or non-passing results needs accurate guidance on reading rating sheets and deciding whether refresher courses apply. Every release hub and alphabetical list on PH Exam Result connects directly to step-by-step explanations and self-check tools so visitors leave with clear answers.</p>
+<h2>Continuous Improvement &amp; Accountability</h2>
+<p>We review our guides, tool formulas, and release templates regularly to keep pace with updated PRC resolutions, approved calculator lists, CPD renewal extensions, and Civil Service advisories. If you notice any detail that should be clarified, updated, or removed, our <a href="/contact/">Contact Us</a> page explains how to reach our editorial team directly for prompt verification.</p>
 """)
         + FOOT)
 
     pages["policies/index.html"] = (
-        head("Our Policies – PH Exam Result", "Privacy policy and terms of service for PH Exam Result.", "policies/")
+        head("Our Policies – PH Exam Result", "Privacy policy, terms of service, editorial accuracy, and name removal policy for PH Exam Result.", "policies/")
         + '<h1>Our Policies</h1>'
         + _card("""
 <h2 id="privacy">Privacy Policy</h2>
@@ -291,7 +381,7 @@ def static_pages(head, FOOT, CFG):
 <h2 id="terms">Terms of Service</h2>
 <p>By accessing and using PH Exam Result, visitors agree to comply with these Terms of Service.</p>
 <p>All examination results, passing rates, schedules, announcements, and educational guides published on this website are provided strictly for general informational purposes. Although we make reasonable efforts to ensure accuracy and provide updated information, we do not guarantee that all published content is complete, accurate, or free from errors or delays.</p>
-<p>Visitors are strongly encouraged to verify examination results, official ratings, schedules, and other important information directly through the Professional Regulation Commission (PRC) at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the Civil Service Commission (CSC) at <a href="https://csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>
+<p>Visitors are strongly encouraged to verify examination results, official ratings, schedules, and other important information directly through the Professional Regulation Commission (PRC) at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the Civil Service Commission (CSC) at <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>
 <p>Official examination results and lists of passers are public records issued by the respective Philippine government agencies. However, original articles, editorial content, statistical summaries, website design, and other original materials published on PH Exam Result belong to this website.</p>
 <p>PH Exam Result shall not be held responsible for any losses, damages, errors, omissions, or delays resulting from the use of information published on this website. Visitors use the information provided at their own discretion and responsibility.</p>
 """)
@@ -308,16 +398,49 @@ def static_pages(head, FOOT, CFG):
         + FOOT)
 
     pages["contact/index.html"] = (
-        head("Contact Us – PH Exam Result", "Contact PH Exam Result for questions, corrections, or name removal requests.", "contact/")
+        head("Contact Us – PH Exam Result", "Contact PH Exam Result for name corrections, removal requests, broken link reports, or general questions.", "contact/")
         + '<h1>Contact Us</h1>'
         + _card(f"""
-<p>PH Exam Result welcomes questions, suggestions, feedback, and reports regarding examination results and published information. If you find an error, need clarification, or wish to request the correction or removal of a published name, please email us at <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us directly via Facebook at {fb}.</p>
-<p>For name removal or correction requests, please include your full name as published, the examination name and date, and the URL of the page where your name appears. This information will help us identify and review your request promptly.</p>
-<p>We appreciate your feedback and are committed to maintaining accurate, reliable, and accessible examination information for our visitors.</p>
+<h2>How to Reach PH Exam Result</h2>
+<p>We welcome questions, accuracy reports, guide suggestions, and privacy or removal requests from examinees, educators, and readers. You can contact the editorial team directly by email at <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or by messaging {fb}.</p>
+<h2>Name Correction or Removal Requests</h2>
+<p>If your name appears with a spelling discrepancy compared to the official government PDF, or if you wish to request removal of an entry published on this site, please include the following details so we can review and act promptly:</p>
+<ul>
+<li><strong>Full name as currently displayed</strong> (and corrected spelling, if requesting an update)</li>
+<li><strong>Examination title, month, and year</strong> (for example, Physical Therapists Licensure Examination – December 2026)</li>
+<li><strong>Exact page URL</strong> where the name appears</li>
+</ul>
+<p>Valid correction and removal requests are reviewed against the official release record and processed as quickly as possible—typically within 24 to 72 hours of verification.</p>
+<h2>Reporting Missing Releases or Technical Issues</h2>
+<p>Notice a broken calculator button, an outdated schedule item, or a recently released board exam that has not yet appeared in our archive? Email the official government announcement link or a short note to <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> and we will inspect the issue.</p>
+<h2>Editorial Feedback &amp; Guide Suggestions</h2>
+<p>Are you preparing for a specialized PRC board, Civil Service test, Bar examination, or DOST-SEI scholarship and looking for a clearer walkthrough? Tell us which topics, requirements, or study reference questions you want covered next in our <a href="/guides/">Exam Guides</a> or improved inside our free browser tools.</p>
+<h2>Important Notice Before Messaging</h2>
+<p>PH Exam Result is an independent informational portal, <strong>not</strong> the Professional Regulation Commission (PRC), Civil Service Commission (CSC), Supreme Court, DOST-SEI, or PNPA. We cannot access private examination ratings, reset agency accounts, issue Certifications of Rating, or reschedule board oath-taking slots. Please <strong>never send</strong> your LERIS password, Notice of Admission (NOA) copy, payment receipts, or government ID photos to us. For official account resets, rating checks, or appointments, visit <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> directly.</p>
 """)
         + FOOT)
 
     return pages
+
+
+def not_found_page(head, FOOT):
+    inner = (
+        '<section class="edcard" style="text-align:center;max-width:680px;margin:24px auto;">'
+        '<p class="eyebrow">404 NOT FOUND</p>'
+        '<h1 style="margin:6px 0 10px;">Page Not Found</h1>'
+        '<p style="max-width:540px;margin:0 auto 18px;">The page you requested could not be found. It may have been moved, '
+        'had a typo in the address, or expired past our active exam retention window.</p>'
+        '<div class="hero-cta" style="margin-bottom:18px;">'
+        '<a class="btn" href="/">Go to Homepage</a>'
+        '<a class="btn btn--ghost" href="/results/">Browse Exam Results</a>'
+        '<a class="btn btn--ghost" href="/guides/">Read Exam Guides</a>'
+        '</div>'
+        '<p class="mu" style="margin-bottom:0;font-size:13.5px;">Looking for a specific board release or want to report a broken link? '
+        'Visit <a href="/upcoming/">Upcoming Releases</a> or <a href="/contact/">Contact Us</a>.</p>'
+        '</section>'
+    )
+    return head("Page Not Found (404) – PH Exam Result",
+                "The requested page was not found on PH Exam Result.", "404.html", noindex=True) + f'<style>{LANDING_CSS}</style>{inner}' + FOOT
 
 
 SUBNAV_CSS = """
