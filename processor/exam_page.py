@@ -1,24 +1,22 @@
-"""List page design: A-Z row with search; all names 200 per page with a pager;
-one-tap REAL cropped official screenshot PNG preview/save/share beside each name
-(uses /scans/<slug>/crop_index.json + official names-XXX.webp — zero fake text!);
-official-page frame below the names on the first all-names page only.
-Follows the site's light/dark mode."""
+"""Alphabetical exam list pages (/december-2026-physical-therapists/, /a/, /2/, ...).
+Includes real cropped official PDF screenshot modal (from scans/<slug>/crop_index.json),
+interactive surname search, official document viewer, and rich editorial release briefing.
+Alphabetical and paginated slices (/a/, /2/) use noindex, follow to keep canonical crawl quality clean."""
 import html
 import json
 from pages import SUBNAV_CSS, exam_subnav
 
 E = html.escape
-PER_PAGE = 200
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+PER_PAGE = 200
 
 CSS = """
-.ex{max-width:900px;margin:0 auto;color:var(--text)}
-.ex h1{font-size:1.4rem;margin:8px 0 6px}
-.ex .src{color:var(--mu);font-size:14px;margin:0 0 12px}
-.ex .src a{color:var(--g2);font-weight:600}
-.ex .tip{color:var(--mu);font-size:13px;margin:6px 0 8px}
-.ex .bar{display:flex;align-items:center;gap:8px}
-.ex .letters{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.ex{max-width:900px;margin:0 auto}
+.ex h1{font-size:1.38rem;margin:6px 0 4px;line-height:1.28}
+.ex .src{font-size:13px;color:var(--mu);margin:0 0 8px}
+.ex .tip{font-size:13px;color:var(--g2);margin:0 0 12px;font-weight:500}
+.ex .bar{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+.ex .letters{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:4px 2px 8px;scrollbar-width:thin}
 .ex .letters a,.ex .letters span{flex:0 0 auto;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--g2);font:600 13px system-ui;text-decoration:none}
 .ex .letters a.on{background:var(--g);border-color:var(--g);color:#fff}
 .ex .letters span.off{color:var(--line);border-color:var(--line)}
@@ -38,6 +36,19 @@ CSS = """
 .ex .dlbtn:hover{border-color:#0a7cff;color:#0a7cff;background:rgba(10,124,255,.08)}
 .ex .dlbtn:active{transform:scale(.95)}
 .ex .dlbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ex-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.ex-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.ex-stat b{display:block;font-size:1.12rem;color:var(--text);line-height:1.2}
+.ex-stat span{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.ex-brief{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0 16px;line-height:1.68}
+.ex-brief h2{font-size:1.08rem;margin:0 0 8px;color:var(--text)}
+.ex-brief h3{font-size:.98rem;margin:14px 0 6px;color:var(--text)}
+.ex-brief p,.ex-brief li{font-size:14.5px;color:var(--mu);margin:0 0 8px}
+.ex-brief p:last-child,.ex-brief ul:last-child{margin-bottom:0}
+.ex-brief ul{margin:0 0 10px;padding-left:20px}
+.ex-brief a{color:#0a7cff;font-weight:600}
+.ex-subnote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 12px;font-size:13.5px;color:var(--mu);line-height:1.55}
+.ex-subnote a{color:#0a7cff;font-weight:600}
 .cmod{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}
 .cmod[hidden]{display:none}
 .cmod__box{width:100%;max-width:580px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
@@ -76,7 +87,7 @@ CSS = """
 @keyframes phSpin{to{transform:rotate(360deg)}}
 @keyframes phShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.official .pg.ph,.official .pg.ph .ph-spin{animation:none}}
-@media (max-width:600px){.official .viewer{height:calc((100vw - 32px - 16px) * var(--page-ratio) + 16px)}.ex th:first-child,.ex td:first-child{width:64px}.ex th.dlcol,.ex td.dlcol{width:50px}}
+@media (max-width:600px){.official .viewer{height:calc((100vw - 32px - 16px) * var(--page-ratio) + 16px)}.ex th:first-child,.ex td:first-child{width:64px}.ex th.dlcol,.ex td.dlcol{width:50px}.ex-stats{grid-template-columns:1fr}}
 """
 
 SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>'
@@ -248,25 +259,23 @@ def letter_of(name):
     return k if k in LETTERS else "#"
 
 
-def page_path(slug, letter, n):
-    """/slug/ and /slug/2/ for all names; /slug/a/ and /slug/a/2/ for one letter."""
+def page_count(vrows):
+    return max(1, (len(vrows) + PER_PAGE - 1) // PER_PAGE)
+
+
+def page_path(slug, letter=None, n=1):
     base = f"/{slug}/" + (f"{letter.lower()}/" if letter else "")
     return base if n == 1 else f"{base}{n}/"
 
 
-def page_count(rows):
-    return max(1, -(-len(rows) // PER_PAGE))
-
-
 def letter_row(slug, rows, active=None):
-    present = {letter_of(r[1]) for r in rows}
-    out = []
+    have = {letter_of(r[1]) for r in rows}
+    out = [f'<a href="/{slug}/"' + (' class="on"' if active is None else "") + '>All</a>']
     for L in LETTERS:
-        if L in present:
-            cls = ' class="on"' if L == active else ""
-            out.append(f'<a href="{page_path(slug, L, 1)}"{cls}>{L}</a>')
+        if L in have:
+            out.append(f'<a href="/{slug}/{L.lower()}/"' + (' class="on"' if L == active else "") + f'>{L}</a>')
         else:
-            out.append(f'<span class="off">{L}</span>')
+            out.append(f'<span class="off" aria-hidden="true">{L}</span>')
     return '<nav class="letters" aria-label="Letters">' + "".join(out) + "</nav>"
 
 
@@ -308,15 +317,120 @@ def official_frame(scans, org="PRC", archived=False):
                 f'<p class="mu">Official page image scans are archived after the image retention window to keep this site fast. '
                 f'All searchable text names remain available above.</p></section>')
     else:
-        pages = (f'<div class="pg ph" role="status" aria-live="polite">'
-                 '<span class="ph-spin" aria-hidden="true"></span>'
-                 f'<strong>Loading official {org_lbl} PDF pages&hellip;</strong>'
-                 '<span>Page images are added automatically after each release. You can search and browse all names above right now.</span>'
-                 '</div>')
+        return ""
     return (f'<section class="official" id="official-frame" aria-label="Official {org_lbl} pages">'
             f'<div class="viewer">{pages}</div>'
             f'<p class="mu">Screenshots of the official {org_lbl} roll. Source: Official {org_lbl} announcement.</p>'
             "</section>")
+
+
+def _agency_label(org):
+    return {
+        "PRC": "Professional Regulation Commission (PRC)",
+        "CSC": "Civil Service Commission (CSC)",
+        "SC-BAR": "Supreme Court of the Philippines (Office of the Bar Confidant)",
+        "DOST": "DOST – Science Education Institute (DOST-SEI)",
+        "PNPA": "Philippine National Police Academy (PNPA)",
+    }.get(org, f"{org} Official Portal")
+
+
+def _agency_verify_link(org):
+    if org == "CSC":
+        return '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph (OCSERGS)</a>'
+    if org == "SC-BAR":
+        return '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>'
+    if org == "DOST":
+        return '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a>'
+    if org == "PNPA":
+        return '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>'
+    return '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph (PRC LERIS)</a>'
+
+
+def _main_briefing(m, rows):
+    slug = m["slug"]
+    exam = m["exam"]
+    month = m["month"]
+    year = m["year"]
+    org = m.get("source_org") or "PRC"
+    agency_full = _agency_label(org)
+    verify_link = _agency_verify_link(org)
+    passed = m.get("passed") or len(rows)
+    examinees = m.get("examinees")
+    has_rate = bool(passed and examinees)
+    rate_str = f"{(passed / examinees * 100):.2f}%" if has_rate else "Verified Roster"
+
+    stat_cards = (
+        '<div class="ex-stats" aria-label="Examination statistics">'
+        f'<div class="ex-stat"><b>{passed:,}</b><span>Successful Examinees Listed</span></div>'
+        + (f'<div class="ex-stat"><b>{examinees:,}</b><span>Total Examinees</span></div>'
+           if examinees else f'<div class="ex-stat"><b>{E(month)} {E(str(year))}</b><span>Examination Period</span></div>')
+        + f'<div class="ex-stat"><b>{E(rate_str)}</b><span>{"National Passing Rate" if has_rate else "Official Release Status"}</span></div>'
+        + '</div>'
+    )
+
+    rel_title = m.get("title") or f"{month} {year} {exam} Examination Results"
+    if has_rate:
+        summary_p = (
+            f'According to the official announcement issued by the {E(agency_full)}, '
+            f'<strong>{passed:,}</strong> out of <strong>{examinees:,}</strong> examinees passed the '
+            f'<strong>{E(month)} {E(str(year))} {E(exam)}</strong> examination, recording a national passing rate of '
+            f'<strong>{rate_str}</strong>. Reference announcement: <em>{E(rel_title)}</em>.'
+        )
+    else:
+        summary_p = (
+            f'This verified alphabetical directory lists <strong>{passed:,}</strong> successful examinees for the '
+            f'<strong>{E(month)} {E(str(year))} {E(exam)}</strong> announced by the {E(agency_full)}. '
+            f'Reference announcement: <em>{E(rel_title)}</em>.'
+        )
+
+    sub_links = []
+    if m.get("topnotchers") or m.get("topnotchers_scans"):
+        sub_links.append(f'<a href="/results/{E(slug)}/topnotchers/">Topnotchers list</a>')
+    if m.get("schools") or m.get("schools_scans"):
+        sub_links.append(f'<a href="/results/{E(slug)}/schools/">Performance of Schools</a>')
+    sub_links.append(f'<a href="/results/{E(slug)}/">Full Release Hub</a>')
+
+    if org == "CSC":
+        steps = (
+            '<li><strong>Verify Individual Rating via OCSERGS:</strong> Visit ' + verify_link + ' with your Examinee Number and test date details to download your individual rating breakdown.</li>'
+            '<li><strong>Claim Certificate of Eligibility (CoE):</strong> Watch your CSC Regional Office advisory on appointment slots and valid ID requirements. See our <a href="/guides/csc-exam-guide/">CSC Exam &amp; OCSERGS Guide</a>.</li>'
+        )
+    elif org == "SC-BAR":
+        steps = (
+            '<li><strong>Wait for Official Clearance &amp; Oath Notices:</strong> Monitor Supreme Court Bar Bulletins on ' + verify_link + ' for clearance deadlines and Signing of the Roll of Attorneys instructions.</li>'
+            '<li><strong>Read Next Steps:</strong> Review our <a href="/guides/bar-and-shariah-exam-guide/">Bar &amp; Shari&#39;ah Exam Guide</a> for official post-release advisories.</li>'
+        )
+    else:
+        steps = (
+            f'<li><strong>Schedule PRC LERIS Initial Registration:</strong> New {E(exam)} passers should confirm when online appointment slots open at {verify_link}. Read our step-by-step <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a>.</li>'
+            '<li><strong>Confirm Oath-Taking Schedule:</strong> Prepare formal attire and check whether your board offers face-to-face or e-OATH sessions in our <a href="/guides/prc-oath-taking-guide/">PRC Oath-Taking Guide</a>.</li>'
+            '<li><strong>Verify Individual Subject Grades &amp; Post-Exam Path:</strong> Individual subject ratings are accessible exclusively via PRC LERIS using your Notice of Admission (NOA). Check our <a href="/guides/how-to-read-prc-rating-sheet/">PRC Rating Sheet Guide</a> and <a href="/guides/post-exam-timeline-release-to-first-job/">Release-to-First-Job Timeline</a>.</li>'
+            '<li><strong>Planning a Retake?</strong> Read <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Passing Trends &amp; Retake Strategy</a> and use the <a href="/tools/rating-calculator/">Rating Calculator</a> to prioritize weak subjects.</li>'
+        )
+
+    bottom_editorial = (
+        '<section class="ex-brief" aria-label="Post-examination guide and verification FAQ">'
+        f'<h2>Next Steps &amp; Verification Guide for {E(exam)} ({E(month)} {E(str(year))})</h2>'
+        f'<ul>{steps}</ul>'
+        '<h3>Frequently Asked Questions</h3>'
+        '<ul>'
+        f'<li><strong>Where can I view related sections?</strong> Explore {" · ".join(sub_links)} or create a privacy-safe cropped celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
+        '<li><strong>How does the screenshot crop button work?</strong> Clicking the download icon beside a passer&#39;s name crops the authentic header and row directly from the published PDF page images (when available), keeping official page numbers and watermarks intact.</li>'
+        '<li><strong>Need a spelling fix or name removal?</strong> Submit the exam name, full entry, and page URL via <a href="/contact/">Contact Us</a> in line with our <a href="/policies/#removal">Name Removal Policy</a>.</li>'
+        '</ul>'
+        '</section>'
+    )
+
+    top_briefing = (
+        f'{stat_cards}'
+        '<section class="ex-brief" aria-label="Examination release overview">'
+        f'<h2>{E(month)} {E(str(year))} {E(exam)} Overview</h2>'
+        f'<p>{summary_p}</p>'
+        '<p>Use the letter buttons (A–Z) or the search icon below to locate a surname fast. Always cross-check individual examination grades and registration instructions directly on '
+        f'{verify_link} and follow our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Link Safety Guide</a> to avoid phishing sites.</p>'
+        '</section>'
+    )
+    return top_briefing, bottom_editorial
 
 
 def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
@@ -324,6 +438,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     slug, exam = m["slug"], m["exam"]
     org = m.get("source_org") or "PRC"
     is_csc = org == "CSC"
+    is_subpage = (letter is not None or n > 1)
     total = page_count(vrows)
     part = vrows[(n - 1) * PER_PAGE: n * PER_PAGE]
     has_loc = any(len(r) >= 4 for r in rows)
@@ -361,13 +476,23 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         '<a class="cmod__btn" id="cmjump" href="#official-frame" hidden>Jump to Official Pages</a>'
         '</div></div></div>'
     )
+    if not is_subpage:
+        top_briefing, bottom_editorial = _main_briefing(m, rows)
+    else:
+        top_briefing = (
+            f'<div class="ex-subnote">Showing filtered roster slice ({len(vrows):,} matching name(s), page {n} of {total}). '
+            f'View the <a href="/{E(slug)}/">complete {E(exam)} list &amp; overview</a> or check <a href="/results/{E(slug)}/">Release Summary</a>.</div>'
+        )
+        bottom_editorial = ""
+
     body = (
         f'<style>{CSS}{SUBNAV_CSS}</style>'
         '<div class="ex">'
         + (f'{exam_subnav(slug, "passers")}' if not is_csc else "")
         + f'<h1>{E(title)}</h1>'
         + f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
-        + '<p class="tip">Tip: Tap the download icon beside any name to crop the real official screenshot (with watermark &amp; page #) when indexed.</p>'
+        + top_briefing
+        + '<p class="tip">Tip: Tap the download icon beside any name to crop the real official screenshot (with watermark &amp; page #) when available.</p>'
         + f'<div class="bar">{letter_row(slug, rows, letter)}{search_btn}</div>'
         + f'{search_box}'
         + '<section style="overflow-x:auto"><table><thead><tr><th>Seq. No.</th><th>Name</th>'
@@ -377,12 +502,18 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         + f'<tbody id="tb">{name_table(part, has_loc)}</tbody></table></section>'
         + f'{pager(slug, letter, n, total)}'
         + f'{frame}'
+        + bottom_editorial
         + modal_html
         + f'<script>var DATA_URL="/data/{slug}.json",COLS={4 if has_loc else 2},CARD_META={card_meta_js},DL_ICON={dl_icon_js};{SEARCH_JS}</script>'
         '</div>'
     )
     path = page_path(slug, letter, n).strip("/") + "/"
-    return head(title, f'Official list of passers: {exam}, {m["month"]} {m["year"]}.', path) + body + FOOT
+    return head(
+        title,
+        f'Official list of passers, passing statistics, and verification guide for {exam} ({m["month"]} {m["year"]}).',
+        path,
+        noindex=is_subpage,
+    ) + body + FOOT
 
 
 def write_list_pages(write, head, FOOT, m, rows, scans=None):
