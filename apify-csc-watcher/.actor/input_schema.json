@@ -1,0 +1,54 @@
+{
+  "title": "CSC Advisory Checker Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "advisoryUrl": {
+      "title": "CSC Advisory URL",
+      "type": "string",
+      "description": "Full https://www.csc.gov.ph/examination-advisories/... URL to inspect.",
+      "editor": "textfield"
+    },
+    "useProxy": {
+      "title": "Use Apify Proxy",
+      "type": "boolean",
+      "description": "Enable Apify Proxy with session rotation on 403/blocks.",
+      "default": true
+    },
+    "proxyGroups": {
+      "title": "Proxy Groups",
+      "type": "array",
+      "description": "Leave empty for Apify default (free datacenter). Set [\"RESIDENTIAL\"] only if blocked.",
+      "editor": "stringList",
+      "default": []
+    },
+    "proxyCountry": {
+      "title": "Proxy Country Code (optional)",
+      "type": "string",
+      "description": "Optional 2-letter country code (e.g. PH) when using RESIDENTIAL proxy.",
+      "editor": "textfield",
+      "default": ""
+    },
+    "blockAssets": {
+      "title": "Block Heavy Assets",
+      "type": "boolean",
+      "description": "Blocks images, fonts, CSS, and media to save proxy bandwidth.",
+      "default": true
+    },
+    "maxRetries": {
+      "title": "Max Request Retries",
+      "type": "integer",
+      "description": "Hard cap on retries to protect free credits.",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 5
+    },
+    "saveScreenshot": {
+      "title": "Save Debug Screenshot",
+      "type": "boolean",
+      "description": "Save a screenshot to Key-Value Store (ADVISORY_SCREENSHOT) for debugging.",
+      "default": false
+    }
+  },
+  "required": ["advisoryUrl"]
+}
