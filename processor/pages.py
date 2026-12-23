@@ -240,7 +240,7 @@ def landing_page(head, FOOT, CFG, exams=None):
     )
     tiles = [
         ("book", "Study Tips", "Practical English review strategies for Philippine licensure exams.", "Read guide", "/study-tips/"),
-        ("search", "Academic Books", "Search free open-access textbooks from Internet Archive & OAPEN.", "Browse books", "/books/"),
+        ("search", "Academic Books", "Search free open-access academic textbooks and monographs from OAPEN.", "Browse books", "/books/"),
         ("shield", "Our Policies", "Privacy, terms, editorial accuracy, and name removal policy.", "Read policies", "/policies/"),
         ("headset", "Contact Us", "Report errors, ask questions, or request a name correction.", "Get in touch", "/contact/"),
     ]
@@ -250,14 +250,14 @@ def landing_page(head, FOOT, CFG, exams=None):
     )
     ssr_opts = _ssr_exam_options(exams or [])
     ssr_cards = _ssr_latest_cards(exams or [])
-    site_url = (CFG.get("site_url") or "https://ph-exam-result.pages.dev").rstrip("/")
+    site_url = (CFG.get("site_url") or "https://phexamresult.com").rstrip("/")
     jsonld = [
         {
             "@context": "https://schema.org",
             "@type": "Organization",
             "name": "PH Exam Result",
             "url": site_url + "/",
-            "email": "phexamresult@gmail.com",
+            "email": "contact@phexamresult.com",
             "description": "Independent Philippine examination results directory, post-exam guides, and free student review tools.",
         },
         {
@@ -309,7 +309,7 @@ def landing_page(head, FOOT, CFG, exams=None):
         'the <a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">Supreme Court of the Philippines</a>, '
         '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">DOST-SEI</a>, and the '
         '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">Philippine National Police Academy</a>. '
-        'Along with fast alphabetical lookup, recent PDF releases include real cropped verification strips preserving the official document header, page number, and watermark.</p>'
+        'Along with fast alphabetical lookup, recent PDF releases include viewable official document page scans whenever publicly released.</p>'
         '<h3>Frequently Asked Questions</h3>'
         '<ul>'
         '<li><strong>Does PH Exam Result show individual subject grades?</strong> No. Official agencies keep personal subject ratings private. To inspect your official scores after passing or failing, sign in to the issuing portal such as PRC LERIS or CSC OCSERGS using your examinee number or Notice of Admission (NOA).</li>'
@@ -346,13 +346,13 @@ def static_pages(head, FOOT, CFG):
 <ul>
 <li><strong>Official Release Summaries &amp; Searchable Lists:</strong> Organized alphabetical rosters, Topnotchers summaries, and School Performance breakdowns for examinations announced by the Professional Regulation Commission (PRC), alongside agency hubs for the Civil Service Commission (CSC), Supreme Court Bar and Shari&#39;ah examinations, DOST-SEI Scholarships, and PNPA Cadetship notices.</li>
 <li><strong>Original Post-Exam &amp; Review Guides:</strong> Detailed walkthroughs in our <a href="/guides/">Exam Guides</a> covering LERIS initial registration, face-to-face and virtual oath-taking, CPD renewal rules, R.A. 1080 eligibility, reading PRC rating sheets, approved calculators, and scam-link protection.</li>
-<li><strong>Privacy-First Student Utilities:</strong> Browser-based calculators and real-screenshot celebration tools under <a href="/tools/">Free Tools</a> plus our open-access <a href="/books/">Academic Book Search</a>.</li>
+<li><strong>Privacy-First Student Utilities:</strong> Browser-based calculators and celebration share-card tools under <a href="/tools/">Free Tools</a> plus our open-access <a href="/books/">Academic Book Search</a>.</li>
 </ul>
 <h2>How Verification &amp; Updates Work</h2>
 <p>Each result published on PH Exam Result is cross-checked directly against the primary issuing government release before listing. Where downloadable official PDF files are published by the agency, we preserve page-scan references and direct links to the official source URL so examinees can independently double-check every entry. Pages remain hosted within a clear retention cycle and are reviewed whenever corrections are submitted.</p>
 <h2>Independence &amp; Corrections</h2>
 <p>PH Exam Result is strictly an independent informational website. We are not affiliated with, endorsed by, or connected to the PRC, CSC, Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency. Individual ratings, initial registration appointments, and certificates are handled exclusively on official agency portals.</p>
-<p>To report a typographical discrepancy, ask a question, or request a name correction or removal, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message {fb}.</p>
+<p>To report a typographical discrepancy, ask a question, or request a name correction or removal, please email <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or message {fb}.</p>
 """)
         + FOOT)
     pages["mission/index.html"] = (
@@ -385,7 +385,7 @@ def static_pages(head, FOOT, CFG):
 <p>Google may use advertising cookies, including technologies described in its advertising policies, to serve ads to visitors. Visitors can learn more about Google's advertising practices and manage their advertising preferences through <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">Google's official website</a>.</p>
 <p>PH Exam Result's Privacy Policy does not cover third-party websites or advertising services. Visitors are encouraged to review the privacy policies of those third parties to understand their data collection and usage practices.</p>
 <p>By accessing and using our website, visitors acknowledge and agree to this Privacy Policy.</p>
-<p>For questions or concerns regarding this Privacy Policy, please email <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or message us at {fb}.</p>
+<p>For questions or concerns regarding this Privacy Policy, please email <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or message us at {fb}.</p>
 """.replace("{fb}", fb))
         + _card("""
 <h2 id="terms">Terms of Service</h2>
@@ -411,7 +411,7 @@ def static_pages(head, FOOT, CFG):
         + '<h1>Contact Us</h1>'
         + _card(f"""
 <h2>How to Reach PH Exam Result</h2>
-<p>We welcome questions, accuracy reports, guide suggestions, and privacy or removal requests from examinees, educators, and readers. You can contact the editorial team directly by email at <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> or by messaging {fb}.</p>
+<p>We welcome questions, accuracy reports, guide suggestions, and privacy or removal requests from examinees, educators, and readers. You can contact the editorial team directly by email at <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or by messaging {fb}.</p>
 <h2>Name Correction or Removal Requests</h2>
 <p>If your name appears with a spelling discrepancy compared to the official government PDF, or if you wish to request removal of an entry published on this site, please include the following details so we can review and act promptly:</p>
 <ul>
@@ -421,7 +421,7 @@ def static_pages(head, FOOT, CFG):
 </ul>
 <p>Valid correction and removal requests are reviewed against the official release record and processed as quickly as possible—typically within 24 to 72 hours of verification.</p>
 <h2>Reporting Missing Releases or Technical Issues</h2>
-<p>Notice a broken calculator button, an outdated schedule item, or a recently released board exam that has not yet appeared in our archive? Email the official government announcement link or a short note to <a href="mailto:phexamresult@gmail.com">phexamresult@gmail.com</a> and we will inspect the issue.</p>
+<p>Notice a broken calculator button, an outdated schedule item, or a recently released board exam that has not yet appeared in our archive? Email the official government announcement link or a short note to <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> and we will inspect the issue.</p>
 <h2>Editorial Feedback &amp; Guide Suggestions</h2>
 <p>Are you preparing for a specialized PRC board, Civil Service test, Bar examination, or DOST-SEI scholarship and looking for a clearer walkthrough? Tell us which topics, requirements, or study reference questions you want covered next in our <a href="/guides/">Exam Guides</a> or improved inside our free browser tools.</p>
 <h2>Important Notice Before Messaging</h2>
@@ -490,14 +490,17 @@ def results_subnav(active="prc"):
     return '<nav class="snav snav--5" aria-label="Exam agency">' + "".join(out) + "</nav>"
 
 
-def exam_subnav(slug, active):
-    """Quick icon navigation placed between the main menu and the page heading."""
+def exam_subnav(slug, active, has_topn=True, has_schools=True):
+    """Quick icon navigation placed between the main menu and the page heading.
+    Only renders tabs that actually exist so no dead 404 links are emitted."""
     s = E(slug)
-    tabs = [
-        ("passers", "list", "Successful Examinees", f"/{s}/"),
-        ("topnotchers", "star", "Topnotchers", f"/results/{s}/topnotchers/"),
-        ("schools", "school", "Performance of Schools", f"/results/{s}/schools/"),
-    ]
+    tabs = [("passers", "list", "Successful Examinees", f"/{s}/")]
+    if has_topn:
+        tabs.append(("topnotchers", "star", "Topnotchers", f"/results/{s}/topnotchers/"))
+    if has_schools:
+        tabs.append(("schools", "school", "Performance of Schools", f"/results/{s}/schools/"))
+    if len(tabs) <= 1:
+        return ""
     out = []
     for key, icon, label, href in tabs:
         cur = ' aria-current="page"' if key == active else ""
@@ -505,7 +508,8 @@ def exam_subnav(slug, active):
                f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                f'{ICON[icon]}</svg></span>')
         out.append(f'<a class="snav__item" href="{href}"{cur}>{svg}<span class="snav__lbl">{E(label)}</span></a>')
-    return '<nav class="snav" aria-label="Exam sections">' + "".join(out) + "</nav>"
+    cls = "snav snav--2" if len(tabs) == 2 else "snav"
+    return f'<nav class="{cls}" aria-label="Exam sections">' + "".join(out) + "</nav>"
 
 
 TABLE_CSS = """.tablecard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:10px 16px;margin-top:14px;text-align:left;box-shadow:var(--shadow-sm)}.tablecard table{width:100%;border-collapse:collapse}.tablecard th,.tablecard td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}.tablecard th{color:var(--mu);font-weight:600}.tablecard tr:last-child td{border-bottom:none}"""
@@ -517,7 +521,7 @@ def tile(icon, title, desc, cta="", href=None):
     return f'<a class="tile" href="{E(href)}">{inner}</a>' if href else f'<div class="tile">{inner}</div>'
 
 
-def shell(head, FOOT, title, desc, path, eyebrow, heading, sub, inner, extra_css="", main_page=False, subnav=""):
+def shell(head, FOOT, title, desc, path, eyebrow, heading, sub, inner, extra_css="", main_page=False, subnav="", noindex=False):
     """main_page=True: no eyebrow, no brand card (Upcoming Release and Exam Results main pages)."""
     eyebrow_html = "" if main_page else f'<p class="eyebrow">{E(eyebrow)}</p>'
     card_html = "" if main_page else (
@@ -528,4 +532,4 @@ def shell(head, FOOT, title, desc, path, eyebrow, heading, sub, inner, extra_css
     body = (f'<style>{LANDING_CSS}{sub_css}{extra_css}</style>{subnav}<section class="lp">'
             f'{eyebrow_html}<h1>{E(heading)}</h1><p class="sub">{E(sub)}</p>'
             f'{inner}{card_html}</section>')
-    return head(title, desc, path) + body + FOOT
+    return head(title, desc, path, noindex=noindex) + body + FOOT
