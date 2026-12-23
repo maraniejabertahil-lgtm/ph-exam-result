@@ -4,6 +4,7 @@ interactive surname search, official document viewer, and rich editorial release
 Alphabetical and paginated slices (/a/, /2/) use noindex, follow to keep canonical crawl quality clean."""
 import html
 import json
+from pathlib import Path
 from pages import SUBNAV_CSS, exam_subnav
 
 E = html.escape
@@ -97,6 +98,7 @@ SEARCH_JS = """
 (function(){
   var sb=document.getElementById("sb"),box=document.getElementById("sbox"),q=document.getElementById("q"),
       tb=document.getElementById("tb"),c=document.getElementById("c"),orig=tb.innerHTML,all=null;
+  var HAS_CROP=!!(typeof CARD_META==="object"&&CARD_META&&CARD_META.has_crop);
   var mod=document.getElementById("cmod"),modPrev=document.getElementById("cmprev"),modImg=document.getElementById("cmimg"),modX=document.getElementById("cmx");
   var modMsg=document.getElementById("cmmsg"),modMeta=document.getElementById("cmmeta"),modTip=document.getElementById("cmtip");
   var modShare=document.getElementById("cmshare"),modDl=document.getElementById("cmdl"),modPhoto=document.getElementById("cmphoto"),modJump=document.getElementById("cmjump");
@@ -135,7 +137,6 @@ SEARCH_JS = """
     cv.width=outW; cv.height=hh+gap+rh;
     var ctx=cv.getContext("2d");
     ctx.clearRect(0,0,cv.width,cv.height);
-    // Exact real pixels cropped from the official PDF page (watermark & Page # intact)
     ctx.drawImage(im,hx,hy,hw,hh,0,0,hw,hh);
     ctx.drawImage(im,rx,ry,rw,rh,0,hh+gap,rw,rh);
     var slug=String(nameStr||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"passer";
@@ -195,28 +196,30 @@ SEARCH_JS = """
       modMsg.textContent="Could not load official page "+pageNum+". Please try again.";
     }
   }
-  function closeCard(){ mod.hidden=true; }
-  modX.addEventListener("click",closeCard);
-  mod.addEventListener("click",function(ev){ if(ev.target===mod) closeCard(); });
-  modDl.addEventListener("click",function(){
-    if(!curUrl) return;
-    var a=document.createElement("a");
-    a.download=curFname;
-    a.href=curUrl;
-    document.body.appendChild(a); a.click(); a.remove();
-  });
-  modShare.addEventListener("click",function(){
-    if(!curBlob || !navigator.share) return;
-    try{
-      var f=new File([curBlob],curFname,{type:"image/png"});
-      navigator.share({files:[f],title:"Official List of Passers Screenshot"}).catch(function(){});
-    }catch(e){}
-  });
-  tb.addEventListener("click",function(ev){
-    var btn=ev.target.closest?ev.target.closest(".dlbtn"):null;
-    if(!btn) return;
-    openCard(btn.getAttribute("data-seq")||"",btn.getAttribute("data-name")||"");
-  });
+  function closeCard(){ if(mod) mod.hidden=true; }
+  if(mod && modX){
+    modX.addEventListener("click",closeCard);
+    mod.addEventListener("click",function(ev){ if(ev.target===mod) closeCard(); });
+    modDl.addEventListener("click",function(){
+      if(!curUrl) return;
+      var a=document.createElement("a");
+      a.download=curFname;
+      a.href=curUrl;
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    modShare.addEventListener("click",function(){
+      if(!curBlob || !navigator.share) return;
+      try{
+        var f=new File([curBlob],curFname,{type:"image/png"});
+        navigator.share({files:[f],title:"Official List of Passers Screenshot"}).catch(function(){});
+      }catch(e){}
+    });
+    tb.addEventListener("click",function(ev){
+      var btn=ev.target.closest?ev.target.closest(".dlbtn"):null;
+      if(!btn) return;
+      openCard(btn.getAttribute("data-seq")||"",btn.getAttribute("data-name")||"");
+    });
+  }
   if(!sb)return;
   sb.addEventListener("click",function(){var o=box.hidden;box.hidden=!o;sb.setAttribute("aria-expanded",String(o));
     if(o){q.focus();}else{q.value="";tb.innerHTML=orig;c.textContent="";}});
@@ -226,7 +229,7 @@ SEARCH_JS = """
     if(!all){all=(await (await fetch(DATA_URL)).json()).passers;}
     var r=all.filter(function(x){return x[1].split(",")[0].trim().toUpperCase().indexOf(s)===0;}).slice(0,300);
     c.textContent=r.length+" match(es) across the whole list";
-    tb.innerHTML=r.map(function(x){return "<tr><td>"+esc(x[0])+"</td><td>"+esc(x[1])+"</td>"+(COLS===4?"<td>"+esc(x[2])+"</td><td>"+esc(x[3])+"</td>":"")+dlCell(x[0],x[1])+"</tr>";}).join("");
+    tb.innerHTML=r.map(function(x){return "<tr><td>"+esc(x[0])+"</td><td>"+esc(x[1])+"</td>"+(COLS===4?"<td>"+esc(x[2])+"</td><td>"+esc(x[3])+"</td>":"")+(HAS_CROP?dlCell(x[0],x[1]):"")+"</tr>";}).join("");
   });
 })();
 (function(){
@@ -295,12 +298,12 @@ def pager(slug, letter, n, total):
             f'{back}<div class="nums">{nums}</div>{nxt}</nav></div>')
 
 
-def name_table(part, has_loc=False):
+def name_table(part, has_loc=False, has_crop=False):
     if has_loc:
         return "".join(
-            f"<tr><td>{r[0]}</td><td>{E(r[1])}</td><td>{E(r[2] if len(r) > 2 else '')}</td><td>{E(r[3] if len(r) > 3 else '')}</td>{_dl_btn(r[0], r[1])}</tr>"
+            f"<tr><td>{r[0]}</td><td>{E(r[1])}</td><td>{E(r[2] if len(r) > 2 else '')}</td><td>{E(r[3] if len(r) > 3 else '')}</td>{_dl_btn(r[0], r[1]) if has_crop else ''}</tr>"
             for r in part)
-    return "".join(f"<tr><td>{r[0]}</td><td>{E(r[1])}</td>{_dl_btn(r[0], r[1])}</tr>" for r in part)
+    return "".join(f"<tr><td>{r[0]}</td><td>{E(r[1])}</td>{_dl_btn(r[0], r[1]) if has_crop else ''}</tr>" for r in part)
 
 
 def official_frame(scans, org="PRC", archived=False):
@@ -346,7 +349,7 @@ def _agency_verify_link(org):
     return '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph (PRC LERIS)</a>'
 
 
-def _main_briefing(m, rows):
+def _main_briefing(m, rows, has_crop=False):
     slug = m["slug"]
     exam = m["exam"]
     month = m["month"]
@@ -408,14 +411,19 @@ def _main_briefing(m, rows):
             '<li><strong>Planning a Retake?</strong> Read <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Passing Trends &amp; Retake Strategy</a> and use the <a href="/tools/rating-calculator/">Rating Calculator</a> to prioritize weak subjects.</li>'
         )
 
+    crop_faq = (
+        '<li><strong>How does the screenshot crop button work?</strong> Clicking the download icon beside a passer&#39;s name crops the authentic header and row directly from the published PDF page images, keeping official page numbers and watermarks intact.</li>'
+        if has_crop else ""
+    )
+
     bottom_editorial = (
         '<section class="ex-brief" aria-label="Post-examination guide and verification FAQ">'
         f'<h2>Next Steps &amp; Verification Guide for {E(exam)} ({E(month)} {E(str(year))})</h2>'
         f'<ul>{steps}</ul>'
         '<h3>Frequently Asked Questions</h3>'
         '<ul>'
-        f'<li><strong>Where can I view related sections?</strong> Explore {" · ".join(sub_links)} or create a privacy-safe cropped celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
-        '<li><strong>How does the screenshot crop button work?</strong> Clicking the download icon beside a passer&#39;s name crops the authentic header and row directly from the published PDF page images (when available), keeping official page numbers and watermarks intact.</li>'
+        f'<li><strong>Where can I view related sections?</strong> Explore {" · ".join(sub_links)} or create a privacy-safe celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
+        f'{crop_faq}'
         '<li><strong>Need a spelling fix or name removal?</strong> Submit the exam name, full entry, and page URL via <a href="/contact/">Contact Us</a> in line with our <a href="/policies/#removal">Name Removal Policy</a>.</li>'
         '</ul>'
         '</section>'
@@ -433,7 +441,7 @@ def _main_briefing(m, rows):
     return top_briefing, bottom_editorial
 
 
-def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
+def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False):
     """One page. letter=None means all names; vrows are the names shown on this view."""
     slug, exam = m["slug"], m["exam"]
     org = m.get("source_org") or "PRC"
@@ -442,6 +450,8 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
     total = page_count(vrows)
     part = vrows[(n - 1) * PER_PAGE: n * PER_PAGE]
     has_loc = any(len(r) >= 4 for r in rows)
+    has_topn = bool(m.get("topnotchers") or m.get("topnotchers_scans"))
+    has_schools = bool(m.get("schools") or m.get("schools_scans"))
     title = f'{exam} Results: {m["month"]} {m["year"]} List of Passers'
     if letter:
         title += f" · Names starting with {letter}"
@@ -452,6 +462,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         "org": org,
         "exam": exam,
         "has_scans": bool(m.get("scans")),
+        "has_crop": bool(has_crop),
     }
     card_meta_js = json.dumps(card_meta).replace("</", "<\\/")
     dl_icon_js = json.dumps(DL_SVG).replace("</", "<\\/")
@@ -475,9 +486,9 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         '<a class="cmod__btn" id="cmphoto" href="/tools/share-card/" hidden>Add My Photo (MyDay / FB)</a>'
         '<a class="cmod__btn" id="cmjump" href="#official-frame" hidden>Jump to Official Pages</a>'
         '</div></div></div>'
-    )
+    ) if has_crop else ""
     if not is_subpage:
-        top_briefing, bottom_editorial = _main_briefing(m, rows)
+        top_briefing, bottom_editorial = _main_briefing(m, rows, has_crop=has_crop)
     else:
         top_briefing = (
             f'<div class="ex-subnote">Showing filtered roster slice ({len(vrows):,} matching name(s), page {n} of {total}). '
@@ -485,21 +496,26 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
         )
         bottom_editorial = ""
 
+    tip_html = (
+        '<p class="tip">Tip: Tap the download icon beside any name to crop the real official screenshot (with watermark &amp; page #).</p>'
+        if has_crop else ""
+    )
+
     body = (
         f'<style>{CSS}{SUBNAV_CSS}</style>'
         '<div class="ex">'
-        + (f'{exam_subnav(slug, "passers")}' if not is_csc else "")
+        + (f'{exam_subnav(slug, "passers", has_topn=has_topn, has_schools=has_schools)}' if not is_csc else "")
         + f'<h1>{E(title)}</h1>'
-        + f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a></p>'
+        + f'<p class="src">Source: <a href="{E(m["source"])}" rel="nofollow noopener" target="_blank">Official {E(org)} announcement</a></p>'
         + top_briefing
-        + '<p class="tip">Tip: Tap the download icon beside any name to crop the real official screenshot (with watermark &amp; page #) when available.</p>'
+        + tip_html
         + f'<div class="bar">{letter_row(slug, rows, letter)}{search_btn}</div>'
         + f'{search_box}'
         + '<section style="overflow-x:auto"><table><thead><tr><th>Seq. No.</th><th>Name</th>'
         + ("<th>Region</th><th>Testing Center</th>" if has_loc else "")
-        + '<th class="dlcol">Card</th>'
+        + ('<th class="dlcol">Card</th>' if has_crop else "")
         + '</tr></thead>'
-        + f'<tbody id="tb">{name_table(part, has_loc)}</tbody></table></section>'
+        + f'<tbody id="tb">{name_table(part, has_loc, has_crop)}</tbody></table></section>'
         + f'{pager(slug, letter, n, total)}'
         + f'{frame}'
         + bottom_editorial
@@ -519,6 +535,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame=""):
 def write_list_pages(write, head, FOOT, m, rows, scans=None):
     """Writes every page of one list (all names, then each letter that has names).
     Returns the site paths, for the sitemap."""
+    has_crop = (Path(__file__).resolve().parent.parent / "scans" / m["slug"] / "crop_index.json").exists()
     urls = []
     views = [(None, rows)] + [(L, [r for r in rows if letter_of(r[1]) == L]) for L in LETTERS]
     for letter, vrows in views:
@@ -527,6 +544,6 @@ def write_list_pages(write, head, FOOT, m, rows, scans=None):
         for n in range(1, page_count(vrows) + 1):
             frame = official_frame(scans, m.get("source_org") or "PRC", archived=bool(m.get("scans_archived"))) if (letter is None and n == 1) else ""
             p = page_path(m["slug"], letter, n)
-            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame))
+            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame, has_crop=has_crop))
             urls.append(p)
     return urls
