@@ -16,7 +16,7 @@ Every official **Performance of Schools** table published by PRC separates each 
 
 | Group | Typical Trend Across Most Philippine Boards | Why It Happens |
 | --- | --- | --- |
-| **First Timers** | Consistently higher pass rate (often 15–35 points above national average in well-aligned programs) | Concepts from undergraduate courses and internships are still fresh, and review schedules usually run uninterrupted. |
+| **First Timers** | Consistently higher pass rate than the blended national figure in well-aligned programs | Concepts from undergraduate courses and internships are still fresh, and review schedules usually run uninterrupted. |
 | **Repeaters** | Often lower pass rate | Many repeaters work full-time while studying, carry anxiety from a previous attempt, or skip fixing their weakest subjects. |
 | **Overall National Rate** | Blended average of both groups | Large repeater backlogs from prior years mathematically pull the headline national percentage downward. |
 
@@ -32,9 +32,10 @@ Repeating a board exam and studying the exact same review notes rarely produces 
 
 ## When a Refresher Course Becomes Mandatory
 
-Several Philippine regulatory laws impose a limit on consecutive failed attempts before requiring an accredited **refresher course** (typically after **two or three failed attempts**, depending on the profession):
+Several Philippine professional regulatory laws impose a limit on consecutive failed attempts before requiring an accredited **refresher course**, though rules differ sharply by board:
 
-- Exact thresholds differ by profession—for example, Civil Engineering, Nursing, Accountancy, Criminology, Architecture, Medicine, and Dentistry each enforce specific Republic Act provisions and PRC Board Resolutions.
+- **Professions with strict statutory refresher rules:** For example, **Accountancy** (R.A. 9298) requires a 24-unit accredited refresher course after **two failed complete CPA board attempts**; **Dentistry** (R.A. 9484) mandates a six-month refresher course after **three failed attempts**; and **Medicine** and **Architecture** also enforce statutory refresher or remedial rules after repeated failures.
+- **Professions without a blanket statutory mandate:** By contrast, boards such as **Civil Engineering** do not carry a blanket statutory refresher-course mandate for repeaters—though examinees should still confirm current PRC Board Resolutions before filing.
 - If you are approaching a multiple-attempt threshold, check your board's current resolution on [prc.gov.ph](https://www.prc.gov.ph) and confirm accredited refresher institutions **before** submitting a LERIS re-examination application.
 
 ## Practical Retake Action Plan (Before You File Again)
