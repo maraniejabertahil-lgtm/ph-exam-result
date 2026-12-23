@@ -1,6 +1,7 @@
 """Exam Results: release list (/results/, /results/csc/, /results/bar/, /results/dost/, /results/pnpa/),
 release hubs (/results/<slug>/), and populated Topnotchers & Performance of Schools pages.
-Empty placeholder subpages (without rows or scans) are skipped so every page carries real value."""
+Empty placeholder subpages (without rows or scans) are skipped so every page carries real value.
+Scan-only Topnotchers / Schools pages carry noindex, follow so templated image-only pages stay out of the index."""
 import html
 from datetime import datetime
 from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
@@ -16,6 +17,14 @@ def _when(m):
         return t.strftime("%d %B, %Y").lstrip("0")
     except ValueError:
         return m.get("updated", "")
+
+
+def _date_label(m):
+    pub = (m.get("published_on") or "").strip()
+    if pub:
+        return f"Released {pub}"
+    w = _when(m)
+    return f"Updated {w}" if w else ""
 
 
 def _has_stat(m):
@@ -57,9 +66,10 @@ AGENCY_META = {
         "title": "CSC Exam Results",
         "path": "results/csc/",
         "source_org": "CSC",
-        "empty_title": "Civil Service Examination Results",
+        "empty_title": "Civil Service Examination Portal",
         "empty_body": (
-            'No recent CSC releases are currently listed in this window. '
+            'Your verification guide and release portal for Philippine Civil Service Examinations. '
+            'New passer lists appear here after each release cycle. '
             'For official passers lists, individual ratings (OCSERGS), and verification of eligibility, '
             'visit the Civil Service Commission directly at '
             '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.'
@@ -75,9 +85,9 @@ AGENCY_META = {
         "title": "Bar & Shari'ah Exam Results",
         "path": "results/bar/",
         "source_org": "SC-BAR",
-        "empty_title": "Supreme Court Bar &amp; Shari'ah Examinations",
+        "empty_title": "Supreme Court Bar &amp; Shari'ah Examination Portal",
         "empty_body": (
-            'No Bar or Shari&#39;ah examination release is listed in the current display window yet. '
+            'Track Philippine Bar and Shari&#39;ah Special Bar Examination cycles, schedules, and post-release verification steps. '
             'Official Bar bulletins, notices, and passers lists are issued by the Supreme Court of the Philippines at '
             '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>.'
         ),
@@ -92,9 +102,9 @@ AGENCY_META = {
         "title": "DOST-SEI Scholarship Results",
         "path": "results/dost/",
         "source_org": "DOST",
-        "empty_title": "DOST-SEI Scholarship Qualifiers",
+        "empty_title": "DOST-SEI Scholarship Portal",
         "empty_body": (
-            'No DOST-SEI qualifier list is listed in the current display window yet. '
+            'Reference portal for DOST-SEI undergraduate and junior-level STEM scholarship cycles and qualifier verification steps. '
             'Check official scholarship announcements directly at '
             '<a href="https://science-scholarships.ph/" rel="noopener" target="_blank">science-scholarships.ph</a> '
             'and <a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a>.'
@@ -110,9 +120,9 @@ AGENCY_META = {
         "title": "PNPA (PNPACAT) Results",
         "path": "results/pnpa/",
         "source_org": "PNPA",
-        "empty_title": "PNPA Cadet Admission Test Results",
+        "empty_title": "PNPA Cadet Admission Test Portal",
         "empty_body": (
-            'No PNPACAT release is listed in the current display window yet. '
+            'Reference portal for PNPA Cadet Admission Test (PNPACAT) screening stages, timelines, and verification steps. '
             'Official Philippine National Police Academy notices and passers lists are published at '
             '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>.'
         ),
@@ -261,7 +271,7 @@ def results_index(head, FOOT, exams, agency="prc"):
     filtered = [d for d in exams if (d["meta"].get("source_org") or "PRC").upper() == want]
     if filtered:
         top = filtered[0]["meta"]
-        top_stat = _stat(top) or _when(top)
+        top_stat = _stat(top) or _date_label(top)
         spot = (
             '<div class="spot-banner">'
             '<p class="spot-eye">Latest Release</p>'
@@ -273,7 +283,7 @@ def results_index(head, FOOT, exams, agency="prc"):
         inner = spot + '<div class="grid">' + "".join(
             tile("list",
                  f'{d["meta"]["exam"]} · {d["meta"]["month"]} {d["meta"]["year"]}',
-                 f'{_when(d["meta"])}. {_excerpt(d["meta"])}',
+                 f'{_date_label(d["meta"])}. {_excerpt(d["meta"])}',
                  "View results", f'/results/{d["meta"]["slug"]}/')
             for d in filtered) + "</div>"
     else:
@@ -290,9 +300,9 @@ def results_index(head, FOOT, exams, agency="prc"):
             f'<h2 style="margin-top:0;">{info["empty_title"]}</h2>'
             f'<p class="mu" style="line-height:1.65;">{info["empty_body"]}</p>'
             + bhtml
-            + '<p class="mu" style="margin-bottom:0;line-height:1.6;">While waiting for new announcements, '
-              'browse our <a href="/study-tips/">Study Tips</a> or search free references in the '
-              '<a href="/books/">Academic Book Search</a>.</p>'
+            + '<p class="mu" style="margin-bottom:0;line-height:1.6;">Explore our '
+              '<a href="/study-tips/">Study Tips</a> or search free references in the '
+              '<a href="/books/">Academic Book Search</a> while tracking upcoming announcements.</p>'
             '</div>'
         )
     inner += AGENCY_GUIDES.get(key, "")
@@ -314,20 +324,28 @@ def release_hub(head, FOOT, d):
     schools = m.get("schools") or []
     has_topn = bool(topn or m.get("topnotchers_scans"))
     has_schools = bool(schools or m.get("schools_scans"))
+    archived = bool(m.get("scans_archived"))
+    verify_host = {
+        "CSC": "csc.gov.ph",
+        "SC-BAR": "sc.judiciary.gov.ph",
+        "DOST": "sei.dost.gov.ph",
+        "PNPA": "pnpa.edu.ph",
+    }.get(org, "prc.gov.ph")
+    missing_lbl = f"Official PDF scans archived — verify at {verify_host}" if archived else "Not released for this board"
     extra_cards = "" if is_csc else (
-        (tile("star", "Topnotchers", f"{len(topn) or 'Official scans'} listed" if has_topn else "Not released separately",
+        (tile("star", "Topnotchers", f"{len(topn)} ranked" if topn else "Official scans available",
               "Open", f"/results/{slug}/topnotchers/") if has_topn
-         else tile("star", "Topnotchers", "Not released for this board"))
-        + (tile("school", "Performance of Schools", f"{len(schools) or 'Official scans'} available" if has_schools else "Not released separately",
+         else tile("star", "Topnotchers", missing_lbl))
+        + (tile("school", "Performance of Schools", f"{len(schools)} schools" if schools else "Official scans available",
                 "Open", f"/results/{slug}/schools/") if has_schools
-           else tile("school", "Performance of Schools", "Not released for this board"))
+           else tile("school", "Performance of Schools", missing_lbl))
     )
     cards = (
         '<div class="grid">'
         + tile("list", "List of Successful Examinees", f'{len(d["passers"]):,} names', "Open", f"/{slug}/")
         + extra_cards
         + "</div>")
-    sub = f'{month} {year}.' + (f' {_stat(m)}.' if _has_stat(m) else "") + f' Updated {_when(m)}.'
+    sub = f'{month} {year}.' + (f' {_stat(m)}.' if _has_stat(m) else "") + (f' {_date_label(m)}.' if _date_label(m) else "")
 
     passed = m.get("passed") or len(d["passers"])
     examinees = m.get("examinees")
@@ -344,7 +362,7 @@ def release_hub(head, FOOT, d):
         f'<h2>{E(exam)} ({E(month)} {E(str(year))}) Release Summary &amp; Next Steps</h2>'
         f'<p>Reference official announcement: <em>{E(rel_title)}</em>. {stats_line} '
         'Official rosters are organized alphabetically so you can search any surname cleanly on mobile or desktop '
-        'and crop an official verification strip from available official document pages.</p>'
+        'and view official document pages while archived scans remain available.</p>'
         '<h3>What Passers Should Do After Checking Results</h3>'
         '<ul>'
         '<li><strong>Verify Individual Subject Ratings:</strong> Individual grades are released strictly via the official agency portal '
@@ -360,9 +378,9 @@ def release_hub(head, FOOT, d):
         '<h3>Frequently Asked Questions for This Release</h3>'
         '<ul>'
         '<li><strong>Are individual subject ratings listed on this page?</strong> No. Official agencies do not publish examinee grades publicly; sign in to <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the agency portal using your NOA number.</li>'
-        '<li><strong>How can I save a verified screenshot of my name?</strong> Open the alphabetical <a href="/' + E(slug) + '/">List of Successful Examinees</a> and click the download icon beside your row (when official document pages are available) or create a privacy-safe card in <a href="/tools/share-card/">Share Card Maker</a>.</li>'
+        '<li><strong>How can I create a celebration graphic?</strong> Open the alphabetical <a href="/' + E(slug) + '/">List of Successful Examinees</a> to check your entry, or create a privacy-safe card in <a href="/tools/share-card/">Share Card Maker</a>.</li>'
         '</ul>'
-        f'<p>Primary source: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>. '
+        f'<p>Primary source: <a href="{E(m["source"])}" rel="nofollow noopener" target="_blank">Official {E(org)} announcement</a>. '
         'Need a spelling correction or entry removal? Visit <a href="/contact/">Contact Us</a>.</p>'
         '</section>'
     )
@@ -391,6 +409,7 @@ def topnotchers_page(head, FOOT, d):
     org = m.get("source_org") or "PRC"
     rows = m.get("topnotchers") or []
     scans = m.get("topnotchers_scans") or []
+    has_schools = bool(m.get("schools") or m.get("schools_scans"))
     if scans:
         main_content = _gallery(scans, f"{exam} Topnotchers")
     else:
@@ -422,14 +441,16 @@ def topnotchers_page(head, FOOT, d):
         'read our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a> and <a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a>, '
         'read <a href="/guides/how-to-read-prc-rating-sheet/">How to Read Your PRC Rating Sheet</a>, or test weighted percentages in the '
         '<a href="/tools/rating-calculator/">Board Exam Rating Calculator</a>. '
-        f'Official reference: <a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>.</p>'
+        f'Official reference: <a href="{E(m["source"])}" rel="nofollow noopener" target="_blank">Official {E(org)} announcement</a>.</p>'
         '</section>'
     )
     inner = main_content + brief + f'<a class="btn" href="/results/{slug}/">Back to {E(exam)} Hub</a>'
     return shell(head, FOOT, f'Topnotchers · {exam} {month} {year} – PH Exam Result',
                  f'Official topnotchers and highest-ranking examinees for {exam}, {month} {year}.',
                  f"results/{slug}/topnotchers/", "TOPNOTCHERS", "Topnotchers", f'{exam}, {month} {year}',
-                 inner, TABLE_CSS + GUIDE_CARD_CSS, subnav=exam_subnav(slug, "topnotchers"))
+                 inner, TABLE_CSS + GUIDE_CARD_CSS,
+                 subnav=exam_subnav(slug, "topnotchers", has_topn=True, has_schools=has_schools),
+                 noindex=bool(scans and not rows))
 
 
 def schools_page(head, FOOT, d):
@@ -441,6 +462,7 @@ def schools_page(head, FOOT, d):
     org = m.get("source_org") or "PRC"
     rows = m.get("schools") or []
     scans = m.get("schools_scans") or []
+    has_topn = bool(m.get("topnotchers") or m.get("topnotchers_scans"))
     if scans:
         main_content = _gallery(scans, f"{exam} Performance of Schools")
     else:
@@ -473,14 +495,16 @@ def schools_page(head, FOOT, d):
         'explore <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Passing Trends</a>, '
         'understand <a href="/guides/how-board-passing-rates-work/">How Board Passing Rates Work</a>, or browse free academic references in the '
         '<a href="/books/">Academic Book Search</a>. Official reference: '
-        f'<a href="{E(m["source"])}" rel="nofollow">Official {E(org)} announcement</a>.</p>'
+        f'<a href="{E(m["source"])}" rel="nofollow noopener" target="_blank">Official {E(org)} announcement</a>.</p>'
         '</section>'
     )
     inner = main_content + brief + f'<a class="btn" href="/results/{slug}/">Back to {E(exam)} Hub</a>'
     return shell(head, FOOT, f'Performance of Schools · {exam} {month} {year} – PH Exam Result',
                  f'School performance breakdown and institutional passing rates for {exam}, {month} {year}.',
                  f"results/{slug}/schools/", "PERFORMANCE", "Performance of Schools", f'{exam}, {month} {year}',
-                 inner, TABLE_CSS + GUIDE_CARD_CSS, subnav=exam_subnav(slug, "schools"))
+                 inner, TABLE_CSS + GUIDE_CARD_CSS,
+                 subnav=exam_subnav(slug, "schools", has_topn=has_topn, has_schools=True),
+                 noindex=bool(scans and not rows))
 
 
 def exam_results_pages(head, FOOT, d):
