@@ -385,14 +385,16 @@ def main():
     exams.sort(key=lambda d: d["meta"].get("updated", ""), reverse=True)
     archived_scans = 0
     for d in exams:
-        if not scans_live(d["meta"]):
-            m = dict(d["meta"])
+        m = dict(d["meta"])
+        if m.get("exam") == "Radiologic Technologists (Radiologic Technologists)":
+            m["exam"] = "Radiologic Technologists"
+        if not scans_live(m):
             m["scans"] = []
             m["topnotchers_scans"] = []
             m["schools_scans"] = []
             m["scans_archived"] = True
-            d["meta"] = m
             archived_scans += 1
+        d["meta"] = m
     print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window; {archived_scans} with scans archived (>{SCAN_RETENTION.days}d)")
 
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
@@ -413,7 +415,7 @@ def main():
     for d in exams:
         m, rows = d["meta"], d["passers"]
         label = f'{m["exam"]} · {m["month"]} {m["year"]}'
-        shutil.copy(ROOT / "data" / f'{m["slug"]}.json', SITE / "data" / f'{m["slug"]}.json')
+        write(f'data/{m["slug"]}.json', json.dumps({"meta": m, "passers": rows}, ensure_ascii=False, separators=(",", ":")))
         # Letter files for this examination only (one examination is shown at a time)
         per = {L: [] for L in LETTERS}
         for r in rows:
