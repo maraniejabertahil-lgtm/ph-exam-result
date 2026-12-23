@@ -1,8 +1,8 @@
-// Standalone NAPOLCOM Prototype A1 for GitHub Actions (zero repo deps, zero CSC files touched).
-// Mirrors prototypes/csc_proto_a.mjs with plug-in/plug-out switches and sockets.
+// Standalone NAPOLCOM Prototype A1 for GitHub Actions (Crawlee v4 + Playwright Firefox + xvfb).
+// Zero repo deps, zero CSC files touched. Delete this file and .github/workflows/napo-proto-a1.yml to unplug.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PlaywrightCrawler, ProxyConfiguration } from 'crawlee';
+import { PlaywrightCrawler, ProxyConfiguration, playwrightBrowserPool, handleCloudflareChallengeHook } from 'crawlee';
 import { firefox } from 'playwright';
 
 const OUT_DIR = process.env.OUT_DIR || '/tmp/napo-proto-a1-out';
@@ -300,28 +300,28 @@ const allPassers = [];
 const pageReports = [];
 let challengeClearedOnce = false;
 
+const browserPool = playwrightBrowserPool({
+    launchContext: { launcher: firefox },
+    headless: false,
+    maxOpenPagesPerBrowser: 1,
+    useFingerprints: SOCKETS.fingerprints,
+    fingerprintOptions: {
+        fingerprintGeneratorOptions: { browsers: ['firefox'], operatingSystems: ['linux', 'windows'] },
+    },
+});
+
 const crawler = new PlaywrightCrawler({
     proxyConfiguration,
-    useSessionPool: true,
-    persistCookiesPerSession: true,
-    sessionPoolOptions: { maxPoolSize: 5 },
+    browserPool,
+    saveResponseCookies: true,
     maxRequestRetries: MAX_RETRIES,
     maxConcurrency: 1,
     maxRequestsPerCrawl: MAX_PAGES,
     requestHandlerTimeoutSecs: 120,
     navigationTimeoutSecs: 45,
-    browserPoolOptions: {
-        useFingerprints: SOCKETS.fingerprints,
-        fingerprintOptions: {
-            fingerprintGeneratorOptions: { browsers: ['firefox'], operatingSystems: ['linux', 'windows'] },
-        },
-    },
-    launchContext: {
-        launcher: firefox,
-        launchOptions: { headless: false },
-    },
     preNavigationHooks: [
         async ({ page }) => {
+            await page.setViewportSize({ width: 1440, height: 900 }).catch(() => {});
             if (!SOCKETS.blockAssetsAfterClear) return;
             await page.route('**/*', (route) => {
                 if (!challengeClearedOnce) return route.continue();
@@ -333,9 +333,13 @@ const crawler = new PlaywrightCrawler({
             });
         },
     ],
+    postNavigationHooks: [
+        handleCloudflareChallengeHook(),
+    ],
     async requestHandler({ request, response, page, session, enqueueLinks }) {
         const initStatus = response ? response.status() : 0;
         const res = await waitForChallengeClear(page, initStatus);
+        console.log(`[napo-a1] HTTP ${initStatus} | state=${res.state} | title="${res.title}" | cf_clearance=${res.hasCfClearance}`);
 
         if (SAVE_SCREENSHOT && pageReports.length === 0) {
             const pngName = res.cleared ? 'page.png' : 'blocked.png';
@@ -440,7 +444,11 @@ const crawler = new PlaywrightCrawler({
     },
 });
 
-await crawler.run([TARGET_URL]);
+try {
+    await crawler.run([TARGET_URL]);
+} finally {
+    await browserPool.destroy().catch(() => {});
+}
 
 if (MODE === 'scrape' && pageReports.length > 0) {
     const compact = allPassers.map((p, i) => [i + 1, p.fullName, p.examineeNo, p.category]);
