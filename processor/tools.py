@@ -389,11 +389,11 @@ def _share_card(head, FOOT):
     <p class="mu" style="font-size:13px;margin:8px 0 12px">Cards only use names verified on the official list above — manual name, date, and Seq. No. typing is disabled.</p>
 
     <div class="t-tabs" role="tablist" aria-label="Share card style">
-      <button type="button" class="t-tab is-on" id="sc-tab-roll" role="tab" aria-selected="true" aria-controls="sc-pane-roll">Photo + Official Strip (MyDay / FB)</button>
-      <button type="button" class="t-tab" id="sc-tab-card" role="tab" aria-selected="false" aria-controls="sc-pane-card">Classic "I Passed!" Card</button>
+      <button type="button" class="t-tab is-on" id="sc-tab-card" role="tab" aria-selected="true" aria-controls="sc-pane-card">Classic "I Passed!" Card</button>
+      <button type="button" class="t-tab" id="sc-tab-roll" role="tab" aria-selected="false" aria-controls="sc-pane-roll">Photo + Official Strip (MyDay / FB)</button>
     </div>
 
-    <div id="sc-pane-roll" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-roll">
+    <div id="sc-pane-roll" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-roll" hidden>
       <div class="t-file">
         <label class="t-btn t-btn--pri" for="rl-photo">3. Upload Your Photo</label>
         <input id="rl-photo" type="file" accept="image/*">
@@ -440,7 +440,7 @@ def _share_card(head, FOOT):
       </div>
     </div>
 
-    <div id="sc-pane-card" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-card" hidden>
+    <div id="sc-pane-card" class="t-pane" role="tabpanel" aria-labelledby="sc-tab-card">
       <div class="t-cols">
         <div>
           <label class="t-lbl" for="sc-theme">Color Theme</label>
@@ -472,7 +472,7 @@ def _share_card(head, FOOT):
 
   <section class="card t-info">
     <h2>Real Official Screenshots &amp; Anti-Fake Protection</h2>
-    <p>On the Photo + Official Strip tab, this tool captures your verified entry directly from the official release document (preserving the official seal and page reference) — no fake text is redrawn. Manual name, Seq. No., and date inputs are disabled everywhere on this page.</p>
+    <p>On the Photo + Official Strip tab, this tool captures your verified entry directly from the official release document when indexed (preserving the official seal and page reference) — no fake text is redrawn. Manual name, Seq. No., and date inputs are disabled everywhere on this page.</p>
     <ul>
       <li><strong>Android phones:</strong> Tap <em>Download PNG</em> (saves to Downloads, which appears inside Gallery) or <em>Save to Photos / Share</em> to post straight to FB/IG.</li>
       <li><strong>iPhone &amp; iPad:</strong> Tap <em>Save to Photos / Share</em> &rarr; choose <em>Save Image</em>, or press &amp; hold the preview image &rarr; <em>Save to Photos</em>.</li>
@@ -648,7 +648,7 @@ def _share_card(head, FOOT):
     rCtx.drawImage(im,rx,ry,rw,rh,dx,topY+hDrawH+gapH,targetW,rDrawH);
     rCtx.restore();
 
-    var host=(location.hostname||"ph-exam-result.pages.dev").replace(/^www\\./,"");
+    var host=(location.hostname||"phexamresult.com").replace(/^www\\./,"");
     rCtx.save();
     rCtx.textAlign="center";
     rCtx.font="500 20px system-ui,-apple-system,sans-serif";
@@ -683,7 +683,7 @@ def _share_card(head, FOOT):
     lines.forEach(function(ln,idx){ ctx.fillText(ln,W/2,y+idx*72); });
     ctx.fillStyle=c.acc; ctx.font="600 36px system-ui,-apple-system,sans-serif";
     ctx.fillText(verified.monthYear,W/2,y+lines.length*72+28);
-    var host=(location.hostname||"ph-exam-result.pages.dev").replace(/^www\\./,"");
+    var host=(location.hostname||"phexamresult.com").replace(/^www\\./,"");
     ctx.fillStyle=c.sub; ctx.font="500 22px system-ui,-apple-system,sans-serif";
     ctx.fillText("Celebration template · Verify with official "+verified.org+" list · "+host,W/2,970);
 
@@ -842,12 +842,12 @@ def _share_card(head, FOOT):
 """
     return shell(
         head, FOOT,
-        "I Passed! Real Official Screenshot Photo Maker (MyDay / FB) – PH Exam Result",
-        "Crop your real official List of Passers PDF row (with watermark and page number) onto your photo for Facebook MyDay or Instagram Stories. Zero fake text, zero manual editing.",
+        "I Passed! Share Card Maker (Verified List) – PH Exam Result",
+        "Create a privacy-safe I Passed! celebration card from the official List of Passers, or overlay an indexed official PDF strip on your photo for Facebook MyDay or Instagram Stories.",
         "tools/share-card/",
         "FREE TOOL",
         "I Passed! Share Card Maker",
-        "Real cropped official screenshots — no manual name typing. Your photo stays 100% private on your device.",
+        "Verified official passer names — no manual name typing. Everything runs 100% privately on your device.",
         inner, CSS, main_page=False,
     )
 
@@ -873,7 +873,7 @@ def tools_pages(head, FOOT):
         '<a class="t-card" href="/tools/share-card/">'
         '<span class="t-card__tag">Celebration</span>'
         '<h2 class="t-card__title">I Passed! Share Card Maker</h2>'
-        '<p class="t-card__desc">Upload your photo for a FB MyDay / IG Story Roll-of-Passers overlay or make a classic 1080&times;1080 celebration card privately.</p>'
+        '<p class="t-card__desc">Create a classic 1080&times;1080 celebration card or upload your photo for an indexed Roll-of-Passers overlay privately.</p>'
         '<span class="t-card__go">Create card &rarr;</span></a>'
         '</div>'
         '<section class="card t-info" style="max-width:780px;margin:8px auto 0;text-align:left">'
@@ -884,7 +884,7 @@ def tools_pages(head, FOOT):
         '<ul>'
         '<li><strong>Weighted Rating Estimates:</strong> Model unequal board subject weights and minimum subject floors before final pre-board week using the <a href="/tools/rating-calculator/">Board Exam Rating Calculator</a>.</li>'
         '<li><strong>CSC OCSERGS &amp; Mock Scoring:</strong> Check weighted Career Service ratings (30% Verbal, 35% Analytical, 30% Numerical, 5% General Information) or score practice exams out of 150 / 145 scored items via the <a href="/tools/csc-checker/">CSC Score Checker</a>.</li>'
-        '<li><strong>Zero Fake Celebrations:</strong> Create an official-roll overlay directly from available document pages—keeping official headers, page numbers, and watermarks intact—through the <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
+        '<li><strong>Zero Fake Celebrations:</strong> Every card pulls strictly from the verified official passer list — with official-roll overlays available whenever PDF page crops are indexed — through the <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
         '</ul>'
         '<h2>Important Verification Reminder</h2>'
         '<p>These tools are designed solely for review planning, practice checks, and personal sharing. Official scores, '
