@@ -18,12 +18,26 @@ SITE = ROOT / "site"
 CFG = json.loads((ROOT / "config.json").read_text())
 NOW = datetime.now(timezone.utc)
 STAMP = "%Y-%m-%d %H:%M UTC"
-RETENTION = timedelta(days=int(CFG.get("retention_days", 14)))
-SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 14))))
+RETENTION = timedelta(days=int(CFG.get("retention_days", 365)))
+SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 365))))
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
+
+FAVICON = (
+    '<link rel="icon" type="image/svg+xml" '
+    'href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E'
+    '%3Crect width=\'64\' height=\'64\' rx=\'14\' fill=\'%23091936\'/%3E'
+    '%3Ctext x=\'32\' y=\'42\' text-anchor=\'middle\' font-family=\'sans-serif\' font-weight=\'700\' font-size=\'30\'%3E'
+    '%3Ctspan fill=\'%230a7cff\'%3EP%3C/tspan%3E%3Ctspan fill=\'%23e8590c\'%3EH%3C/tspan%3E'
+    '%3C/text%3E%3C/svg%3E">'
+)
+FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap">'
+)
+
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap');
 :root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}
@@ -134,7 +148,7 @@ async function render() {
   }
   let items = [], head;
   if (!exam) {
-    head = "No results in the last 14 days";
+    head = "No active exam results listed right now";
   } else if (q) {
     const Q = q.toUpperCase();
     items = (await allNames()).filter(n => first(n).startsWith(Q)).slice(0, 300);
@@ -330,8 +344,8 @@ def head(title, desc, path="", noindex=False, jsonld=None):
         ld = f'<script type="application/ld+json">{ld_txt}</script>'
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{robots}{gsc}{og}'
-            f'{canon}{ld}<style>{CSS}</style>{ga}{ads}</head><body>'
+            f'<title>{E(title)}</title><meta name="description" content="{E(desc)}">{FAVICON}{robots}{gsc}{og}'
+            f'{canon}{ld}{FONTS}<style>{CSS}</style>{ga}{ads}</head><body>'
             f'{site_header(path)}<main class="wrap">')
 
 
@@ -443,7 +457,8 @@ def main():
     for d in exams:
         for rel, doc in exam_results_pages(head, FOOT, d).items():
             write(rel, doc)
-            urls.append("/" + rel.replace("index.html", ""))
+            if '<meta name="robots" content="noindex' not in doc:
+                urls.append("/" + rel.replace("index.html", ""))
 
     # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
@@ -471,10 +486,19 @@ def main():
 
     # Dedicated HTTP 404 page for Cloudflare Pages (prevents Soft 404s; excluded from sitemap).
     write("404.html", not_found_page(head, FOOT))
-    write("robots.txt", f'User-agent: *\nAllow: /\nSitemap: {CFG["site_url"]}/sitemap.xml\n')
+    write("robots.txt", (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /owner/\n"
+        "Disallow: /posts/\n"
+        "Disallow: /expected/\n"
+        f'Sitemap: {CFG["site_url"]}/sitemap.xml\n'
+    ))
     if (ROOT / "ads.txt").exists():
         shutil.copy(ROOT / "ads.txt", SITE / "ads.txt")
     redirects = [
+        "/privacy-policy /policies/#privacy 301",
+        "/privacy-policy/ /policies/#privacy 301",
         "/r/prc /results/ 301",
         "/r/csc /results/csc/ 301",
         "/r/bar /results/bar/ 301",
@@ -486,11 +510,12 @@ def main():
     ] + [f'/r/{r["code"]} {r["target"]} 301' for r in short_rows]
     write("_redirects", "\n".join(redirects) + "\n")
     write("data/shortlinks.json", json.dumps(short_rows, ensure_ascii=False, indent=2))
-    write("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + "".join(f'<url><loc>{CFG["site_url"]}{u}</loc></url>' for u in urls) + "</urlset>")
     write("data/dashboard.json", json.dumps({
         "retention_days": RETENTION.days,
         "built_at": NOW.strftime(STAMP),
+        "ad_mode": (CFG.get("ad_mode") or "none").strip().lower(),
         "adsense_client": CFG.get("adsense_client") or "",
         "exams": dash_exams,
     }, ensure_ascii=False))
@@ -504,17 +529,14 @@ def main():
         shutil.copy(owner_src, SITE / "owner" / "index.html")
     else:
         print("WARNING: processor/owner.html not found, /owner/ was not built")
-    posts_src = ROOT / "posts"
-    if posts_src.exists():
-        shutil.copytree(posts_src, SITE / "posts", dirs_exist_ok=True)
     print("built", len(urls), "pages")
 
 
 if __name__ == "__main__":
     main()
-if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
-    blocked = ("adsterra", "bauval.org", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
-    for html_file in SITE.rglob("*.html"):
-        txt = html_file.read_text(encoding="utf-8", errors="ignore").lower()
-        if any(b in txt for b in blocked):
-            raise RuntimeError(f"AdSense safety block: Adsterra trace found in {html_file}")
+    if (CFG.get("ad_mode") or "").strip().lower() == "adsense":
+        blocked = ("adsterra", "bauval.org", "effectivegatecpm", "highperformanceformat", "profitableratecpm", "topcreativeformat")
+        for html_file in SITE.rglob("*.html"):
+            txt = html_file.read_text(encoding="utf-8", errors="ignore").lower()
+            if any(b in txt for b in blocked):
+                raise RuntimeError(f"AdSense safety block: Adsterra trace found in {html_file}")
