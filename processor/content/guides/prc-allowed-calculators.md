@@ -1,14 +1,16 @@
 ---
 title: PRC Allowed Calculators Guide (Resolution No. 1809 Rules)
-description: Learn how PRC enforces non-programmable calculator rules under Commission Resolution No. 1809, how to check if your model is allowed, and what to do if your calculator is barred.
+description: Learn how PRC enforces non-programmable calculator rules under Commission Resolution No. 1809, which popular Casio ES models are banned, and how to verify your unit before exam day.
 category: Exam-Day Prep
 updated: December 2026
 order: 3
 ---
 
-Few exam-day mistakes are more stressful than arriving at your board examination room and discovering your scientific calculator is **not allowed**. In the Philippines, the Professional Regulation Commission (PRC) enforces a strict list of approved **non-programmable scientific calculators** — most recently updated under **Commission Resolution No. 1809** and related board-specific issuances.
+Few exam-day mistakes are more stressful than arriving at your board examination room and discovering your scientific calculator is **not allowed**. In the Philippines, the Professional Regulation Commission (PRC) enforces a strict list of approved **non-programmable scientific calculators** — governed by **PRC Memorandum Circular No. 01 (s. 2018)** and updated under **Commission Resolution No. 1809 (s. 2024)** and board-specific issuances.
 
 Understanding the rule early gives you months to practice with the exact calculator you will use on exam day, instead of borrowing an unfamiliar model the night before.
+
+> **Important Warning on Popular Prohibited Models:** Despite still being recommended by older review notes or senior peers, Casio **`fx-991ES`**, **`fx-991ES Plus`**, and **`fx-570ES Plus`** are **banned** in PRC licensure examinations under **PRC Memorandum Circular No. 01 (s. 2018)** and remain excluded under **Commission Resolution No. 1809 (s. 2024)**. Do not bring these units to the examination room.
 
 ## How the Strict Exclusivity Rule Works
 
@@ -51,7 +53,7 @@ Because individual **model numbers** and **board-specific exceptions** can be up
 
 ## What If Your Preferred Model Is Not on the List?
 
-Do not gamble on whether a proctor might "let it slide." Enforcement varies less than examinees think — if a watcher catches an unlisted calculator before or during the exam, it can be confiscated for the session or jeopardize your exam standing. Switch to an explicitly listed model right away, or bring a straightforward backup that clearly matches the official PRC resolution for your board.
+Do not gamble on whether a proctor might "let it slide." Enforcement varies less than examinees think — if a watcher catches an unlisted or prohibited calculator (such as `fx-570ES Plus` or `fx-991ES Plus`) before or during the exam, it can be confiscated for the session or jeopardize your exam standing. Switch to an explicitly listed model right away, or bring a straightforward backup that clearly matches the official PRC resolution for your board.
 
 ## Related Exam-Day Guides
 
