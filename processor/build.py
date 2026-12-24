@@ -24,13 +24,56 @@ LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
 
 FAVICON = (
-    '<link rel="icon" type="image/svg+xml" '
-    'href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E'
-    '%3Crect width=\'64\' height=\'64\' rx=\'14\' fill=\'%23091936\'/%3E'
-    '%3Ctext x=\'32\' y=\'42\' text-anchor=\'middle\' font-family=\'sans-serif\' font-weight=\'700\' font-size=\'30\'%3E'
-    '%3Ctspan fill=\'%230a7cff\'%3EP%3C/tspan%3E%3Ctspan fill=\'%23e8590c\'%3EH%3C/tspan%3E'
-    '%3C/text%3E%3C/svg%3E">'
+    '<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">'
+    '<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">'
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">'
+    '<link rel="shortcut icon" href="/favicon.ico">'
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
 )
+
+
+def write_favicons():
+    """Generate real crawlable SVG, PNG (48/96/180/192), and ICO favicons for Google Search & browsers."""
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        '<rect width="64" height="64" rx="14" fill="#091936"/>'
+        '<text x="32" y="42" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" '
+        'font-weight="800" font-size="30">'
+        '<tspan fill="#0a7cff">P</tspan><tspan fill="#e8590c">H</tspan>'
+        '</text></svg>'
+    )
+    write("favicon.svg", svg)
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        size = 512
+        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=112, fill=(9, 25, 54, 255))
+        font_candidates = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            str(ROOT / "processor" / "fonts" / "Anton-Regular.ttf"),
+        ]
+        font_file = next((f for f in font_candidates if Path(f).exists()), None)
+        font = ImageFont.truetype(font_file, 250) if font_file else ImageFont.load_default()
+        p_box = draw.textbbox((0, 0), "P", font=font)
+        h_box = draw.textbbox((0, 0), "H", font=font)
+        pw, ph = p_box[2] - p_box[0], p_box[3] - p_box[1]
+        hw, hh = h_box[2] - h_box[0], h_box[3] - h_box[1]
+        gap = 12
+        total_w = pw + gap + hw
+        start_x = (size - total_w) / 2
+        baseline_y = (size - max(ph, hh)) / 2 - min(p_box[1], h_box[1])
+        draw.text((start_x - p_box[0], baseline_y), "P", font=font, fill=(10, 124, 255, 255))
+        draw.text((start_x + pw + gap - h_box[0], baseline_y), "H", font=font, fill=(232, 89, 12, 255))
+        resample = getattr(Image, "Resampling", Image).LANCZOS
+        for px, fname in [(192, "favicon-192.png"), (180, "apple-touch-icon.png"), (96, "favicon-96.png"), (48, "favicon-48.png")]:
+            img.resize((px, px), resample).save(SITE / fname, format="PNG")
+        img.resize((48, 48), resample).save(SITE / "favicon.ico", format="ICO", sizes=[(48, 48)])
+    except Exception as e:
+        print(f"PNG/ICO favicons not made (favicon.svg still written): {e}")
+
+
 FONTS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -52,16 +95,33 @@ a:hover{color:var(--ink)}
 .brand__mark .p{color:#0a7cff}
 .brand__mark .h{color:#e8590c}
 .brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}
-.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:999px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:4px 8px}
-.nav__list{list-style:none;margin:0;padding:0 4px;display:flex;justify-content:flex-start;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.nav__list::-webkit-scrollbar{display:none}
-.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.88);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}
-.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.08)}
-.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.16);font-weight:700}
+.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:26px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:6px 8px;position:relative;overflow:hidden}
+.nav__bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+.nav__current{font:700 15px/1.2 "Sofia Sans",system-ui,sans-serif;color:#fff;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav__toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 "Sofia Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nav__toggle:hover,.nav__toggle:focus-visible{background:rgba(255,255,255,.22);outline:2px solid var(--cyan);outline-offset:2px}
+.nav__toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;display:block}
+.nav__toggle .ic-close,.nav.is-open .nav__toggle .ic-open{display:none}
+.nav.is-open .nav__toggle .ic-close{display:block}
+.nav__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.nav__list li{flex:0 0 auto}
+.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.9);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}
+.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.1)}
+.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.18);font-weight:700}
 .nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
 .nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}
 @media(min-width:780px){
-  .nav__list{justify-content:center;gap:8px}
+  .nav{border-radius:999px;padding:4px 8px}
+  .nav__list{flex-wrap:nowrap;justify-content:center;gap:8px;padding:0 4px}
+}
+@media(max-width:779px){
+  .nav__bar{display:flex}
+  .nav__list{display:none;flex-direction:column;gap:4px;padding:8px 2px 4px;margin-top:6px;border-top:1px solid rgba(255,255,255,.14)}
+  .nav.is-open .nav__list{display:flex}
+  .nav__list li{width:100%}
+  .nav__link{display:flex;width:100%;justify-content:flex-start;min-height:46px;padding:12px 16px;font-size:15.5px;border-radius:14px}
+  .nav__link[aria-current="page"]::after{display:none}
+  .nav__link[aria-current="page"]{background:rgba(166,229,255,.18);color:#fff}
 }
 @media(max-width:680px){
   .site-header .brand{padding:14px 12px 9px}
@@ -232,29 +292,74 @@ def ad_banner_bottom():
     )
 
 
+MENU_SVG = (
+    '<svg class="ic-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+    '<svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+)
+NAV_JS = (
+    '<script>(function(){var n=document.getElementById("main-nav"),b=document.getElementById("nav-toggle");'
+    'if(!n||!b)return;var l=b.querySelector("span");'
+    'function set(o){n.classList.toggle("is-open",o);b.setAttribute("aria-expanded",String(o));if(l)l.textContent=o?"Close":"Menu";}'
+    'b.addEventListener("click",function(){set(!n.classList.contains("is-open"));});'
+    'document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList.contains("is-open")){set(false);b.focus();}});})();</script>'
+)
+
+
 def site_header(path=""):
     def _cur(match):
         return ' aria-current="page"' if match else ""
-    home = _cur(path == "")
-    upcoming = _cur(path.startswith("upcoming/"))
-    results = _cur(path.startswith("results/"))
-    guides = _cur(path.startswith("guides/"))
-    tips = _cur(path.startswith("study-tips/"))
-    books = _cur(path.startswith("books/"))
-    tools = _cur(path.startswith("tools/"))
+    is_home = path == ""
+    is_upcoming = path.startswith("upcoming/")
+    is_guides = path.startswith("guides/")
+    is_tips = path.startswith("study-tips/")
+    is_books = path.startswith("books/")
+    is_tools = path.startswith("tools/")
+    is_exam_slug = bool(re.match(r"^(?:january|february|march|april|may|june|july|august|september|october|november|december)-\d{4}-", path))
+    is_results = path.startswith("results/") or is_exam_slug
+    if is_home:
+        cur_label = "Home"
+    elif is_upcoming:
+        cur_label = "Upcoming Release"
+    elif is_results:
+        cur_label = "Exam Results"
+    elif is_guides:
+        cur_label = "Guides"
+    elif is_tips:
+        cur_label = "Study Tips"
+    elif is_books:
+        cur_label = "Books"
+    elif is_tools:
+        cur_label = "Free Tools"
+    elif path.startswith("about/"):
+        cur_label = "About"
+    elif path.startswith("mission/"):
+        cur_label = "Mission"
+    elif path.startswith("policies/"):
+        cur_label = "Policies"
+    elif path.startswith("contact/"):
+        cur_label = "Contact"
+    else:
+        cur_label = "PH Exam Result"
     return (
         '<div class="hdr-shell"><header class="site-header">'
         f'{ad_banner_top()}'
         '<a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><span class="p">P</span><span class="h">H</span></span><span class="brand__name">Exam Result</span></a>'
-        '<nav class="nav" aria-label="Main"><ul class="nav__list">'
-        f'<li><a class="nav__link" href="/"{home}>Home</a></li>'
-        f'<li><a class="nav__link" href="/upcoming/"{upcoming}>Upcoming Release</a></li>'
-        f'<li><a class="nav__link" href="/results/"{results}>Exam Results</a></li>'
-        f'<li><a class="nav__link" href="/guides/"{guides}>Guides</a></li>'
-        f'<li><a class="nav__link" href="/study-tips/"{tips}>Study Tips</a></li>'
-        f'<li><a class="nav__link" href="/books/"{books}>Books</a></li>'
-        f'<li><a class="nav__link" href="/tools/"{tools}>Free Tools</a></li>'
-        '</ul></nav></header></div>')
+        '<nav class="nav" id="main-nav" aria-label="Main">'
+        '<div class="nav__bar">'
+        f'<span class="nav__current">{E(cur_label)}</span>'
+        f'<button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-nav-list"><span>Menu</span>{MENU_SVG}</button>'
+        '</div>'
+        '<ul class="nav__list" id="main-nav-list">'
+        f'<li><a class="nav__link" href="/"{_cur(is_home)}>Home</a></li>'
+        f'<li><a class="nav__link" href="/upcoming/"{_cur(is_upcoming)}>Upcoming Release</a></li>'
+        f'<li><a class="nav__link" href="/results/"{_cur(is_results)}>Exam Results</a></li>'
+        f'<li><a class="nav__link" href="/guides/"{_cur(is_guides)}>Guides</a></li>'
+        f'<li><a class="nav__link" href="/study-tips/"{_cur(is_tips)}>Study Tips</a></li>'
+        f'<li><a class="nav__link" href="/books/"{_cur(is_books)}>Books</a></li>'
+        f'<li><a class="nav__link" href="/tools/"{_cur(is_tools)}>Free Tools</a></li>'
+        '</ul></nav>'
+        f'{NAV_JS}'
+        '</header></div>')
 
 
 OG_SLUGS = set()   # exams whose share picture (site/og/<slug>.png) was made in this build
@@ -368,6 +473,7 @@ def main():
     if SITE.exists():
         shutil.rmtree(SITE)
     (SITE / "data").mkdir(parents=True)
+    write_favicons()
 
     raw = []
     for p in (ROOT / "data").glob("*.json"):
