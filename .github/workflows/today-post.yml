@@ -57,7 +57,7 @@ jobs:
           pip install requests pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation >/dev/null 2>&1 || true
       - name: Make 1 combined card per pending exam due TODAY
-        run: python today/today_post.py prepare
+        run: python agencies/prc/post-to-fb/during-release-day/today_post.py prepare
       - name: Upload preview cards on test / dry run
         if: ${{ env.DRY_RUN == 'true' }}
         uses: actions/upload-artifact@v4
@@ -77,7 +77,7 @@ jobs:
           echo "::error::could not save today post cards"; exit 1
       - name: Send pending TODAY cards (only if still pending, 08:00/18:00 Manila or send_now, and TODAY_POST_ON=true)
         if: ${{ env.DRY_RUN != 'true' }}
-        run: python today/today_post.py send
+        run: python agencies/prc/post-to-fb/during-release-day/today_post.py send
       - name: Save post / cancel record so nothing is sent twice
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
