@@ -55,7 +55,7 @@ jobs:
       - name: Build passing-rate summary card(s)
         id: prep
         run: |
-          python summary/summary_post.py prepare
+          python agencies/prc/post-to-fb/after-release/summary/summary_post.py prepare
           if [ -n "$(git status --porcelain summary)" ] || grep -q '"pending"' summary/posted.json 2>/dev/null; then
             echo "has_pending=true" >> "$GITHUB_OUTPUT"
           else
@@ -83,7 +83,7 @@ jobs:
           echo "::error::could not save summary post cards"; exit 1
       - name: Post pending summary cards to Facebook
         if: ${{ env.DRY_RUN != 'true' }}
-        run: python summary/summary_post.py send
+        run: python agencies/prc/post-to-fb/after-release/summary/summary_post.py send
       - name: Save posted record so nothing is sent twice
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
