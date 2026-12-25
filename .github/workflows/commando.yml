@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            commando/
+            agencies/prc/scraper/passers-list/
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-python@v5
@@ -74,7 +74,7 @@ jobs:
         id: s1
         run: |
           set +e
-          python commando/commando.py --stage pdf --out "work/${SLUG}.json"
+          python agencies/prc/scraper/passers-list/commando.py --stage pdf --out "work/${SLUG}.json"
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" = "1" ] || [ "$rc" = "2" ]; then
@@ -115,7 +115,7 @@ jobs:
         if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
         run: |
           set +e
-          python commando/commando.py --stage dom --budget 180 --out "work/${SLUG}.json"
+          python agencies/prc/scraper/passers-list/commando.py --stage dom --budget 180 --out "work/${SLUG}.json"
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" != "0" ]; then
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            commando/
+            agencies/prc/scraper/passers-list/
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-python@v5
@@ -183,7 +183,7 @@ jobs:
 
       - name: Read slice ${{ matrix.shard }} of 12
         run: |
-          python commando/commando.py \
+          python agencies/prc/scraper/passers-list/commando.py \
             --stage dom \
             --save-part \
             --shard "${{ matrix.shard }}" \
@@ -207,7 +207,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            commando/
+            agencies/prc/scraper/passers-list/
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-python@v5
@@ -228,7 +228,7 @@ jobs:
         id: m
         run: |
           set +e
-          python commando/commando.py \
+          python agencies/prc/scraper/passers-list/commando.py \
             --merge parts \
             --passed "${PASSED}" \
             --out "work/${SLUG}.json"
