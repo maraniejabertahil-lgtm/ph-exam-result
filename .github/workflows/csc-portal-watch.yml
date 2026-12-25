@@ -1,5 +1,4 @@
 name: csc-portal-watch
-
 # Standalone CSC watcher (www.csc.gov.ph advisories + exam.csc.gov.ph portal).
 # Unplug anytime via config.json ("agencies": { "csc": false }) or disabling this workflow.
 
@@ -27,26 +26,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
+
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+
       - id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-1.49.0-${{ runner.os }}
+
       - name: Install Playwright
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.check_portal }}
         run: pip install -q playwright==1.49.0
+
       - name: Install Chromium if not cached
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.check_portal) && steps.pw-cache.outputs.cache-hit != 'true' }}
         run: playwright install chromium
+
       - name: Check CSC official pages
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           CSC_CHECK_PORTAL: ${{ github.event_name == 'workflow_dispatch' && !inputs.check_portal && 'false' || 'true' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python processor/csc_portal_watch.py
+        run: python agencies/csc/watcher/advisory-and-portal/csc_portal_watch.py
+
       - name: Save CSC seen list to main
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
