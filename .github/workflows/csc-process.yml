@@ -1,5 +1,4 @@
 name: csc-process
-
 # CSC Pipeline 1 (Passers list via Google Drive PDFs -> Tesseract OCR -> data/<slug>.json -> website + quick-post).
 # Mirrors process.yml; triggers csc-complete.yml for page scans after publishing.
 
@@ -52,7 +51,7 @@ jobs:
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
       - run: pip install -q -r processor/requirements.txt
       - id: p
-        run: python csc/csc_pipeline.py prepare
+        run: python agencies/csc/scraper/passers-list/csc_pipeline.py prepare
       - uses: actions/upload-artifact@v4
         with: { name: csc-job, path: work/csc_job.json, if-no-files-found: error }
 
@@ -77,7 +76,7 @@ jobs:
           wait $APT_PID
       - uses: actions/download-artifact@v4
         with: { name: csc-job, path: work }
-      - run: python csc/csc_pipeline.py shard
+      - run: python agencies/csc/scraper/passers-list/csc_pipeline.py shard
         timeout-minutes: 9
       - uses: actions/upload-artifact@v4
         with: { name: "csc-part-${{ matrix.shard }}", path: "work/csc_shard_${{ matrix.shard }}.json", if-no-files-found: error }
@@ -97,7 +96,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: work, merge-multiple: true }
       - id: f
-        run: python csc/csc_pipeline.py finish
+        run: python agencies/csc/scraper/passers-list/csc_pipeline.py finish
       - name: Save passers JSON to main
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
