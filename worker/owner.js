@@ -4,7 +4,7 @@ import {
   corsHeaders,
   recordEvents,
   safeEq,
-} from "./shared.js";
+} from "./shared/utils.js";
 
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 async function sign(env, v) {
@@ -12,6 +12,7 @@ async function sign(env, v) {
   const k = await crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", k, enc.encode(v)));
 }
+
 const E = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const page = (b, h = {}) => new Response(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><body style="font:16px system-ui;max-width:760px;margin:auto;padding:16px">${b}`, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", ...h } });
 
@@ -133,10 +134,7 @@ async function owner(req, env) {
   }
   if (!(await authed(env, req))) return new Response(null, { status: 302, headers: { location: "/owner/login" } });
   let rel = []; try { rel = await (await fetch(`${env.SITE_URL}/data/releases.json`)).json(); } catch {}
-  return page(`<h2>Owner dashboard <small><a href=/owner/logout>sign out</a></small></h2>
-<p>Full management dashboard: <a href="${E(mainDash)}">${E(mainDash)}</a></p>
-<h3>Releases (detection → live)</h3><table border=0 cellpadding=6 style=width:100%><tr><th align=left>Exam<th>Passers<th>Live in<th>Images<th>Method<th>TG<th>FB</tr>${rel.map(r => `<tr><td>${E(r.exam)} ${E(r.month)} ${r.year}<td>${r.count}<td>${r.live_secs}s<td>${r.images_secs ? E(r.images_secs + "s") : "—"}<td>${E(r.method)}<td>${E(r.tg)}<td>${E(r.fb)}</tr>`).join("") || "<tr><td colspan=7>No releases yet</tr>"}</table>
-<h3>Visitors &amp; sources</h3><p><a href="https://dash.cloudflare.com/?to=/:account/web-analytics">Cloudflare Web Analytics</a> (free: visitors, pages, countries, referrers) · <a href="https://search.google.com/search-console">Search Console</a> · <a href="https://www.google.com/adsense">AdSense earnings</a></p>`);
+  return page(`<h2>Owner dashboard <small><a href=/owner/logout>sign out</a></small></h2><p>Full management dashboard: <a href="${E(mainDash)}">${E(mainDash)}</a></p><h3>Releases (detection → live)</h3><table border=0 cellpadding=6 style=width:100%><tr><th align=left>Exam<th>Passers<th>Live in<th>Images<th>Method<th>TG<th>FB</tr>${rel.map(r => `<tr><td>${E(r.exam)} ${E(r.month)} ${r.year}<td>${r.count}<td>${r.live_secs}s<td>${r.images_secs ? E(r.images_secs + "s") : "—"}<td>${E(r.method)}<td>${E(r.tg)}<td>${E(r.fb)}</tr>`).join("") || "<tr><td colspan=7>No releases yet</tr>"}</table><h3>Visitors &amp; sources</h3><p><a href="https://dash.cloudflare.com/?to=/:account/web-analytics">Cloudflare Web Analytics</a> (free: visitors, pages, countries, referrers) · <a href="https://search.google.com/search-console">Search Console</a> · <a href="https://www.google.com/adsense">AdSense earnings</a></p>`);
 }
 
 export { owner };
