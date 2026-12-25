@@ -51,7 +51,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install requests
       - name: Send Reschedule Notice to Facebook
-        run: python late/reschedule_post.py
+        run: python agencies/prc/post-to-fb/schedule-and-reschedule/reschedule_post.py
       - name: Save reschedule log
         if: ${{ inputs.test_exam == '' && inputs.dry_run != true }}
         run: |
