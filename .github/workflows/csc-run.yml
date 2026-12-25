@@ -1,5 +1,4 @@
 name: csc-run
-
 # CSC Passer List launcher: paste the CSC Google Drive folder link (or triggered automatically via worker RSS).
 # Inspects the folder for Professional & Subprofessional levels, then starts csc-process.yml for each level.
 
@@ -46,7 +45,7 @@ jobs:
       - run: pip install -q -r processor/requirements.txt
       - id: insp
         name: Inspect CSC Google Drive folder
-        run: python csc/csc_pipeline.py inspect
+        run: python agencies/csc/scraper/passers-list/csc_pipeline.py inspect
       - name: Start csc-process for selected level(s)
         env:
           HAS_PROF: ${{ steps.insp.outputs.has_prof }}
