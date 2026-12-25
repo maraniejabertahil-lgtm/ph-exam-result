@@ -66,8 +66,7 @@ jobs:
         run: sudo apt-get install -y -qq fonts-liberation >/dev/null 2>&1 || true
       - id: p
         name: Which exams are due? Make their card and page.
-        run: python expected_post.py prepare
-        working-directory: processor
+        run: python agencies/prc/post-to-fb/before-release-day/expected_post.py prepare
         env:
           TEST_EXAM: ${{ inputs.test_exam }}
           TEST_RELEASE_DATE: ${{ inputs.test_release_date }}
@@ -120,7 +119,7 @@ jobs:
           done
           echo "::error::Cloudflare Pages deploy failed 3 times"; exit 1
       - name: Send the Facebook post(s) to Make
-        run: python processor/expected_post.py post
+        run: python agencies/prc/post-to-fb/before-release-day/expected_post.py post
       - name: Save which posts were sent (so none is sent twice)
         if: ${{ always() }}
         run: |
