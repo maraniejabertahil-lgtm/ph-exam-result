@@ -12,9 +12,9 @@ EVENT = "successful_list.found"
 PRC_HOSTS = {"www.prc.gov.ph", "prc.gov.ph"}
 # Blueprint: the list must be a direct Google Drive file link or a PRC-hosted PDF, never a guessed or search URL.
 DRIVE_FILE = re.compile(r"^https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,200}/view(?:\?[^#\s]*)?$")
-PRC_PDF = re.compile(r"^https://(?:www\.)?prc\.gov\.ph/[^\s#?]+\.pdf(?:\?[^\s#*)?$", re.I)
+PRC_PDF = re.compile(r"^https://(?:www\.)?prc\.gov\.ph/[^\s#?]+\.pdf(?:\?[^\s#]*)?$", re.I)
 # Wanted label: "List of Successful Examinees", with reasonable wording variations.
-WANTED = re.compile(r"(?:list|roll)\s+of\s+successful|successful_examinees|list\s+of\s+passers", re.I)
+WANTED = re.compile(r"(?:list|roll)\s+of\s+successful|successful\s+examinees|list\s+of\s+passers", re.I)
 # Never send these, even if the label also contains the word "list".
 UNWANTED = re.compile(r"top\s*-?\s*10|top\s*-?\s*notch|performance\s+of\s+(?:the\s+)?schools?|school\s+performance|full\s+text|official\s+result", re.I)
 
