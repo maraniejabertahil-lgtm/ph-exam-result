@@ -54,7 +54,7 @@ jobs:
         run: pip install requests pillow
 
       - name: Make the cards for exams due within 3 days
-        run: python late/late_post.py prepare
+        run: python agencies/prc/post-to-fb/late-release/late_post.py prepare
 
       - name: Test run - keep the card so you can look at it
         if: ${{ inputs.test_exam != '' }}
@@ -77,7 +77,7 @@ jobs:
 
       - name: Send the pending posts (only at posting times, or now if send_now is ticked; only if LATE_POST_ON is true)
         if: ${{ inputs.test_exam == '' }}
-        run: python late/late_post.py send
+        run: python agencies/prc/post-to-fb/late-release/late_post.py send
 
       - name: Save the post record so the same post is never sent twice
         if: ${{ inputs.test_exam == '' }}
