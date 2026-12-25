@@ -1,7 +1,7 @@
 name: csc-proto-a
 
 # Standalone Prototype A (100% independent — NO Apify account, NO Facebook post, NO live deploy).
-# Delete this file and prototypes/csc_proto_a.mjs anytime to unplug completely.
+# Delete this file and agencies/csc/scraper/prototype-scraper/csc_proto_a.mjs anytime to unplug completely.
 on:
   workflow_dispatch:
     inputs:
@@ -108,7 +108,7 @@ jobs:
           CRAWLEE_STORAGE_DIR: /tmp/csc-proto-a-storage
         run: |
           mkdir -p "$OUT_DIR"
-          cp prototypes/csc_proto_a.mjs /tmp/csc-proto-a-run/csc_proto_a.mjs
+          cp agencies/csc/scraper/prototype-scraper/csc_proto_a.mjs /tmp/csc-proto-a-run/csc_proto_a.mjs
           cd /tmp/csc-proto-a-run
           xvfb-run -a -s "-ac -screen 0 1920x1080x24+32 -nolisten tcp" node csc_proto_a.mjs
 
