@@ -53,7 +53,9 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
-            processor
+            /config.json
+            processor/
+            agencies/prc/scraper/topnotchers-and-schools/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
@@ -68,8 +70,7 @@ jobs:
           run-id: ${{ inputs.run_id || github.event.workflow_run.id }}
           github-token: ${{ github.token }}
       - id: p
-        run: python complete_prepare.py
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete_prepare.py
         env:
           ARTICLE_URL: ${{ inputs.article_url }}
           SCHOOLS_URL: ${{ inputs.schools_url }}
@@ -81,8 +82,7 @@ jobs:
       - id: plan
         name: Plan the page positions (direct PDF or Drive viewer) and how many shard jobs this list needs
         if: ${{ steps.p.outputs.mode == 'screens' }}
-        run: python complete.py plan
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py plan
         timeout-minutes: 5
       - uses: actions/upload-artifact@v4
         if: ${{ steps.p.outputs.mode == 'screens' }}
@@ -107,7 +107,9 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
-            processor
+            /config.json
+            processor/
+            agencies/prc/scraper/topnotchers-and-schools/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
@@ -119,8 +121,7 @@ jobs:
         run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with: { name: pipeline2, path: processor/work }
-      - run: python complete.py shard ${{ matrix.shard }} ${{ needs.prepare.outputs.total }}
-        working-directory: processor
+      - run: python agencies/prc/scraper/topnotchers-and-schools/complete.py shard ${{ matrix.shard }} ${{ needs.prepare.outputs.total }}
         timeout-minutes: 10
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ matrix.shard }}", path: "processor/work/captures/*.webp", if-no-files-found: ignore }
@@ -139,7 +140,9 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
-            processor
+            /config.json
+            processor/
+            agencies/prc/scraper/topnotchers-and-schools/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
@@ -150,8 +153,7 @@ jobs:
         with: { pattern: "part-*", path: processor/work/captures, merge-multiple: true }
       - id: g
         name: Which page positions has nobody captured? How many fill jobs?
-        run: python complete.py check
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py check
       - uses: actions/upload-artifact@v4
         with: { name: missing, path: processor/work/missing.json }
 
@@ -169,7 +171,9 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
-            processor
+            /config.json
+            processor/
+            agencies/prc/scraper/topnotchers-and-schools/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: processor/requirements.txt }
@@ -184,8 +188,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: missing, path: processor/work }
       - name: Capture this fill job's share of the missing pages
-        run: python complete.py fill ${{ matrix.shard }} ${{ needs.gaps.outputs.k }}
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py fill ${{ matrix.shard }} ${{ needs.gaps.outputs.k }}
         timeout-minutes: 10
       - uses: actions/upload-artifact@v4
         with: { name: "part-fill-${{ matrix.shard }}", path: "processor/work/captures/*.webp", if-no-files-found: ignore }
@@ -205,8 +208,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: pipeline2, path: processor/work }
       - name: Capture the schools and top-notchers pages
-        run: python complete.py extras
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py extras
         timeout-minutes: 25
       - name: Save these pages to main (retries if another run pushed at the same moment)
         if: ${{ env.DRY_RUN != 'true' }}
@@ -245,8 +247,7 @@ jobs:
         with: { pattern: "part-*", path: processor/work/captures, merge-multiple: true }
       - id: f
         name: Merge the page images and save them to main
-        run: python complete.py finish
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py finish
       - name: Save the images to main (retries if another run pushed at the same moment)
         if: ${{ env.DRY_RUN != 'true' }}
         env:
