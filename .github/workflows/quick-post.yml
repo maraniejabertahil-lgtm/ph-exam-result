@@ -42,9 +42,9 @@ jobs:
       - name: Install the libraries the script needs
         run: pip install requests
       - name: Check the picture and build the caption
-        run: python processor/quick_post.py prepare
+        run: python agencies/prc/post-to-fb/after-release/quick-update/quick_post.py prepare
       - name: Send the post to Facebook
-        run: python processor/quick_post.py send
+        run: python agencies/prc/post-to-fb/after-release/quick-update/quick_post.py send
       - name: Save the sent record so the same post is never sent twice
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
