@@ -1,5 +1,4 @@
 name: csc-complete
-
 # CSC Pipeline 2 (official page scans): renders each CSC letter PDF into WebP images under scans/<slug>/,
 # updates data/<slug>.json, rebuilds & redeploys the site, and records images_secs via notify.py.
 
@@ -38,7 +37,7 @@ jobs:
           pip install -q -r processor/requirements.txt
           wait $APT_PID
       - name: Render CSC PDFs to WebP page images
-        run: python csc/csc_pipeline.py scans
+        run: python agencies/csc/scraper/passers-list/csc_pipeline.py scans
       - name: Save page images to main
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
