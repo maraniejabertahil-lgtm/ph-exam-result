@@ -50,8 +50,7 @@ jobs:
       - run: pip install -r processor/requirements.txt playwright==1.49.0
       - id: p
         name: Read the links the Cloudflare Worker sent
-        run: python complete_prepare.py
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete_prepare.py
         env:
           UPDATE_ONLY: "1"
           ARTICLE_URL: ${{ github.event.client_payload.url || inputs.article_url }}
@@ -64,14 +63,12 @@ jobs:
         run: python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); p.chromium.launch(channel='chrome').close(); p.stop()" >/dev/null 2>&1 || python -m playwright install --with-deps chromium
       - name: Wait until pipeline 1 has saved this release (up to 20 minutes)
         if: ${{ steps.p.outputs.mode == 'screens' }}
-        run: python complete.py wait
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py wait
         timeout-minutes: 25
       - id: x
         name: Capture only the pages that are not saved yet
         if: ${{ steps.p.outputs.mode == 'screens' }}
-        run: python complete.py extras
-        working-directory: processor
+        run: python agencies/prc/scraper/topnotchers-and-schools/complete.py extras
         timeout-minutes: 25
         env:
           ONLY_MISSING: "1"
