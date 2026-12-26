@@ -6,6 +6,8 @@ on:
 jobs:
   record:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -108,7 +110,7 @@ jobs:
 
             const mp4Path = path.join(OUT_DIR, 'phexamresult-campaign.mp4');
             execSync(
-              `ffmpeg -y -i "${videoPath}" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${mp4Path}"`,
+              `ffmpeg -y -i "${videoPath}" -c:v libx264 -crf 22 -preset medium -pix_fmt yuv420p -movflags +faststart "${mp4Path}"`,
               { stdio: 'inherit' }
             );
             console.log('Done:', mp4Path);
@@ -120,8 +122,12 @@ jobs:
       - name: Record video
         run: node record_campaign.mjs
 
-      - name: Upload MP4
-        uses: actions/upload-artifact@v4
-        with:
-          name: phexamresult-campaign-video
-          path: campaign-video/phexamresult-campaign.mp4
+      - name: Publish direct MP4 (no zip)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh campaign-video/
+          echo -n "Duration (s): "
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 campaign-video/phexamresult-campaign.mp4 || true
+          gh release delete campaign-video --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create campaign-video campaign-video/phexamresult-campaign.mp4 --repo "${{ github.repository }}" --title "Campaign Video" --notes "Temporary direct MP4 download"
