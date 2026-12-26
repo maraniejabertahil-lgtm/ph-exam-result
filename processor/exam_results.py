@@ -1,7 +1,8 @@
 """Exam Results: release list (/results/, /results/csc/, /results/bar/, /results/dost/, /results/pnpa/),
 release hubs (/results/<slug>/), and populated Topnotchers & Performance of Schools pages.
 Empty placeholder subpages (without rows or scans) are skipped so every page carries real value.
-Scan-only Topnotchers / Schools pages carry noindex, follow so templated image-only pages stay out of the index."""
+Empty agency portals, gateway release hubs (/results/<slug>/), and scan-only Topnotchers / Schools pages
+carry noindex, follow so only rich, unique content pages enter the index and carry ads."""
 import html
 from datetime import datetime
 from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
@@ -309,7 +310,7 @@ def results_index(head, FOOT, exams, agency="prc"):
     return shell(head, FOOT, f'{info["title"]} – PH Exam Result',
                  f'Recent {org} examination results, official verification links, and passers lists.', path,
                  "", info["title"], "Recent releases and official verification resources.", inner,
-                 GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key))
+                 GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key), noindex=(not filtered))
 
 
 def release_hub(head, FOOT, d):
@@ -387,7 +388,7 @@ def release_hub(head, FOOT, d):
     inner = cards + brief + '<a class="btn" href="/results/">Back to Exam Results</a>'
     return shell(head, FOOT, f'{exam} Results · {month} {year} – PH Exam Result',
                  f'Complete passers list, passing rate, and post-exam verification steps for {exam} ({month} {year}).',
-                 f"results/{slug}/", "RELEASE", exam, sub, inner, GUIDE_CARD_CSS)
+                 f"results/{slug}/", "RELEASE", exam, sub, inner, GUIDE_CARD_CSS, noindex=True)
 
 
 GALLERY_CSS = """.scanlist{margin-top:12px}.scanlist figure{margin:0 0 14px;padding:6px;background:#2b2b2b;border-radius:8px}.scanlist img{width:100%;height:auto;display:block;background:#fff}"""
