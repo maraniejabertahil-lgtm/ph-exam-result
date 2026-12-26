@@ -47,12 +47,15 @@ jobs:
 
           async function run() {
             const browser = await chromium.launch({ headless: true });
+
+            // iPad Landscape (4:3) — shows full nav, card grids, and tables.
+            // (For iPad Portrait, swap to viewport 768x1024 and size 960x1280.)
             const context = await browser.newContext({
-              viewport: { width: 540, height: 960 },
+              viewport: { width: 1024, height: 768 },
               deviceScaleFactor: 2,
               recordVideo: {
                 dir: OUT_DIR,
-                size: { width: 1080, height: 1920 },
+                size: { width: 1280, height: 960 },
               },
             });
 
@@ -61,43 +64,43 @@ jobs:
             // 1. Homepage (~6s)
             await visit(page, '/');
             await page.waitForTimeout(2000);
-            await smoothScroll(page, 750, 30, 90);
+            await smoothScroll(page, 700, 30, 90);
             await page.waitForTimeout(1300);
 
             // 2. Upcoming Release Schedule (~4.6s)
             await visit(page, '/upcoming/');
             await page.waitForTimeout(1500);
-            await smoothScroll(page, 600, 24, 85);
+            await smoothScroll(page, 550, 24, 85);
             await page.waitForTimeout(1100);
 
             // 3. Exam Results Hub (~5s)
             await visit(page, '/results/');
             await page.waitForTimeout(1500);
-            await smoothScroll(page, 750, 28, 85);
+            await smoothScroll(page, 700, 28, 85);
             await page.waitForTimeout(1100);
 
             // 4. Sample Live Roster Page (~6.7s)
             await visit(page, '/november-2026-dentists/');
             await page.waitForTimeout(1600);
-            await smoothScroll(page, 1100, 38, 95);
+            await smoothScroll(page, 1000, 38, 95);
             await page.waitForTimeout(1500);
 
             // 5. Free Exam Guides (~5s)
             await visit(page, '/guides/');
             await page.waitForTimeout(1500);
-            await smoothScroll(page, 900, 28, 85);
+            await smoothScroll(page, 850, 28, 85);
             await page.waitForTimeout(1100);
 
             // 6. Rating Calculator (~4.3s)
             await visit(page, '/tools/rating-calculator/');
             await page.waitForTimeout(1400);
-            await smoothScroll(page, 500, 22, 85);
+            await smoothScroll(page, 450, 22, 85);
             await page.waitForTimeout(1000);
 
             // 7. "I Passed!" Share Card Maker (~4.3s)
             await visit(page, '/tools/share-card/');
             await page.waitForTimeout(1500);
-            await smoothScroll(page, 450, 22, 80);
+            await smoothScroll(page, 400, 22, 80);
             await page.waitForTimeout(1000);
 
             // 8. Back to Homepage CTA (~3.4s)
@@ -110,7 +113,7 @@ jobs:
 
             const mp4Path = path.join(OUT_DIR, 'phexamresult-campaign.mp4');
             execSync(
-              `ffmpeg -y -i "${videoPath}" -c:v libx264 -crf 22 -preset medium -pix_fmt yuv420p -movflags +faststart "${mp4Path}"`,
+              `ffmpeg -y -i "${videoPath}" -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -movflags +faststart "${mp4Path}"`,
               { stdio: 'inherit' }
             );
             console.log('Done:', mp4Path);
