@@ -292,6 +292,7 @@ def landing_page(head, FOOT, CFG, exams=None):
         f'<div class="agrid">{agency_html}</div>'
         '<div class="sec-h"><h2>Featured Guides &amp; Free Tools</h2><a href="/guides/">All guides →</a></div>'
         '<div class="grid">'
+        f'<a class="tile" href="/cscreviewer/">{_icon("cap")}<h2>CSC Visual Reviewer</h2><p>94 plain-English lessons, 6 cheat sheets, 36 explained Q&amp;A, and 15 timed mock exams.</p><span class="go">Start reviewing →</span></a>'
         f'<a class="tile" href="/tools/rating-calculator/">{_icon("target")}<h2>Board Exam Rating Calculator</h2><p>Estimate your PRC weighted general average and check minimum subject score floors right in your browser.</p><span class="go">Open tool →</span></a>'
         f'<a class="tile" href="/tools/csc-checker/">{_icon("list")}<h2>CSC Score Checker</h2><p>Check mock test scores using the official 150 (Pro) and 145 (Subpro) scored items or OCSERGS weights.</p><span class="go">Open tool →</span></a>'
         f'<a class="tile" href="/guides/prc-leris-initial-registration/">{_icon("book")}<h2>PRC LERIS Registration Guide</h2><p>Step-by-step walkthrough for online appointments, required documents, fees, and claiming your PRC ID.</p><span class="go">Read guide →</span></a>'
