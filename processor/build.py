@@ -24,12 +24,12 @@ LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
 
 FAVICON = (
-    '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">'
-    '<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">'
-    '<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">'
-    '<link rel="icon" href="/favicon-512.png" type="image/png" sizes="512x512">'
-    '<link rel="shortcut icon" href="/favicon.ico">'
-    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
+    '<link rel="icon" href="/favicon-48.png?v=2" type="image/png" sizes="48x48">'
+    '<link rel="icon" href="/favicon-96.png?v=2" type="image/png" sizes="96x96">'
+    '<link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">'
+    '<link rel="icon" href="/favicon-512.png?v=2" type="image/png" sizes="512x512">'
+    '<link rel="shortcut icon" href="/favicon.ico?v=2">'
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">'
 )
 
 
@@ -95,8 +95,7 @@ CSS = """
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--pri);text-decoration:none;font-weight:600}
-a:hover{color:var(--ink)}
+a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)}
 .wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}
 .hdr-shell{background:transparent;padding:0 10px 6px}
 .site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -145,8 +144,7 @@ a:hover{color:var(--ink)}
 .sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}
-.sbox{margin:6px 0 4px}
-.sbox[hidden]{display:none}
+.sbox{margin:6px 0 4px}.sbox[hidden]{display:none}
 input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}
 input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}
 .card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}
@@ -375,7 +373,6 @@ def site_header(path=""):
 
 OG_SLUGS = set()   # exams whose share picture (site/og/<slug>.png) was made in this build
 
-
 SHORT_WORDS = {
     "physical-therapists": "pt",
     "occupational-therapists": "ot",
@@ -485,7 +482,6 @@ def main():
         shutil.rmtree(SITE)
     (SITE / "data").mkdir(parents=True)
     write_favicons()
-
     raw = []
     for p in (ROOT / "data").glob("*.json"):
         if p.stem in ("state", "releases"):
@@ -512,7 +508,6 @@ def main():
             archived_scans += 1
         d["meta"] = m
     print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window; {archived_scans} with scans archived (>{SCAN_RETENTION.days}d)")
-
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
     OG_SLUGS.clear()
     pics = [("default", "LICENSURE EXAM RESULTS", "Official lists of passers, topnotchers and schools")]
@@ -524,7 +519,6 @@ def main():
             OG_SLUGS.add(pic)
         except Exception as e:
             print(f"share picture {pic} not made (the default picture is used): {e}")
-
     state_f = ROOT / "data" / "state.json"
     state = json.loads(state_f.read_text()) if state_f.exists() else {"upcoming": []}
     exam_list, dash_exams, urls, used_short, short_rows = [], [], ["/"], set(), []
@@ -571,13 +565,11 @@ def main():
         for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans):
             if u.count("/") == 2:
                 urls.append(u)
-
     for d in exams:
         for rel, doc in exam_results_pages(head, FOOT, d).items():
             write(rel, doc)
             if '<meta name="robots" content="noindex' not in doc:
                 urls.append("/" + rel.replace("index.html", ""))
-
     # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
     for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
@@ -603,7 +595,6 @@ def main():
     for rel, doc in static_pages(head, FOOT, CFG).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
-
     # Dedicated HTTP 404 page for Cloudflare Pages (prevents Soft 404s; excluded from sitemap).
     write("404.html", not_found_page(head, FOOT))
     write("robots.txt", (
