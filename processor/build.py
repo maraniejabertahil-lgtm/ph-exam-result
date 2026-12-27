@@ -24,54 +24,64 @@ LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
 
 FAVICON = (
+    '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">'
     '<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">'
     '<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">'
-    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">'
+    '<link rel="icon" href="/favicon-512.png" type="image/png" sizes="512x512">'
     '<link rel="shortcut icon" href="/favicon.ico">'
     '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
 )
 
 
 def write_favicons():
-    """Generate real crawlable SVG, PNG (48/96/180/192), and ICO favicons for Google Search & browsers."""
-    svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-        '<rect width="64" height="64" rx="14" fill="#091936"/>'
-        '<text x="32" y="42" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" '
-        'font-weight="800" font-size="30">'
-        '<tspan fill="#0a7cff">P</tspan><tspan fill="#e8590c">H</tspan>'
-        '</text></svg>'
+    """Generate circular transparent PNG/ICO favicons and 512px logo from processor/logo.*."""
+    old_svg = SITE / "favicon.svg"
+    if old_svg.exists():
+        old_svg.unlink()
+    logo_path = next(
+        (ROOT / "processor" / n for n in ("logo.jpg", "logo.jpeg", "logo.png") if (ROOT / "processor" / n).exists()),
+        None,
     )
-    write("favicon.svg", svg)
+    if not logo_path:
+        print("processor/logo.(jpg|jpeg|png) not found; skipping favicons.")
+        return
     try:
-        from PIL import Image, ImageDraw, ImageFont
-        size = 512
-        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(img)
-        draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=112, fill=(9, 25, 54, 255))
-        font_candidates = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-            str(ROOT / "processor" / "fonts" / "Anton-Regular.ttf"),
-        ]
-        font_file = next((f for f in font_candidates if Path(f).exists()), None)
-        font = ImageFont.truetype(font_file, 250) if font_file else ImageFont.load_default()
-        p_box = draw.textbbox((0, 0), "P", font=font)
-        h_box = draw.textbbox((0, 0), "H", font=font)
-        pw, ph = p_box[2] - p_box[0], p_box[3] - p_box[1]
-        hw, hh = h_box[2] - h_box[0], h_box[3] - h_box[1]
-        gap = 12
-        total_w = pw + gap + hw
-        start_x = (size - total_w) / 2
-        baseline_y = (size - max(ph, hh)) / 2 - min(p_box[1], h_box[1])
-        draw.text((start_x - p_box[0], baseline_y), "P", font=font, fill=(10, 124, 255, 255))
-        draw.text((start_x + pw + gap - h_box[0], baseline_y), "H", font=font, fill=(232, 89, 12, 255))
+        from PIL import Image, ImageDraw
         resample = getattr(Image, "Resampling", Image).LANCZOS
-        for px, fname in [(192, "favicon-192.png"), (180, "apple-touch-icon.png"), (96, "favicon-96.png"), (48, "favicon-48.png")]:
-            img.resize((px, px), resample).save(SITE / fname, format="PNG")
-        img.resize((48, 48), resample).save(SITE / "favicon.ico", format="ICO", sizes=[(48, 48)])
+        src = Image.open(logo_path).convert("RGBA")
+        # Crop tightly to the outer circle ring so it sits flush on the edge.
+        bbox = src.convert("L").point(lambda v: 255 if v < 238 else 0).getbbox()
+        if bbox:
+            l, t, r, b = bbox
+            cx, cy = (l + r) / 2, (t + b) / 2
+            half = max(r - l, b - t) / 2
+            src = src.crop((
+                int(round(cx - half)),
+                int(round(cy - half)),
+                int(round(cx + half)),
+                int(round(cy + half)),
+            ))
+        base = src.resize((512, 512), resample)
+        # Smooth circular alpha mask (transparent outside the ring).
+        mask = Image.new("L", (2048, 2048), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 2047, 2047), fill=255)
+        mask = mask.resize((512, 512), resample)
+        circle = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        circle.paste(base, (0, 0), mask)
+        for px, fname in [
+            (512, "favicon-512.png"),
+            (192, "favicon-192.png"),
+            (96, "favicon-96.png"),
+            (48, "favicon-48.png"),
+        ]:
+            circle.resize((px, px), resample).save(SITE / fname, format="PNG")
+        # Solid white background behind the circle for iOS Home Screen.
+        apple = Image.new("RGBA", (512, 512), (255, 255, 255, 255))
+        apple.alpha_composite(circle)
+        apple.resize((180, 180), resample).save(SITE / "apple-touch-icon.png", format="PNG")
+        circle.save(SITE / "favicon.ico", format="ICO", sizes=[(48, 48), (32, 32), (16, 16)])
     except Exception as e:
-        print(f"PNG/ICO favicons not made (favicon.svg still written): {e}")
+        print(f"Favicon generation failed: {e}")
 
 
 FONTS = (
