@@ -357,6 +357,8 @@ def site_header(path=""):
         f'<li><a class="nav__link" href="/study-tips/"{_cur(is_tips)}>Study Tips</a></li>'
         f'<li><a class="nav__link" href="/books/"{_cur(is_books)}>Books</a></li>'
         f'<li><a class="nav__link" href="/tools/"{_cur(is_tools)}>Free Tools</a></li>'
+        '<li><a class="nav__link" href="/cscreviewer/">CSC Reviewer</a></li>'
+        '</ul></nav>'
         '</ul></nav>'
         f'{NAV_JS}'
         '</header></div>')
