@@ -257,6 +257,7 @@ def landing_page(head, FOOT, CFG, exams=None):
             "@type": "Organization",
             "name": "PH Exam Result",
             "url": site_url + "/",
+            "logo": site_url + "/favicon-512.png",
             "email": "contact@phexamresult.com",
             "description": "Independent Philippine examination results directory, post-exam guides, and free student review tools.",
         },
