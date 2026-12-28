@@ -1,4 +1,5 @@
 """Shared layout (shell, subnavs, tiles) and content pages: Home, About, Mission, Policies, Contact, 404."""
+
 import html
 from datetime import datetime
 
@@ -29,88 +30,21 @@ def _icon(name):
 
 def _fb(CFG):
     url = CFG.get("facebook_url")
-    return f'<a href="{E(url)}" rel="noopener" target="_blank">our Facebook Page</a>' if url else "our Facebook Page"
+    return f'<a href="{E(url)}" rel="noopener" target="_blank">the PH Exam Result Facebook Page</a>' if url else "the PH Exam Result Facebook Page"
 
 
-LANDING_CSS = """
-.lp{text-align:center;font-family:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-.hero{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:28px 16px 24px;margin:6px 0 20px;box-shadow:0 22px 46px -14px rgba(9,25,54,.30)}
-.hero .eyebrow{display:inline-block;color:var(--cyan,#a6e5ff);background:rgba(255,255,255,.11);border:1px solid rgba(166,229,255,.26);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}
-.eyebrow{display:inline-block;color:var(--pri,#02344d);background:rgba(2,52,77,.09);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.10em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}
-.lp h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;margin:4px 0 8px;font-size:clamp(2rem,8vw,3.1rem);line-height:1.05;letter-spacing:.01em;text-transform:uppercase;color:var(--ink,#091936)}
-.hero h1{color:#fff}
-.hero h1 span{display:block;color:var(--cream,#eef0df);font-size:.72em;margin-top:4px}
-.sub{color:var(--mu);margin:0 auto 16px;max-width:620px;line-height:1.6;font-size:15.5px}
-.hero .sub{color:rgba(255,255,255,.88)}
-.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;background:#fff;color:var(--ink,#091936);padding:11px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid #fff;cursor:pointer;transition:transform .14s,background-color .15s,color .15s;box-shadow:0 8px 20px rgba(0,0,0,.14)}
-.btn:hover{background:var(--cream,#eef0df);color:var(--ink,#091936);transform:translateY(-1px)}
-.btn--ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);box-shadow:none}
-.btn--ghost:hover{background:rgba(255,255,255,.14);border-color:#fff;color:#fff}
-.lp > .btn,.card .btn{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936;box-shadow:0 8px 20px rgba(9,25,54,.18)}
-.lp > .btn--ghost,.card .btn--ghost{background:#fff;color:var(--ink,#091936);border:1.5px solid var(--ink,#091936);box-shadow:none}
-.lp > .btn--ghost:hover,.card .btn--ghost:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff}
-.hsearch{max-width:650px;margin:16px auto 0;background:#fff;border-radius:20px;padding:12px;text-align:left;box-shadow:0 14px 32px rgba(9,25,54,.24);color:var(--text)}
-.hsearch-row{display:flex;gap:8px;flex-wrap:wrap}
-.hsearch select,.hsearch input{flex:1;min-width:170px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft,#f3f4f6);color:var(--text);font:500 16px "Sofia Sans",system-ui,sans-serif;min-height:46px}
-.hsearch input:focus,.hsearch select:focus{outline:2px solid var(--pri,#02344d);outline-offset:1px;border-color:var(--pri,#02344d);background:#fff}
-.hsearch-res{margin:10px 0 0;padding:0;list-style:none;max-height:240px;overflow-y:auto}
-.hsearch-res li{padding:10px;border-bottom:1px solid var(--line);font-size:14.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.hsearch-res li:last-child{border-bottom:none}
-.hsearch-res a{color:var(--pri,#02344d);font-weight:700;white-space:nowrap}
-.hsearch-note{font-size:13px;color:var(--mu);margin:8px 2px 0}
-.sec-h{text-align:left;margin:24px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sec-h h2{margin:0;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:1.45rem;text-transform:uppercase;letter-spacing:.01em;color:var(--ink,#091936)}
-.sec-h a{font-size:14px;color:var(--pri,#02344d);font-weight:700}
-.relgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}
-.relcard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s,box-shadow .15s}
-.relcard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px);box-shadow:var(--shadow)}
-.relcard h3{margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.3;color:var(--ink,#091936)}
-.relmeta{font-size:13.5px;color:var(--mu);margin:0 0 10px}
-.rbar{height:8px;border-radius:99px;background:var(--soft,#f3f4f6);overflow:hidden;margin:8px 0 5px}
-.rbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#091936,#02344d 65%,#2f6f30)}
-.rstat{display:flex;justify-content:space-between;font-size:13px;color:var(--mu)}
-.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
-.acard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s}
-.acard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
-.acard h3{margin:8px 0 4px;font-size:1.02rem;font-weight:700;color:var(--ink,#091936)}
-.acard p{margin:0;font-size:14px;color:var(--mu);line-height:1.52}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:20px 18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s;text-align:left}
-.tile:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
-.ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--soft,#f3f4f6);color:var(--pri,#02344d);margin-bottom:8px}
-.ic svg{width:22px;height:22px}
-.tile h2{margin:0 0 6px;font-family:"Sofia Sans",sans-serif;font-weight:700;font-size:1.08rem;color:var(--ink,#091936)}
-.tile p{margin:0 0 8px;color:var(--mu);font-size:14.5px;line-height:1.55}
-.go{color:var(--pri,#02344d);font-weight:700;font-size:14px}
-.edcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:24px;padding:22px;margin-top:20px;text-align:left;line-height:1.68;box-shadow:var(--shadow-sm)}
-.edcard h2{margin:0 0 8px;font-family:"Sofia Sans Condensed",sans-serif;font-size:1.45rem;text-transform:uppercase;color:var(--ink,#091936)}
-.edcard h3{margin:16px 0 6px;font-size:1.05rem;color:var(--ink,#091936)}
-.edcard p,.edcard li{margin:0 0 10px;color:var(--mu);font-size:15px}
-.edcard ul{margin:0 0 10px;padding-left:20px}
-.edcard a{color:var(--pri,#02344d);font-weight:700}
-.brandcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:22px 16px;margin-top:18px;text-align:center;box-shadow:var(--shadow-sm)}
-.brandcard h2{margin:6px 0 4px;color:var(--ink,#091936)}
-.brandcard p{margin:0;color:var(--mu);font-size:14px}
-.brandcard hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}
-.copy{color:var(--mu);font-size:13px;margin:0}
-.spot-banner{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:26px 18px;margin:10px 0 18px;box-shadow:0 22px 46px -14px rgba(9,25,54,.28);text-align:center}
-.spot-banner .spot-eye{font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d7e8f2;margin:0 0 8px}
-.spot-banner h2{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(1.75rem,7.2vw,2.8rem);line-height:1.02;text-transform:uppercase;color:#fff;margin:0 0 8px}
-.spot-banner .spot-sub{color:var(--cream,#eef0df);font-size:15px;margin:0 0 14px}
-@media(max-width:720px){.agrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr}}
-@media(max-width:520px){
+LANDING_CSS = """.lp{text-align:center;font-family:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif}.hero{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:28px 16px 24px;margin:6px 0 20px;box-shadow:0 22px 46px -14px rgba(9,25,54,.30)}.hero .eyebrow{display:inline-block;color:var(--cyan,#a6e5ff);background:rgba(255,255,255,.11);border:1px solid rgba(166,229,255,.26);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}.eyebrow{display:inline-block;color:var(--pri,#02344d);background:rgba(2,52,77,.09);font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.10em;text-transform:uppercase;padding:6px 13px;border-radius:999px;margin:0 0 12px}.lp h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;margin:4px 0 8px;font-size:clamp(2rem,8vw,3.1rem);line-height:1.05;letter-spacing:.01em;text-transform:uppercase;color:var(--ink,#091936)}.hero h1{color:#fff}.hero h1 span{display:block;color:var(--cream,#eef0df);font-size:.72em;margin-top:4px}.sub{color:var(--mu);margin:0 auto 16px;max-width:620px;line-height:1.6;font-size:15.5px}.hero .sub{color:rgba(255,255,255,.88)}.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 2px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;background:#fff;color:var(--ink,#091936);padding:11px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid #fff;cursor:pointer;transition:transform .14s,background-color .15s,color .15s;box-shadow:0 8px 20px rgba(0,0,0,.14)}.btn:hover{background:var(--cream,#eef0df);color:var(--ink,#091936);transform:translateY(-1px)}.btn--ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);box-shadow:none}.btn--ghost:hover{background:rgba(255,255,255,.14);border-color:#fff;color:#fff}.lp > .btn,.card .btn{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936;box-shadow:0 8px 20px rgba(9,25,54,.18)}.lp > .btn--ghost,.card .btn--ghost{background:#fff;color:var(--ink,#091936);border:1.5px solid var(--ink,#091936);box-shadow:none}.lp > .btn--ghost:hover,.card .btn--ghost:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff}.hsearch{max-width:650px;margin:16px auto 0;background:#fff;border-radius:20px;padding:12px;text-align:left;box-shadow:0 14px 32px rgba(9,25,54,.24);color:var(--text)}.hsearch-row{display:flex;gap:8px;flex-wrap:wrap}.hsearch select,.hsearch input{flex:1;min-width:170px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft,#f3f4f6);color:var(--text);font:500 16px "Sofia Sans",system-ui,sans-serif;min-height:46px}.hsearch input:focus,.hsearch select:focus{outline:2px solid var(--pri,#02344d);outline-offset:1px;border-color:var(--pri,#02344d);background:#fff}.hsearch-res{margin:10px 0 0;padding:0;list-style:none;max-height:240px;overflow-y:auto}.hsearch-res li{padding:10px;border-bottom:1px solid var(--line);font-size:14.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}.hsearch-res li:last-child{border-bottom:none}.hsearch-res a{color:var(--pri,#02344d);font-weight:700;white-space:nowrap}.hsearch-note{font-size:13px;color:var(--mu);margin:8px 2px 0}.sec-h{text-align:left;margin:24px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.sec-h h2{margin:0;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:1.45rem;text-transform:uppercase;letter-spacing:.01em;color:var(--ink,#091936)}.sec-h a{font-size:14px;color:var(--pri,#02344d);font-weight:700}.relgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}.relcard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s,box-shadow .15s}.relcard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px);box-shadow:var(--shadow)}.relcard h3{margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.3;color:var(--ink,#091936)}.relmeta{font-size:13.5px;color:var(--mu);margin:0 0 10px}.rbar{height:8px;border-radius:99px;background:var(--soft,#f3f4f6);overflow:hidden;margin:8px 0 5px}.rbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#091936,#02344d 65%,#2f6f30)}.rstat{display:flex;justify-content:space-between;font-size:13px;color:var(--mu)}.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}.acard{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s}.acard:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}.acard h3{margin:8px 0 4px;font-size:1.02rem;font-weight:700;color:var(--ink,#091936)}.acard p{margin:0;font-size:14px;color:var(--mu);line-height:1.52}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{display:block;background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:20px 18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .14s;text-align:left}.tile:hover{border-color:var(--pri,#02344d);transform:translateY(-2px)}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--soft,#f3f4f6);color:var(--pri,#02344d);margin-bottom:8px}.ic svg{width:22px;height:22px}.tile h2{margin:0 0 6px;font-family:"Sofia Sans",sans-serif;font-weight:700;font-size:1.08rem;color:var(--ink,#091936)}.tile p{margin:0 0 8px;color:var(--mu);font-size:14.5px;line-height:1.55}.go{color:var(--pri,#02344d);font-weight:700;font-size:14px}.edcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:24px;padding:22px;margin-top:20px;text-align:left;line-height:1.68;box-shadow:var(--shadow-sm)}.edcard h2{margin:0 0 8px;font-family:"Sofia Sans Condensed",sans-serif;font-size:1.45rem;text-transform:uppercase;color:var(--ink,#091936)}.edcard h3{margin:16px 0 6px;font-size:1.05rem;color:var(--ink,#091936)}.edcard p,.edcard li{margin:0 0 10px;color:var(--mu);font-size:15px}.edcard ul{margin:0 0 10px;padding-left:20px}.edcard a{color:var(--pri,#02344d);font-weight:700}.brandcard{background:#fff;border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:22px 16px;margin-top:18px;text-align:center;box-shadow:var(--shadow-sm)}.brandcard h2{margin:6px 0 4px;color:var(--ink,#091936)}.brandcard p{margin:0;color:var(--mu);font-size:14px}.brandcard hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}.copy{color:var(--mu);font-size:13px;margin:0}.spot-banner{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:26px;padding:26px 18px;margin:10px 0 18px;box-shadow:0 22px 46px -14px rgba(9,25,54,.28);text-align:center}.spot-banner .spot-eye{font:700 11.5px/1.2 "Sofia Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d7e8f2;margin:0 0 8px}.spot-banner h2{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(1.75rem,7.2vw,2.8rem);line-height:1.02;text-transform:uppercase;color:#fff;margin:0 0 8px}.spot-banner .spot-sub{color:var(--cream,#eef0df);font-size:15px;margin:0 0 14px}@media(max-width:720px){.agrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr}}@media(max-width:520px){
   .grid,.agrid{grid-template-columns:1fr}
   .hero{padding:22px 14px 20px;border-radius:22px}
   .hero-cta .btn{width:100%}
   .hsearch-row{flex-direction:column}
   .hsearch select,.hsearch input{width:100%;min-width:0}
   .edcard{padding:18px 16px}
-}
-"""
+}"""
 
-HOME_JS = """
-(function(){
+
+HOME_JS = """(function(){
   var sel = document.getElementById("hsel"), inp = document.getElementById("hsq"),
       out = document.getElementById("hsres"), note = document.getElementById("hsnote"),
       rel = document.getElementById("relbox"), cache = {}, exams = [];
@@ -184,8 +118,7 @@ HOME_JS = """
   }).catch(function(){ renderLatest(); });
   inp.addEventListener("input", doSearch);
   sel.addEventListener("change", doSearch);
-})();
-"""
+})();"""
 
 
 def _ssr_exam_options(exams):
@@ -241,7 +174,7 @@ def landing_page(head, FOOT, CFG, exams=None):
     tiles = [
         ("book", "Study Tips", "Practical English review strategies for Philippine licensure exams.", "Read guide", "/study-tips/"),
         ("search", "Academic Books", "Search free open-access academic textbooks and monographs from OAPEN.", "Browse books", "/books/"),
-        ("shield", "Our Policies", "Privacy, terms, editorial accuracy, and name removal policy.", "Read policies", "/policies/"),
+        ("shield", "Privacy Policy & Terms", "Privacy policy, terms of use, accuracy notes, and name removal requests.", "Read privacy policy", "/policies/"),
         ("headset", "Contact Us", "Report errors, ask questions, or request a name correction.", "Get in touch", "/contact/"),
     ]
     tile_html = "".join(
@@ -316,12 +249,12 @@ def landing_page(head, FOOT, CFG, exams=None):
         '<ul>'
         '<li><strong>Does PH Exam Result show individual subject grades?</strong> No. Official agencies keep personal subject ratings private. To inspect your official scores after passing or failing, sign in to the issuing portal such as PRC LERIS or CSC OCSERGS using your examinee number or Notice of Admission (NOA).</li>'
         '<li><strong>Why are my guides and tools free without sign-in?</strong> All 20 <a href="/guides/">exam guides</a>, the <a href="/books/">Academic Book Search</a>, and client-side tools like our Rating Calculator run directly in your browser without accounts or paywalls.</li>'
-        '<li><strong>Can I request a name correction or removal?</strong> Yes. Visit our <a href="/contact/">Contact Us</a> page or read our <a href="/policies/">Editorial &amp; Name Removal Policy</a> to submit a correction with your exam title and page URL.</li>'
+        '<li><strong>Can I request a name correction or removal?</strong> Yes. Visit the <a href="/contact/">Contact</a> page or read the <a href="/policies/#removal">Name Removal Policy</a> to send your exam title and page URL.</li>'
         '</ul>'
         '</section>'
         '<div class="brandcard">' + _icon("cap") + '<h2>PH Exam Result</h2>'
         '<p>Independent educational directory. Always verify official results directly on the issuing government agency website.</p><hr>'
-        f'<p class="copy">© {datetime.now().year} PH Exam Result · <a href="/about/">About</a> · <a href="/mission/">Mission</a> · <a href="/policies/">Policies</a> · <a href="/contact/">Contact</a></p></div>'
+        f'<p class="copy">© {datetime.now().year} PH Exam Result · <a href="/about/">About</a> · <a href="/mission/">Mission</a> · <a href="/policies/">Privacy Policy</a> · <a href="/contact/">Contact</a></p></div>'
         f'<script>{HOME_JS}</script>'
         '</section>'
     )
@@ -338,96 +271,90 @@ def static_pages(head, FOOT, CFG):
     fb = _fb(CFG)
     pages = {}
     pages["about/index.html"] = (
-        head("About Us – PH Exam Result", "About PH Exam Result, an independent directory of Philippine examination results, guides, and free examinee tools.", "about/")
-        + '<h1>About Us</h1>'
+        head("About – PH Exam Result", "Meet the Filipino solo creator behind PH Exam Result and see how I check public exam releases, write guides, and build free examinee tools.", "about/")
+        + "<h1>About PH Exam Result</h1>"
         + _card(f"""
-<h2>Who We Are</h2>
-<p>PH Exam Result is an independent Philippine educational directory and examinee resource portal built to help board examinees, graduating students, parents, and working professionals navigate official examination announcements cleanly on mobile phones and desktop browsers.</p>
-<p>Checking examination announcements on release day can be overwhelming when official PDF files are dozens of pages long or portal servers experience heavy traffic. We organize public release announcements into fast, structured, alphabetical pages paired with plain-language guides so visitors know both whether their name appears on the public roll and what official administrative steps come next.</p>
-<h2>What Our Platform Covers</h2>
+<h2>Why I Started This Site</h2>
+<p>Hi! I run PH Exam Result as an independent solo project in the Philippines. I started building it after watching friends and younger relatives spend hours waiting for heavy government PDFs to finish loading on prepaid mobile data on release day.</p>
+<p>When a major board exam comes out, you usually just want a fast answer to two questions: did I make the list, and what do I do next? Instead of making you scroll through 80-page files or guesswork posts on social media, I organize public announcements into clean A to Z pages paired with simple guides on registration, oath-taking, and rating checks.</p>
+<h2>What I Built Here</h2>
 <ul>
-<li><strong>Official Release Summaries &amp; Searchable Lists:</strong> Organized alphabetical rosters, Topnotchers summaries, and School Performance breakdowns for examinations announced by the Professional Regulation Commission (PRC), alongside agency hubs for the Civil Service Commission (CSC), Supreme Court Bar and Shari&#39;ah examinations, DOST-SEI Scholarships, and PNPA Cadetship notices.</li>
-<li><strong>Original Post-Exam &amp; Review Guides:</strong> Detailed walkthroughs in our <a href="/guides/">Exam Guides</a> covering LERIS initial registration, face-to-face and virtual oath-taking, CPD renewal rules, R.A. 1080 eligibility, reading PRC rating sheets, approved calculators, and scam-link protection.</li>
-<li><strong>Privacy-First Student Utilities:</strong> Browser-based calculators and celebration share-card tools under <a href="/tools/">Free Tools</a> plus our open-access <a href="/books/">Academic Book Search</a>.</li>
+<li><strong>Fast, Searchable Passers Lists:</strong> Alphabetical rosters, Topnotchers summaries, and School Performance breakdowns from official Professional Regulation Commission (PRC) releases, plus agency hubs for the Civil Service Commission (CSC), Supreme Court Bar and Shari&#39;ah exams, DOST-SEI Scholarships, and the PNPA Cadet Admission Test.</li>
+<li><strong>Original Review &amp; Post-Exam Guides:</strong> I wrote <a href="/guides/">20 plain-English guides</a> covering LERIS initial registration, oath-taking steps, CPD renewal, R.A. 1080 eligibility, reading PRC rating sheets, approved calculators, and spotting fake links.</li>
+<li><strong>Free Browser Tools &amp; CSC Reviewer:</strong> Client-side utilities under <a href="/tools/">Free Tools</a> (Rating Calculator, CSC Score Checker, and I Passed! Share Card Maker), an <a href="/books/">Academic Book Search</a>, and a full <a href="/cscreviewer/">CSC Visual Reviewer</a> with 94 lessons and timed mocks.</li>
 </ul>
-<h2>How Verification &amp; Updates Work</h2>
-<p>Each result published on PH Exam Result is cross-checked directly against the primary issuing government release before listing. Where downloadable official PDF files are published by the agency, we preserve page-scan references and direct links to the official source URL so examinees can independently double-check every entry. Pages remain hosted within a clear retention cycle and are reviewed whenever corrections are submitted.</p>
-<h2>Independence &amp; Corrections</h2>
-<p>PH Exam Result is strictly an independent informational website. We are not affiliated with, endorsed by, or connected to the PRC, CSC, Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency. Individual ratings, initial registration appointments, and certificates are handled exclusively on official agency portals.</p>
-<p>To report a typographical discrepancy, ask a question, or request a name correction or removal, please email <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or message {fb}.</p>
+<h2>How I Verify Every Release</h2>
+<p>I cross-check each list directly against the official public announcement from the issuing Philippine government agency before publishing it. When the agency posts official PDF pages, I keep page-scan references and direct source links so you can double-check any entry yourself.</p>
+<h2>Independent Status &amp; Corrections</h2>
+<p>PH Exam Result is a personal, independent website. I&#39;m not connected to, endorsed by, or part of the PRC, CSC, the Supreme Court of the Philippines, DOST-SEI, PNPA, or any government office. Official ratings, LERIS slots, and certificates only happen on government portals.</p>
+<p>Notice a spelling typo or want a name updated or removed? Email me at <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> (contact [at] phexamresult.com) or message {fb}.</p>
 """)
         + FOOT)
     pages["mission/index.html"] = (
-        head("Our Mission – PH Exam Result", "The mission, editorial standards, and educational purpose of PH Exam Result.", "mission/")
-        + '<h1>Our Mission</h1>'
+        head("Mission – PH Exam Result", "Why I run PH Exam Result without sign-ups, paywalls, or clickbait during stressful exam release weeks.", "mission/")
+        + "<h1>My Mission</h1>"
         + _card("""
-<h2>Making Public Exam Information Clear, Calm, and Accessible</h2>
-<p>Waiting for national licensure or qualifying examination results is one of the most stressful milestones in a Filipino student or professional&#39;s career. PH Exam Result was created with a straightforward mission: deliver accurate, public examination information alongside practical guidance without cluttered pop-ups, paywalls, or misleading clicks.</p>
-<h2>Four Editorial Pillars That Guide Every Page</h2>
+<h2>Keeping Exam Information Calm, Fast, and Free</h2>
+<p>Waiting for national exam results is nerve-racking enough without broken links, confusing pop-ups, or clickbait posts. My goal with PH Exam Result is simple: give Filipino examinees a quiet, fast place to check public releases and understand their next steps in plain language.</p>
+<h2>Four Standards I Follow on Every Page</h2>
 <ul>
-<li><strong>Mobile Speed on Any Connection:</strong> Many examinees and families check results from provinces or on prepaid mobile data. Every page is built as lightweight static HTML with fast alphabetical filtering so even lists with thousands of passers open smoothly without downloading multi-megabyte PDFs just to inspect one surname.</li>
-<li><strong>Fidelity to Official Government Releases:</strong> Rather than inventing unverified predictions or retyping unverified social media rumors, we anchor every release page directly to official agency announcements and clearly separate confirmed facts from unofficial review tips.</li>
-<li><strong>Guidance Beyond the Result Name List:</strong> Seeing your name—or falling short on a first attempt—immediately raises practical questions about LERIS appointments, oath-taking schedules, OCSERGS ratings, conditional grades, or refresher course rules. Our <a href="/guides/">20 original guides</a> and <a href="/study-tips/">Study Tips</a> answer those exact questions in plain language.</li>
-<li><strong>Respect for Examinee Privacy &amp; Safety:</strong> We never ask visitors for PRC LERIS passwords, Notice of Admission (NOA) numbers, or personal payments, and we actively educate readers on spotting phishing pages through our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Result Link Safety Guide</a>.</li>
+<li><strong>Built for Slow Mobile Connections:</strong> Lots of examinees and parents check lists from the provinces on mobile data. Every results page here is lightweight static HTML with A to Z filtering, so you don&#39;t have to download huge PDFs just to find one surname.</li>
+<li><strong>Anchored to Official Releases:</strong> I don&#39;t post leaked guesses or rumor threads. Confirmed release facts stay separated from general review tips, and every schedule or result points straight back to the official agency website.</li>
+<li><strong>Useful Context After You Search:</strong> Finding your name (or coming up short) leads right into questions about LERIS slots, oath-taking dress codes, OCSERGS ratings, or refresher rules. That&#39;s why I link directly to my <a href="/guides/">20 guides</a> and <a href="/study-tips/">Study Tips</a> right beside the lists.</li>
+<li><strong>Zero Passwords or Personal Data Required:</strong> You never need an account to read a guide, take a CSC mock test, or use the calculators. I&#39;ll never ask for your PRC LERIS password, Notice of Admission copy, or payment, and I share tips on staying safe in my <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Result Link Safety Guide</a>.</li>
 </ul>
-<h2>Why Verified Context Matters More Than Raw Lists</h2>
-<p>Sharing a bare list of names is rarely helpful on its own. An examinee who passes immediately wonders when PRC LERIS registration opens, whether face-to-face or virtual oath-taking applies, and what original documents must be prepared. An examinee who sees conditional or non-passing results needs accurate guidance on reading rating sheets and deciding whether refresher courses apply. Every release hub and alphabetical list on PH Exam Result connects directly to step-by-step explanations and self-check tools so visitors leave with clear answers.</p>
-<h2>Continuous Improvement &amp; Accountability</h2>
-<p>We review our guides, tool formulas, and release templates regularly to keep pace with updated PRC resolutions, approved calculator lists, CPD renewal extensions, and Civil Service advisories. If you notice any detail that should be clarified, updated, or removed, our <a href="/contact/">Contact Us</a> page explains how to reach our editorial team directly for prompt verification.</p>
+<h2>Why Written Guidance Matters to Me</h2>
+<p>A raw wall of names leaves newly minted professionals guessing what happens next. Whether you need to book your initial PRC registration, plan a retake with the Rating Calculator, or review Civil Service topics from scratch, I want you to leave with clear, honest answers.</p>
+<h2>Keeping Pages Up to Date</h2>
+<p>I regularly update my guides, calculator formulas, and review notes whenever PRC or CSC rules change. If something looks outdated or you spot a mistake, please let me know through the <a href="/contact/">Contact</a> page so I can fix it right away.</p>
 """)
         + FOOT)
     pages["policies/index.html"] = (
-        head("Our Policies – PH Exam Result", "Privacy policy, terms of service, editorial accuracy, and name removal policy for PH Exam Result.", "policies/")
-        + '<h1>Our Policies</h1>'
+        head("Privacy Policy & Terms – PH Exam Result", "Privacy policy, terms of use, accuracy notes, and name removal policy for PH Exam Result.", "policies/")
+        + "<h1>Privacy Policy &amp; Terms</h1>"
         + _card("""
 <h2 id="privacy">Privacy Policy</h2>
-<p>PH Exam Result respects the privacy of its visitors. This Privacy Policy explains how we collect, use, and protect information when visitors access our website.</p>
-<p>We may collect non-personally identifiable information through standard log files and analytics tools, including IP addresses, browser types, internet service providers, dates and times of visits, referring pages, and website activity. This information helps us monitor website performance, understand visitor behavior, and improve our services.</p>
-<p>Our website uses cookies to remember visitor preferences, improve browsing experiences, and customize website content. Third-party advertising partners, including Google AdSense, may also use cookies and web beacons to display relevant advertisements based on visitors' browsing activities.</p>
-<p>Google may use advertising cookies, including technologies described in its advertising policies, to serve ads to visitors. Visitors can learn more about Google's advertising practices and manage their advertising preferences through <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">Google's official website</a>.</p>
-<p>PH Exam Result's Privacy Policy does not cover third-party websites or advertising services. Visitors are encouraged to review the privacy policies of those third parties to understand their data collection and usage practices.</p>
-<p>By accessing and using our website, visitors acknowledge and agree to this Privacy Policy.</p>
-<p>For questions or concerns regarding this Privacy Policy, please email <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or message us at {fb}.</p>
+<p>I respect your privacy whenever you browse PH Exam Result. Because I don&#39;t require logins or accounts, my tools keep your quiz progress, bookmarks, and calculations inside your own browser instead of uploading them to a user database.</p>
+<p>Like most websites, my hosting provider (Cloudflare) and basic analytics process standard technical logs such as IP addresses, browser type, visited pages, and timestamps so the site stays fast and protected against automated abuse.</p>
+<p>I use cookies to remember basic preferences and may work with advertising partners, including Google AdSense, to help keep study guides and tools free. Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites on the internet.</p>
+<p>You can read how Google handles advertising cookies and opt out of personalized ads anytime on <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">Google&#39;s Advertising Policy page</a> or through <a href="https://myadcenter.google.com/" rel="noopener" target="_blank">Google My Ad Center</a>. This Privacy Policy only applies to PH Exam Result and doesn&#39;t cover external government or partner websites.</p>
+<p>By using PH Exam Result, you agree to this Privacy Policy. If you have any privacy questions, please email me at <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> (contact [at] phexamresult.com) or message {fb}.</p>
 """.replace("{fb}", fb))
         + _card("""
-<h2 id="terms">Terms of Service</h2>
-<p>By accessing and using PH Exam Result, visitors agree to comply with these Terms of Service.</p>
-<p>All examination results, passing rates, schedules, announcements, and educational guides published on this website are provided strictly for general informational purposes. Although we make reasonable efforts to ensure accuracy and provide updated information, we do not guarantee that all published content is complete, accurate, or free from errors or delays.</p>
-<p>Visitors are strongly encouraged to verify examination results, official ratings, schedules, and other important information directly through the Professional Regulation Commission (PRC) at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the Civil Service Commission (CSC) at <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>
-<p>Official examination results and lists of passers are public records issued by the respective Philippine government agencies. However, original articles, editorial content, statistical summaries, website design, and other original materials published on PH Exam Result belong to this website.</p>
-<p>PH Exam Result shall not be held responsible for any losses, damages, errors, omissions, or delays resulting from the use of information published on this website. Visitors use the information provided at their own discretion and responsibility.</p>
+<h2 id="terms">Terms of Use</h2>
+<p>By visiting PH Exam Result, you agree to use the information and study tools responsibly for personal, non-commercial reference.</p>
+<p>Although I cross-check every release, schedule, passing rate, and guide carefully against official notices, typos or delays can still happen. I don&#39;t guarantee that every page is complete or error-free.</p>
+<p>Please always confirm final examination results, individual ratings, room assignments, and official schedules directly on the issuing agency&#39;s website, such as <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> for PRC or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> for Civil Service.</p>
+<p>Official lists of passers are public records issued by Philippine government agencies. Original articles, study guides, tool layouts, and code published here belong to PH Exam Result and may not be scraped or resold as commercial packages.</p>
 """)
         + _card("""
-<h2 id="editorial">Editorial &amp; Accuracy Policy</h2>
-<p>All examination result listings on PH Exam Result are compiled directly from official public releases issued by the relevant Philippine government agency. When discrepancies are reported, we cross-check against the official source and update the page as quickly as possible.</p>
-<p>Our study guides and exam preparation articles are written independently to help examinees plan their review and understand post-exam requirements. Guides are reviewed periodically and updated when official rules or schedules change.</p>
-<h2 id="disclaimer">Disclaimer</h2>
-<p>PH Exam Result is an independent educational and informational website. We are not affiliated with, endorsed by, or connected to the Professional Regulation Commission (PRC), the Civil Service Commission (CSC), the Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency. All official results, passing rates, schedules, and rules must be verified directly on the issuing agency's official website.</p>
-<h2 id="removal">Correction &amp; Name Removal Policy</h2>
-<p>If you spot an error or wish to request a correction or removal of a published entry, please reach out through our <a href="/contact/">Contact Us</a> page with your full name, the exam name and release date, and the exact page link. Valid correction requests are prioritized promptly.</p>
+<h2 id="editorial">Accuracy &amp; Updates</h2>
+<p>All passer lists and score summaries here come from public releases posted by Philippine examination agencies. Whenever a reader points out a formatting slip or broken link, I re-check the official source and correct it as soon as I can.</p>
+<h2 id="disclaimer">Independent Disclaimer</h2>
+<p>PH Exam Result is an independent educational website run by a solo creator. It is not affiliated with, endorsed by, or connected to the Professional Regulation Commission (PRC), the Civil Service Commission (CSC), the Supreme Court of the Philippines, DOST-SEI, PNPA, or any Philippine government agency.</p>
+<h2 id="removal">Name Correction &amp; Removal Policy</h2>
+<p>If your name appears with a spelling typo or you&#39;d like your entry removed from a hosted release page, please send me your full name, exam title, and page URL via the <a href="/contact/">Contact</a> page. I prioritize genuine correction and privacy requests right away.</p>
 <p><em>Last updated: December 2026</em></p>
 """)
         + FOOT)
     pages["contact/index.html"] = (
-        head("Contact Us – PH Exam Result", "Contact PH Exam Result for name corrections, removal requests, broken link reports, or general questions.", "contact/")
-        + '<h1>Contact Us</h1>'
+        head("Contact – PH Exam Result", "Contact me for name corrections, removal requests, broken link reports, or guide suggestions on PH Exam Result.", "contact/")
+        + "<h1>Contact Me</h1>"
         + _card(f"""
-<h2>How to Reach PH Exam Result</h2>
-<p>We welcome questions, accuracy reports, guide suggestions, and privacy or removal requests from examinees, educators, and readers. You can contact the editorial team directly by email at <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> or by messaging {fb}.</p>
+<h2>How to Reach Me</h2>
+<p>I welcome accuracy corrections, broken-link reports, name removal requests, and study guide suggestions from examinees, teachers, and parents. You can email me directly at <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> (write it as contact [at] phexamresult.com) or send a message via {fb}.</p>
 <h2>Name Correction or Removal Requests</h2>
-<p>If your name appears with a spelling discrepancy compared to the official government PDF, or if you wish to request removal of an entry published on this site, please include the following details so we can review and act promptly:</p>
+<p>If a name on this site has a spelling mismatch compared to the official government PDF, or if you&#39;d like an entry removed from a results page, please include these three details so I can verify and update it fast:</p>
 <ul>
-<li><strong>Full name as currently displayed</strong> (and corrected spelling, if requesting an update)</li>
-<li><strong>Examination title, month, and year</strong> (for example, Physical Therapists Licensure Examination – December 2026)</li>
+<li><strong>Full name shown on the page</strong> (plus the corrected spelling, if asking for a fix)</li>
+<li><strong>Exam title, month, and year</strong> (for example, Physical Therapists Licensure Examination, December 2026)</li>
 <li><strong>Exact page URL</strong> where the name appears</li>
 </ul>
-<p>Valid correction and removal requests are reviewed against the official release record and processed as quickly as possible—typically within 24 to 72 hours of verification.</p>
-<h2>Reporting Missing Releases or Technical Issues</h2>
-<p>Notice a broken calculator button, an outdated schedule item, or a recently released board exam that has not yet appeared in our archive? Email the official government announcement link or a short note to <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> and we will inspect the issue.</p>
-<h2>Editorial Feedback &amp; Guide Suggestions</h2>
-<p>Are you preparing for a specialized PRC board, Civil Service test, Bar examination, or DOST-SEI scholarship and looking for a clearer walkthrough? Tell us which topics, requirements, or study reference questions you want covered next in our <a href="/guides/">Exam Guides</a> or improved inside our free browser tools.</p>
-<h2>Important Notice Before Messaging</h2>
-<p>PH Exam Result is an independent informational portal, <strong>not</strong> the Professional Regulation Commission (PRC), Civil Service Commission (CSC), Supreme Court, DOST-SEI, or PNPA. We cannot access private examination ratings, reset agency accounts, issue Certifications of Rating, or reschedule board oath-taking slots. Please <strong>never send</strong> your LERIS password, Notice of Admission (NOA) copy, payment receipts, or government ID photos to us. For official account resets, rating checks, or appointments, visit <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> directly.</p>
+<p>I check correction and privacy requests against the official agency release and usually process valid updates within 24 to 72 hours.</p>
+<h2>Reporting Missing Releases or Tool Bugs</h2>
+<p>Spot a calculator hiccup, an outdated schedule item, or a newly posted exam that isn&#39;t up yet? Email the official announcement link or a short note to <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a> and I&#39;ll inspect it.</p>
+<h2>Before You Message</h2>
+<p>Remember that PH Exam Result is an independent site, <strong>not</strong> the PRC, CSC, Supreme Court, DOST-SEI, or PNPA. I can&#39;t look up private subject grades, reset LERIS passwords, issue rating certificates, or reschedule oath slots. Please <strong>never send</strong> your LERIS login, NOA copy, payment receipts, or government ID photos. For official account support, go straight to <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>
 """)
         + FOOT)
     return pages
