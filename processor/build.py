@@ -1,4 +1,5 @@
 """Builds the entire static website from data/ and config.json into site/."""
+
 import html, json, re, shutil, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -47,6 +48,7 @@ def write_favicons():
         return
     try:
         from PIL import Image, ImageDraw
+
         resample = getattr(Image, "Resampling", Image).LANCZOS
         src = Image.open(logo_path).convert("RGBA")
         # Crop tightly to the outer circle ring so it sits flush on the edge.
@@ -90,40 +92,10 @@ FONTS = (
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap">'
 )
 
-CSS = """
-:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}
-*{box-sizing:border-box}
-html,body{max-width:100%;overflow-x:hidden}
-body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)}
-.wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}
-.hdr-shell{background:transparent;padding:0 10px 6px}
-.site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:16px 12px 10px;text-decoration:none;color:#0b1437;margin:0}
-.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}
-.brand__mark .p{color:#0a7cff}
-.brand__mark .h{color:#e8590c}
-.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}
-.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:26px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:6px 8px;position:relative;overflow:hidden}
-.nav__bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
-.nav__current{font:700 15px/1.2 "Sofia Sans",system-ui,sans-serif;color:#fff;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.nav__toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 "Sofia Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.nav__toggle:hover,.nav__toggle:focus-visible{background:rgba(255,255,255,.22);outline:2px solid var(--cyan);outline-offset:2px}
-.nav__toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;display:block}
-.nav__toggle .ic-close,.nav.is-open .nav__toggle .ic-open{display:none}
-.nav.is-open .nav__toggle .ic-close{display:block}
-.nav__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.nav__list li{flex:0 0 auto}
-.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.9);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}
-.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.1)}
-.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.18);font-weight:700}
-.nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
-.nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}
-@media(min-width:780px){
+CSS = """:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)}.wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}.hdr-shell{background:transparent;padding:0 10px 6px}.site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:16px 12px 10px;text-decoration:none;color:#0b1437;margin:0}.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}.brand__mark .p{color:#0a7cff}.brand__mark .h{color:#e8590c}.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:26px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:6px 8px;position:relative;overflow:hidden}.nav__bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}.nav__current{font:700 15px/1.2 "Sofia Sans",system-ui,sans-serif;color:#fff;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.nav__toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 "Sofia Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.nav__toggle:hover,.nav__toggle:focus-visible{background:rgba(255,255,255,.22);outline:2px solid var(--cyan);outline-offset:2px}.nav__toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;display:block}.nav__toggle .ic-close,.nav.is-open .nav__toggle .ic-open{display:none}.nav.is-open .nav__toggle .ic-close{display:block}.nav__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.nav__list li{flex:0 0 auto}.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.9);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.1)}.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.18);font-weight:700}.nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}.nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}@media(min-width:780px){
   .nav{border-radius:999px;padding:4px 8px}
   .nav__list{flex-wrap:nowrap;justify-content:center;gap:8px;padding:0 4px}
-}
-@media(max-width:779px){
+}@media(max-width:779px){
   .nav__bar{display:flex}
   .nav__list{display:none;flex-direction:column;gap:4px;padding:8px 2px 4px;margin-top:6px;border-top:1px solid rgba(255,255,255,.14)}
   .nav.is-open .nav__list{display:flex}
@@ -131,47 +103,11 @@ a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)
   .nav__link{display:flex;width:100%;justify-content:flex-start;min-height:46px;padding:12px 16px;font-size:15.5px;border-radius:14px}
   .nav__link[aria-current="page"]::after{display:none}
   .nav__link[aria-current="page"]{background:rgba(166,229,255,.18);color:#fff}
-}
-@media(max-width:680px){
+}@media(max-width:680px){
   .site-header .brand{padding:14px 12px 9px}
   .brand__mark{font-size:2.4rem}
-}
-.bar{display:flex;align-items:center;gap:8px}
-.letters{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.letters button{flex:0 0 auto;min-width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px inherit;cursor:pointer}
-.letters button:hover{border-color:var(--pri)}
-.letters button.on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}
-.sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}
-.sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}
-.sbox{margin:6px 0 4px}.sbox[hidden]{display:none}
-input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}
-input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}
-.card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}
-h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(1.65rem,5.5vw,2.25rem);line-height:1.1;margin:8px 0;color:var(--ink);letter-spacing:.01em}
-h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:700;font-size:clamp(1.25rem,4vw,1.5rem);line-height:1.18;margin:6px 0 6px;color:var(--ink)}
-.exsel{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 16px inherit;margin-bottom:8px}
-.mu{color:var(--mu);font-size:14.5px}
-.names{list-style:none;margin:0;padding:0}
-.names li{padding:11px 6px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15.5px}
-.names li:last-child{border-bottom:none}
-.empty{color:var(--mu);text-align:center;padding:24px 0;font-size:15px}
-.res a{font-weight:600;text-decoration:none}
-table{width:100%;border-collapse:collapse}
-td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-td:first-child{width:68px;color:var(--mu);font-weight:600}
-tr.grp th{background:var(--soft);color:var(--pri);font-size:14px}
-.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;margin:3px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}
-.tabs a:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936}
-.backbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 6px;box-shadow:var(--shadow-sm)}
-.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.letterrow a,.letterrow span{flex:0 0 auto;min-width:36px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font:700 13px inherit;text-decoration:none;color:var(--ink)}
-.letterrow a:hover{border-color:var(--pri);background:var(--soft)}
-.letterrow span{color:#cbd5e1;background:var(--soft)}
-footer{max-width:960px;margin:16px auto 0;color:var(--mu);font-size:13px;text-align:center;padding:18px 16px 40px;line-height:1.68}
-.ft-pillars{font:700 13px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
-footer a{color:var(--pri);font-weight:700}
-""".strip()
+}.bar{display:flex;align-items:center;gap:8px}.letters{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.letters button{flex:0 0 auto;min-width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px inherit;cursor:pointer}.letters button:hover{border-color:var(--pri)}.letters button.on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}.sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}.sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}.sbox{margin:6px 0 4px}.sbox[hidden]{display:none}input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}.card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(1.65rem,5.5vw,2.25rem);line-height:1.1;margin:8px 0;color:var(--ink);letter-spacing:.01em}h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:700;font-size:clamp(1.25rem,4vw,1.5rem);line-height:1.18;margin:6px 0 6px;color:var(--ink)}.exsel{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 16px inherit;margin-bottom:8px}.mu{color:var(--mu);font-size:14.5px}.names{list-style:none;margin:0;padding:0}.names li{padding:11px 6px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15.5px}.names li:last-child{border-bottom:none}.empty{color:var(--mu);text-align:center;padding:24px 0;font-size:15px}.res a{font-weight:600;text-decoration:none}table{width:100%;border-collapse:collapse}td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}td:first-child{width:68px;color:var(--mu);font-weight:600}tr.grp th{background:var(--soft);color:var(--pri);font-size:14px}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;margin:3px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}.tabs a:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936}.backbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 6px;box-shadow:var(--shadow-sm)}.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.letterrow a,.letterrow span{flex:0 0 auto;min-width:36px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font:700 13px inherit;text-decoration:none;color:var(--ink)}.letterrow a:hover{border-color:var(--pri);background:var(--soft)}.letterrow span{color:#cbd5e1;background:var(--soft)}footer{max-width:960px;margin:16px auto 0;color:var(--mu);font-size:13px;text-align:center;padding:18px 16px 40px;line-height:1.68}.ft-pillars{font:700 13px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}footer a{color:var(--pri);font-weight:700}""".strip()
 
 FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3V14h2.8v8h3.4z"/></svg>'
 USER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.2 0-8 2.1-8 5v2h16v-2c0-2.9-3.8-5-8-5z"/></svg>'
@@ -179,27 +115,32 @@ SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0
 BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>'
 
 # Homepage script. EXAMS (the examination list) is written in front of it by main().
-INDEX_JS = """
-const LET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+INDEX_JS = """const LET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const $ = id => document.getElementById(id);
 const first = n => n.split(",")[0].trim().toUpperCase();   // first name = text before the comma
 let exam = EXAMS.length ? EXAMS[0].slug : "", cur = "A", q = "", cache = {};
+
 function mk(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+
 async function getLetter(L) {
   const key = exam + "/" + L;
   if (!cache[key]) { try { cache[key] = await (await fetch("/letters/" + exam + "/" + L + ".json")).json(); } catch (e) { cache[key] = []; } }
   return cache[key];
 }
+
 async function allNames() {
   return (await Promise.all(LET.map(getLetter))).flat();
 }
+
 function closeSearch() { $("sbox").hidden = true; $("sb").setAttribute("aria-expanded", "false"); }
+
 function buildExamSelect() {
   const sel = $("exsel");
   for (const e of EXAMS) { const o = mk("option", e.label + (e.released ? " \\u00b7 Released " + e.released : "")); o.value = e.slug; sel.appendChild(o); }
   sel.onchange = () => { exam = sel.value; cur = "A"; q = ""; $("q").value = ""; closeSearch(); render(); };
   if (!EXAMS.length) sel.hidden = true;
 }
+
 function buildLetters() {
   const bar = $("letters");
   for (const L of LET) {
@@ -208,6 +149,7 @@ function buildLetters() {
     bar.appendChild(b);
   }
 }
+
 async function render() {
   for (const b of document.querySelectorAll("#letters button")) {
     const on = !q && b.dataset.l === cur;
@@ -231,6 +173,7 @@ async function render() {
   $("none").hidden = items.length > 0;
   $("names").replaceChildren(...items.map(n => mk("li", n)));
 }
+
 buildExamSelect();
 buildLetters();
 $("sb").onclick = () => {
@@ -240,8 +183,7 @@ $("sb").onclick = () => {
   if (open) $("q").focus(); else { q = ""; $("q").value = ""; render(); }
 };
 $("q").addEventListener("input", () => { q = $("q").value.trim(); render(); });
-render();
-"""
+render();"""
 
 
 def parse(stamp):
@@ -304,6 +246,7 @@ MENU_SVG = (
     '<svg class="ic-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
     '<svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 )
+
 NAV_JS = (
     '<script>(function(){var n=document.getElementById("main-nav"),b=document.getElementById("nav-toggle");'
     'if(!n||!b)return;var l=b.querySelector("span");'
@@ -343,7 +286,7 @@ def site_header(path=""):
     elif path.startswith("mission/"):
         cur_label = "Mission"
     elif path.startswith("policies/"):
-        cur_label = "Policies"
+        cur_label = "Privacy Policy"
     elif path.startswith("contact/"):
         cur_label = "Contact"
     else:
@@ -468,7 +411,7 @@ FOOT = (f'</main>{ad_banner_bottom()}<footer>'
         f'Always verify official results directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
         f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
         f'<br><a href="/about/">About</a> &middot; <a href="/mission/">Mission</a> &middot; '
-        f'<a href="/policies/">Policies</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
+        f'<a href="/policies/">Privacy Policy</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
 
 
 def write(rel, content):
@@ -508,6 +451,7 @@ def main():
             archived_scans += 1
         d["meta"] = m
     print(f"{len(exams)} live result(s), {len(raw) - len(exams)} past the {RETENTION.days}-day window; {archived_scans} with scans archived (>{SCAN_RETENTION.days}d)")
+
     # Share pictures (1200 x 630) so Facebook shows a card: one default picture and one per live exam.
     OG_SLUGS.clear()
     pics = [("default", "LICENSURE EXAM RESULTS", "Official lists of passers, topnotchers and schools")]
@@ -519,6 +463,7 @@ def main():
             OG_SLUGS.add(pic)
         except Exception as e:
             print(f"share picture {pic} not made (the default picture is used): {e}")
+
     state_f = ROOT / "data" / "state.json"
     state = json.loads(state_f.read_text()) if state_f.exists() else {"upcoming": []}
     exam_list, dash_exams, urls, used_short, short_rows = [], [], ["/"], set(), []
@@ -565,11 +510,13 @@ def main():
         for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans):
             if u.count("/") == 2:
                 urls.append(u)
+
     for d in exams:
         for rel, doc in exam_results_pages(head, FOOT, d).items():
             write(rel, doc)
             if '<meta name="robots" content="noindex' not in doc:
                 urls.append("/" + rel.replace("index.html", ""))
+
     # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
     for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
@@ -578,6 +525,7 @@ def main():
         if '<meta name="robots" content="noindex' not in doc:
             urls.append("/" + rpath)
     write("index.html", landing_page(head, FOOT, CFG, exams))
+
     status = build_status(state, exams)
     write("status.json", json.dumps(status, ensure_ascii=False))
     write("upcoming/index.html", upcoming_page(head, FOOT, INDEX_JS, exams_json, status))
