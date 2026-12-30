@@ -67,7 +67,10 @@
       <input id="email" type="email" autocomplete="username" required>
       <label for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password" required>
-      <button id="go" class="btn" type="submit">Sign in</button>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">
+        <button id="go" class="btn" type="submit">Sign in</button>
+        <button id="forgotBtn" class="btn ghost" type="button">Forgot password?</button>
+      </div>
     </form>
     <p id="msg" class="mu"></p>
   </section>
@@ -153,7 +156,7 @@
 <div id="toast" role="status"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Firebase web config (public by design; access is controlled by sign-in and security rules)
@@ -242,6 +245,7 @@ async function refresh() {
 // ---- Sign-in ----
 $("signForm").onsubmit = async ev => {
   ev.preventDefault();
+  $("msg").style.color = "";
   $("msg").textContent = "";
   $("go").disabled = true;
   try {
@@ -250,6 +254,28 @@ $("signForm").onsubmit = async ev => {
     $("msg").textContent = "Sign-in failed. Check your email and password.";
   } finally {
     $("go").disabled = false;
+  }
+};
+$("forgotBtn").onclick = async () => {
+  const em = $("email").value.trim();
+  if (!em) {
+    $("msg").style.color = "";
+    $("msg").textContent = "Enter your email above first, then tap Forgot password?";
+    $("email").focus();
+    return;
+  }
+  $("forgotBtn").disabled = true;
+  $("msg").style.color = "";
+  $("msg").textContent = "Sending reset link…";
+  try {
+    await sendPasswordResetEmail(auth, em);
+    $("msg").style.color = "var(--g2, #15803d)";
+    $("msg").textContent = "Reset email sent! Check your inbox (and Spam folder).";
+  } catch (e) {
+    $("msg").style.color = "var(--red, #b91c1c)";
+    $("msg").textContent = "Could not send reset email. Check the email address and try again.";
+  } finally {
+    $("forgotBtn").disabled = false;
   }
 };
 $("logout").onclick = () => signOut(auth);
