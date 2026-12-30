@@ -313,6 +313,38 @@ def results_index(head, FOOT, exams, agency="prc", force_noindex=False):
                  GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key), noindex=(not filtered or force_noindex))
 
 
+def _exam_facts_html(m):
+    """Render Official Exam Details from watcher-extracted meta fields (empty on older exams)."""
+    items = []
+    centers = [str(c).strip() for c in (m.get("testing_centers") or []) if str(c).strip()]
+    if centers:
+        items.append(f'<li><strong>Testing Centers:</strong> {E(", ".join(centers))}</li>')
+    exam_dates = str(m.get("exam_dates") or "").strip()
+    if exam_dates:
+        items.append(f'<li><strong>Exam Dates:</strong> {E(exam_dates)}</li>')
+    bm = m.get("board_members")
+    if isinstance(bm, dict):
+        parts = []
+        chair = str(bm.get("chair") or "").strip()
+        members = [str(x).strip() for x in (bm.get("members") or []) if str(x).strip()]
+        if chair:
+            parts.append(f"{E(chair)} (Chair)")
+        if members:
+            parts.append(E(", ".join(members)) + (" (Members)" if len(members) > 1 else " (Member)"))
+        raw = str(bm.get("raw") or "").strip()
+        board_txt = "; ".join(parts) if parts else E(raw)
+        if board_txt:
+            items.append(f'<li><strong>Board of Examiners:</strong> {board_txt}</li>')
+    reg_txt = str(m.get("registration_start_text") or m.get("registration_start") or "").strip()
+    if reg_txt:
+        items.append(f'<li><strong>Online Registration Opens:</strong> {E(reg_txt)}</li>')
+    pdf_url = str(m.get("program_pdf_url") or "").strip()
+    if pdf_url.startswith(("https://", "http://")):
+        items.append(f'<li><strong>Official Exam Program:</strong> <a href="{E(pdf_url)}" rel="nofollow noopener" target="_blank">Download PRC Program (PDF)</a></li>')
+    if not items:
+        return ""
+    return '<h3>Official Exam Details</h3><ul>' + "".join(items) + '</ul>'
+
 def release_hub(head, FOOT, d, force_noindex=False):
     m = d["meta"]
     slug = m["slug"]
@@ -370,7 +402,8 @@ def release_hub(head, FOOT, d, force_noindex=False):
         f'<p>Reference official announcement: <em>{E(rel_title)}</em>. {stats_line} '
         'Official rosters are organized alphabetically so you can search any surname cleanly on mobile or desktop '
         'and view official document pages while archived scans remain available.</p>'
-        '<h3>What Passers Should Do After Checking Results</h3>'
+        + _exam_facts_html(m)
+        + '<h3>What Passers Should Do After Checking Results</h3>'
         '<ul>'
         '<li><strong>Verify Individual Subject Ratings:</strong> Individual grades are released strictly via the official agency portal '
         f'({verify_portal_html}) using your Notice of Admission or Examinee Number.</li>'

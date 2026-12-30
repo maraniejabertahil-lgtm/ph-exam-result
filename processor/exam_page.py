@@ -349,6 +349,38 @@ def _agency_verify_link(org):
     return '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph (PRC LERIS)</a>'
 
 
+def _exam_facts_html(m):
+    """Render Official Exam Details from watcher-extracted meta fields (empty on older exams)."""
+    items = []
+    centers = [str(c).strip() for c in (m.get("testing_centers") or []) if str(c).strip()]
+    if centers:
+        items.append(f'<li><strong>Testing Centers:</strong> {E(", ".join(centers))}</li>')
+    exam_dates = str(m.get("exam_dates") or "").strip()
+    if exam_dates:
+        items.append(f'<li><strong>Exam Dates:</strong> {E(exam_dates)}</li>')
+    bm = m.get("board_members")
+    if isinstance(bm, dict):
+        parts = []
+        chair = str(bm.get("chair") or "").strip()
+        members = [str(x).strip() for x in (bm.get("members") or []) if str(x).strip()]
+        if chair:
+            parts.append(f"{E(chair)} (Chair)")
+        if members:
+            parts.append(E(", ".join(members)) + (" (Members)" if len(members) > 1 else " (Member)"))
+        raw = str(bm.get("raw") or "").strip()
+        board_txt = "; ".join(parts) if parts else E(raw)
+        if board_txt:
+            items.append(f'<li><strong>Board of Examiners:</strong> {board_txt}</li>')
+    reg_txt = str(m.get("registration_start_text") or m.get("registration_start") or "").strip()
+    if reg_txt:
+        items.append(f'<li><strong>Online Registration Opens:</strong> {E(reg_txt)}</li>')
+    pdf_url = str(m.get("program_pdf_url") or "").strip()
+    if pdf_url.startswith(("https://", "http://")):
+        items.append(f'<li><strong>Official Exam Program:</strong> <a href="{E(pdf_url)}" rel="nofollow noopener" target="_blank">Download PRC Program (PDF)</a></li>')
+    if not items:
+        return ""
+    return '<h3>Official Exam Details</h3><ul>' + "".join(items) + '</ul>'
+
 def _main_briefing(m, rows, has_crop=False):
     slug = m["slug"]
     exam = m["exam"]
@@ -434,7 +466,8 @@ def _main_briefing(m, rows, has_crop=False):
         '<section class="ex-brief" aria-label="Examination release overview">'
         f'<h2>{E(month)} {E(str(year))} {E(exam)} Overview</h2>'
         f'<p>{summary_p}</p>'
-        '<p>Use the letter buttons (A–Z) or the search icon below to locate a surname fast. Always cross-check individual examination grades and registration instructions directly on '
+        + _exam_facts_html(m)
+        + '<p>Use the letter buttons (A–Z) or the search icon below to locate a surname fast. Always cross-check individual examination grades and registration instructions directly on '
         f'{verify_link} and follow our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Link Safety Guide</a> to avoid phishing sites.</p>'
         '</section>'
     )

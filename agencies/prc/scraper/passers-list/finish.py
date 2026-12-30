@@ -181,6 +181,24 @@ def main():
                 source=job["url"], passed=job["passed"], examinees=job["total"], count=len(rows), method=how,
                 review=sorted(set(doubt))[:100], updated=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                 detected_at=job["detected"], published_on=job.get("published_on") or "", built_at=now_ms())
+    _info = job.get("info") if isinstance(job.get("info"), dict) else {}
+    if isinstance(_info.get("testing_centers"), list) and _info["testing_centers"]:
+        meta["testing_centers"] = [str(x).strip() for x in _info["testing_centers"] if str(x).strip()][:30]
+    if isinstance(_info.get("exam_dates"), str) and _info["exam_dates"].strip():
+        meta["exam_dates"] = _info["exam_dates"].strip()[:240]
+    _bm = _info.get("board_members")
+    if isinstance(_bm, dict) and (_bm.get("chair") or _bm.get("members") or _bm.get("raw")):
+        meta["board_members"] = {
+            "chair": str(_bm.get("chair") or "").strip() or None,
+            "members": [str(x).strip() for x in (_bm.get("members") or []) if str(x).strip()][:20],
+            "raw": str(_bm.get("raw") or "").strip()[:600],
+        }
+    for _k in ("registration_start", "registration_start_text"):
+        if isinstance(_info.get(_k), str) and _info[_k].strip():
+            meta[_k] = _info[_k].strip()[:80]
+    _pdf = str(_info.get("program_pdf_url") or "").strip()
+    if _pdf.startswith(("https://", "http://")):
+        meta["program_pdf_url"] = _pdf[:500]
     (DATA / f"{job['slug']}.json").write_text(json.dumps({"meta": meta, "passers": rows}, ensure_ascii=False, separators=(",", ":")))
     out(slug=job["slug"])
     if doubt:
