@@ -1,0 +1,102 @@
+name: apply-owner-forgot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Add Forgot password button to owner sign-in
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+
+          p = Path("processor/owner.html")
+          src = p.read_text(encoding="utf-8")
+          assert 'id="forgotBtn"' not in src, "already patched"
+
+          old_btn = '      <button id="go" class="btn" type="submit">Sign in</button>'
+          new_btn = (
+              '      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">\n'
+              '        <button id="go" class="btn" type="submit">Sign in</button>\n'
+              '        <button id="forgotBtn" class="btn ghost" type="button">Forgot password?</button>\n'
+              '      </div>'
+          )
+          assert old_btn in src, "go button missing"
+          src = src.replace(old_btn, new_btn, 1)
+
+          old_imp = 'import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";'
+          new_imp = 'import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";'
+          assert old_imp in src, "firebase-auth import missing"
+          src = src.replace(old_imp, new_imp, 1)
+
+          old_logout = '$("logout").onclick = () => signOut(auth);'
+          new_logout = "\n".join([
+              '$("forgotBtn").onclick = async () => {',
+              '  const em = $("email").value.trim();',
+              '  if (!em) {',
+              '    $("msg").style.color = "";',
+              '    $("msg").textContent = "Enter your email above first, then tap Forgot password?";',
+              '    $("email").focus();',
+              '    return;',
+              '  }',
+              '  $("forgotBtn").disabled = true;',
+              '  $("msg").style.color = "";',
+              '  $("msg").textContent = "Sending reset link…";',
+              '  try {',
+              '    await sendPasswordResetEmail(auth, em);',
+              '    $("msg").style.color = "var(--g2, #15803d)";',
+              '    $("msg").textContent = "Reset email sent! Check your inbox (and Spam folder).";',
+              '  } catch (e) {',
+              '    $("msg").style.color = "var(--red, #b91c1c)";',
+              '    $("msg").textContent = "Could not send reset email. Check the email address and try again.";',
+              '  } finally {',
+              '    $("forgotBtn").disabled = false;',
+              '  }',
+              '};',
+              old_logout,
+          ])
+          assert old_logout in src, "logout handler missing"
+          src = src.replace(old_logout, new_logout, 1)
+
+          src = src.replace(
+              '  $("msg").textContent = "";\n  $("go").disabled = true;',
+              '  $("msg").style.color = "";\n  $("msg").textContent = "";\n  $("go").disabled = true;',
+              1,
+          )
+
+          p.write_text(src, encoding="utf-8")
+          print("PATCHED processor/owner.html OK")
+          PY
+          python3 - << 'PY'
+          import re
+          from pathlib import Path
+          html = Path("processor/owner.html").read_text(encoding="utf-8")
+          m = re.search(r'<script type="module">([\s\S]*?)</script>', html)
+          assert m, "module script missing"
+          Path("/tmp/owner_check.mjs").write_text(m.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/owner_check.mjs
+          rm -f /tmp/owner_check.mjs
+          echo "JS SYNTAX OK"
+
+      - name: Commit and remove this workflow
+        run: |
+          rm -f .github/workflows/apply-owner-forgot.yml
+          git config user.name "abih-owner-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add processor/owner.html
+          git add -u
+          git commit -m "Add Forgot password reset button to owner sign-in"
+          git push
+          echo "Done. Now run Actions > deploy-site > Run workflow."
