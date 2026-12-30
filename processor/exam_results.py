@@ -263,7 +263,7 @@ AGENCY_GUIDES = {
 }
 
 
-def results_index(head, FOOT, exams, agency="prc"):
+def results_index(head, FOOT, exams, agency="prc", force_noindex=False):
     key = agency if agency in AGENCY_META else "prc"
     info = AGENCY_META[key]
     org = info["org"]
@@ -310,10 +310,10 @@ def results_index(head, FOOT, exams, agency="prc"):
     return shell(head, FOOT, f'{info["title"]} – PH Exam Result',
                  f'Recent {org} examination results, official verification links, and passers lists.', path,
                  "", info["title"], "Recent releases and official verification resources.", inner,
-                 GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key), noindex=(not filtered))
+                 GUIDE_CARD_CSS, main_page=True, subnav=results_subnav(key), noindex=(not filtered or force_noindex))
 
 
-def release_hub(head, FOOT, d):
+def release_hub(head, FOOT, d, force_noindex=False):
     m = d["meta"]
     slug = m["slug"]
     exam = m["exam"]
@@ -332,6 +332,12 @@ def release_hub(head, FOOT, d):
         "DOST": "sei.dost.gov.ph",
         "PNPA": "pnpa.edu.ph",
     }.get(org, "prc.gov.ph")
+    verify_portal_html = {
+        "CSC": '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> for OCSERGS',
+        "SC-BAR": '<a href="https://sc.judiciary.gov.ph/" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>',
+        "DOST": '<a href="https://sei.dost.gov.ph/" rel="noopener" target="_blank">sei.dost.gov.ph</a>',
+        "PNPA": '<a href="https://www.pnpa.edu.ph/" rel="noopener" target="_blank">pnpa.edu.ph</a>',
+    }.get(org, '<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> for PRC LERIS')
     missing_lbl = f"Official PDF scans archived — verify at {verify_host}" if archived else "Not released for this board"
     extra_cards = "" if is_csc else (
         (tile("star", "Topnotchers", f"{len(topn)} ranked" if topn else "Official scans available",
@@ -367,8 +373,7 @@ def release_hub(head, FOOT, d):
         '<h3>What Passers Should Do After Checking Results</h3>'
         '<ul>'
         '<li><strong>Verify Individual Subject Ratings:</strong> Individual grades are released strictly via the official agency portal '
-        '(<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> for PRC LERIS or '
-        '<a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a> for OCSERGS) using your Notice of Admission or Examinee Number.</li>'
+        f'({verify_portal_html}) using your Notice of Admission or Examinee Number.</li>'
         '<li><strong>Book Initial Registration &amp; Oath-Taking:</strong> Check our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a> '
         'and <a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a> for required documentary stamps, ID photos, and e-OATH reminders.</li>'
         '<li><strong>Prepare Employment &amp; Eligibility Proof:</strong> Follow the <a href="/guides/post-exam-timeline-release-to-first-job/">Release-to-First-Job Timeline</a> '
@@ -378,7 +383,7 @@ def release_hub(head, FOOT, d):
         '</ul>'
         '<h3>Frequently Asked Questions for This Release</h3>'
         '<ul>'
-        '<li><strong>Are individual subject ratings listed on this page?</strong> No. Official agencies do not publish examinee grades publicly; sign in to <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> or the agency portal using your NOA number.</li>'
+        '<li><strong>Are individual subject ratings listed on this page?</strong> No. Official agencies do not publish examinee grades publicly; sign in to ' + verify_portal_html + ' using your NOA or Examinee Number.</li>'
         '<li><strong>How can I create a celebration graphic?</strong> Open the alphabetical <a href="/' + E(slug) + '/">List of Successful Examinees</a> to check your entry, or create a privacy-safe card in <a href="/tools/share-card/">Share Card Maker</a>.</li>'
         '</ul>'
         f'<p>Primary source: <a href="{E(m["source"])}" rel="nofollow noopener" target="_blank">Official {E(org)} announcement</a>. '
@@ -401,7 +406,7 @@ def _gallery(paths, alt):
         for i, u in enumerate(paths, 1)) + "</div>"
 
 
-def topnotchers_page(head, FOOT, d):
+def topnotchers_page(head, FOOT, d, force_noindex=False):
     m = d["meta"]
     slug = m["slug"]
     exam = m["exam"]
@@ -451,10 +456,10 @@ def topnotchers_page(head, FOOT, d):
                  f"results/{slug}/topnotchers/", "TOPNOTCHERS", "Topnotchers", f'{exam}, {month} {year}',
                  inner, TABLE_CSS + GUIDE_CARD_CSS,
                  subnav=exam_subnav(slug, "topnotchers", has_topn=True, has_schools=has_schools),
-                 noindex=bool(scans and not rows))
+                 noindex=(bool(scans and not rows) or force_noindex))
 
 
-def schools_page(head, FOOT, d):
+def schools_page(head, FOOT, d, force_noindex=False):
     m = d["meta"]
     slug = m["slug"]
     exam = m["exam"]
@@ -505,16 +510,16 @@ def schools_page(head, FOOT, d):
                  f"results/{slug}/schools/", "PERFORMANCE", "Performance of Schools", f'{exam}, {month} {year}',
                  inner, TABLE_CSS + GUIDE_CARD_CSS,
                  subnav=exam_subnav(slug, "schools", has_topn=has_topn, has_schools=True),
-                 noindex=bool(scans and not rows))
+                 noindex=(bool(scans and not rows) or force_noindex))
 
 
-def exam_results_pages(head, FOOT, d):
+def exam_results_pages(head, FOOT, d, force_noindex=False):
     """Returns {relative path: html} for one release: hub, plus populated topnotchers / schools."""
     m = d["meta"]
     slug = m["slug"]
-    out = {f"results/{slug}/index.html": release_hub(head, FOOT, d)}
+    out = {f"results/{slug}/index.html": release_hub(head, FOOT, d, force_noindex=force_noindex)}
     if m.get("topnotchers") or m.get("topnotchers_scans"):
-        out[f"results/{slug}/topnotchers/index.html"] = topnotchers_page(head, FOOT, d)
+        out[f"results/{slug}/topnotchers/index.html"] = topnotchers_page(head, FOOT, d, force_noindex=force_noindex)
     if m.get("schools") or m.get("schools_scans"):
-        out[f"results/{slug}/schools/index.html"] = schools_page(head, FOOT, d)
+        out[f"results/{slug}/schools/index.html"] = schools_page(head, FOOT, d, force_noindex=force_noindex)
     return out

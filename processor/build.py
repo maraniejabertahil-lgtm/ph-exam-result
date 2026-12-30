@@ -21,6 +21,7 @@ NOW = datetime.now(timezone.utc)
 STAMP = "%Y-%m-%d %H:%M UTC"
 RETENTION = timedelta(days=int(CFG.get("retention_days", 365)))
 SCAN_RETENTION = timedelta(days=int(CFG.get("scan_retention_days", CFG.get("retention_days", 365))))
+RESULTS_LIVE = bool(CFG.get("results_index_and_ads", False))
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 E = html.escape
 
@@ -92,10 +93,10 @@ FONTS = (
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;700&family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap">'
 )
 
-CSS = """:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)}.wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}.hdr-shell{background:transparent;padding:0 10px 6px}.site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:16px 12px 10px;text-decoration:none;color:#0b1437;margin:0}.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}.brand__mark .p{color:#0a7cff}.brand__mark .h{color:#e8590c}.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:26px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:6px 8px;position:relative;overflow:hidden}.nav__bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}.nav__current{font:700 15px/1.2 "Sofia Sans",system-ui,sans-serif;color:#fff;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.nav__toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 "Sofia Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.nav__toggle:hover,.nav__toggle:focus-visible{background:rgba(255,255,255,.22);outline:2px solid var(--cyan);outline-offset:2px}.nav__toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;display:block}.nav__toggle .ic-close,.nav.is-open .nav__toggle .ic-open{display:none}.nav.is-open .nav__toggle .ic-close{display:block}.nav__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.nav__list li{flex:0 0 auto}.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 13px;font:600 14px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.9);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.1)}.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.18);font-weight:700}.nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}.nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}@media(min-width:780px){
+CSS = """:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4b5563;--line:#e2e8f0;--ink:#091936;--pri:#02344d;--pri2:#091936;--cyan:#a6e5ff;--cream:#eef0df;--g:#2f6f30;--g2:#02344d;--gbg:#eaf4ec;--shadow:0 20px 44px -14px rgba(9,25,54,.12);--shadow-sm:0 10px 26px -10px rgba(9,25,54,.08)}*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:var(--pri);text-decoration:none;font-weight:600}a:hover{color:var(--ink)}.wrap{max-width:960px;margin:0 auto;padding:10px 14px 12px}.hdr-shell{background:transparent;padding:0 10px 6px}.site-header{max-width:960px;margin:0 auto;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}.site-header .brand{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:16px 12px 10px;text-decoration:none;color:#0b1437;margin:0}.brand__mark{font-family:"Caveat",cursive;font-size:3rem;line-height:1;font-weight:700;display:inline-flex}.brand__mark .p{color:#0a7cff}.brand__mark .h{color:#e8590c}.brand__name{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#0b1437}.nav{background:linear-gradient(95deg,#091936 0%,#02344d 100%);border-radius:26px;box-shadow:0 14px 30px -10px rgba(9,25,54,.28);padding:6px 8px;position:relative;overflow:hidden}.nav__bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}.nav__current{font:700 15px/1.2 "Sofia Sans",system-ui,sans-serif;color:#fff;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.nav__toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 "Sofia Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.nav__toggle:hover,.nav__toggle:focus-visible{background:rgba(255,255,255,.22);outline:2px solid var(--cyan);outline-offset:2px}.nav__toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;display:block}.nav__toggle .ic-close,.nav.is-open .nav__toggle .ic-open{display:none}.nav.is-open .nav__toggle .ic-close{display:block}.nav__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.nav__list li{flex:0 0 auto}.nav__link{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:42px;padding:8px 11px;font:600 13.8px/1 "Sofia Sans",system-ui,sans-serif;color:rgba(255,255,255,.9);text-decoration:none;white-space:nowrap;border-radius:999px;transition:background-color .15s,color .15s}.nav__link:hover{color:var(--cyan);background:rgba(255,255,255,.1)}.nav__link[aria-current="page"]{color:#fff;background:rgba(255,255,255,.18);font-weight:700}.nav__link[aria-current="page"]::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}.nav__link:focus-visible,.site-header .brand:focus-visible{outline:2px solid #0a7cff;outline-offset:3px;border-radius:8px}@media(min-width:860px){
   .nav{border-radius:999px;padding:4px 8px}
-  .nav__list{flex-wrap:nowrap;justify-content:center;gap:8px;padding:0 4px}
-}@media(max-width:779px){
+  .nav__list{flex-wrap:nowrap;justify-content:center;gap:4px;padding:0 4px}
+}@media(max-width:859px){
   .nav__bar{display:flex}
   .nav__list{display:none;flex-direction:column;gap:4px;padding:8px 2px 4px;margin-top:6px;border-top:1px solid rgba(255,255,255,.14)}
   .nav.is-open .nav__list{display:flex}
@@ -107,7 +108,7 @@ CSS = """:root{--bg:#f1f1f1;--card:#ffffff;--soft:#f3f4f6;--text:#111827;--mu:#4
   .site-header .brand{padding:14px 12px 9px}
   .brand__mark{font-size:2.4rem}
 }.bar{display:flex;align-items:center;gap:8px}.letters{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.letters button{flex:0 0 auto;min-width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px inherit;cursor:pointer}.letters button:hover{border-color:var(--pri)}.letters button.on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}.sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}.sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}.sbox{margin:6px 0 4px}.sbox[hidden]{display:none}input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}.card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(1.65rem,5.5vw,2.25rem);line-height:1.1;margin:8px 0;color:var(--ink);letter-spacing:.01em}h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:700;font-size:clamp(1.25rem,4vw,1.5rem);line-height:1.18;margin:6px 0 6px;color:var(--ink)}.exsel{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 16px inherit;margin-bottom:8px}.mu{color:var(--mu);font-size:14.5px}.names{list-style:none;margin:0;padding:0}.names li{padding:11px 6px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15.5px}.names li:last-child{border-bottom:none}.empty{color:var(--mu);text-align:center;padding:24px 0;font-size:15px}.res a{font-weight:600;text-decoration:none}table{width:100%;border-collapse:collapse}td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}td:first-child{width:68px;color:var(--mu);font-weight:600}tr.grp th{background:var(--soft);color:var(--pri);font-size:14px}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;margin:3px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}.tabs a:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936}.backbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 6px;box-shadow:var(--shadow-sm)}.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.letterrow a,.letterrow span{flex:0 0 auto;min-width:36px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font:700 13px inherit;text-decoration:none;color:var(--ink)}.letterrow a:hover{border-color:var(--pri);background:var(--soft)}.letterrow span{color:#cbd5e1;background:var(--soft)}footer{max-width:960px;margin:16px auto 0;color:var(--mu);font-size:13px;text-align:center;padding:18px 16px 40px;line-height:1.68}.ft-pillars{font:700 13px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}footer a{color:var(--pri);font-weight:700}""".strip()
+.letters button{flex:0 0 auto;min-width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px inherit;cursor:pointer}.letters button:hover{border-color:var(--pri)}.letters button.on{background:linear-gradient(135deg,#091936,#02344d);border-color:#091936;color:#fff}.sbtn{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer}.sbtn[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.sbtn svg,.backbtn svg{width:20px;height:20px;fill:currentColor}.sbox{margin:6px 0 4px}.sbox[hidden]{display:none}input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--text);font:inherit;font-size:16px}input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri);background:#fff}.card{background:var(--card);border:1px solid rgba(9,25,54,.07);border-radius:22px;padding:18px;margin:12px 0;box-shadow:var(--shadow-sm)}h1{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(1.65rem,5.5vw,2.25rem);line-height:1.1;margin:8px 0;color:var(--ink);letter-spacing:.01em}h2{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:700;font-size:clamp(1.25rem,4vw,1.5rem);line-height:1.18;margin:6px 0 6px;color:var(--ink)}.exsel{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 16px inherit;margin-bottom:8px}.mu{color:var(--mu);font-size:14.5px}.names{list-style:none;margin:0;padding:0}.names li{padding:11px 6px;border-bottom:1px solid var(--line);word-break:break-word;font-size:15.5px}.names li:last-child{border-bottom:none}.empty{color:var(--mu);text-align:center;padding:24px 0;font-size:15px}.res a{font-weight:600;text-decoration:none}table{width:100%;border-collapse:collapse}td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}td:first-child{width:68px;color:var(--mu);font-weight:600}tr.grp th{background:var(--soft);color:var(--pri);font-size:14px}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;margin:3px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:background-color .15s,color .15s}.tabs a:hover{background:linear-gradient(135deg,#091936,#02344d);color:#fff;border-color:#091936}.backbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 6px;box-shadow:var(--shadow-sm)}.letterrow{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 12px;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.letterrow a,.letterrow span{flex:0 0 auto;min-width:36px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font:700 13px inherit;text-decoration:none;color:var(--ink)}.letterrow a:hover{border-color:var(--pri);background:var(--soft)}.letterrow span{color:#cbd5e1;background:var(--soft)}footer{max-width:960px;margin:16px auto 0;color:var(--mu);font-size:13px;text-align:center;padding:18px 16px 40px;line-height:1.68}.ft-pillars{font:700 13px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}footer a{color:var(--pri);font-weight:700}.ft-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;text-align:left;max-width:820px;margin:0 auto 18px;padding-top:16px;border-top:1px solid var(--line)}.ft-col h3{margin:0 0 8px;font:700 12.5px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}.ft-col ul{list-style:none;margin:0;padding:0}.ft-col li{margin:0 0 6px}.ft-col a{color:var(--mu);font-weight:600;font-size:13.5px;text-decoration:none}.ft-col a:hover{color:var(--pri);text-decoration:underline}.ft-bottom{font-size:12.8px;color:var(--mu);line-height:1.65;max-width:820px;margin:0 auto}@media(max-width:600px){.ft-grid{grid-template-columns:1fr;gap:14px;text-align:left}}""".strip()
 
 FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3V14h2.8v8h3.4z"/></svg>'
 USER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.2 0-8 2.1-8 5v2h16v-2c0-2.9-3.8-5-8-5z"/></svg>'
@@ -269,24 +270,30 @@ def site_header(path=""):
     is_results = path.startswith("results/") or is_exam_slug
     if is_home:
         cur_label = "Home"
-    elif is_upcoming:
-        cur_label = "Upcoming Release"
-    elif is_results:
-        cur_label = "Exam Results"
     elif is_guides:
         cur_label = "Guides"
     elif is_tips:
         cur_label = "Study Tips"
-    elif is_books:
-        cur_label = "Books"
     elif is_tools:
         cur_label = "Free Tools"
+    elif is_books:
+        cur_label = "Books"
+    elif is_results:
+        cur_label = "Exam Results"
+    elif is_upcoming:
+        cur_label = "Upcoming"
     elif path.startswith("about/"):
         cur_label = "About"
     elif path.startswith("mission/"):
-        cur_label = "Mission"
-    elif path.startswith("policies/"):
+        cur_label = "Editorial Standards"
+    elif path.startswith("privacy-policy/"):
         cur_label = "Privacy Policy"
+    elif path.startswith("terms/"):
+        cur_label = "Terms of Use"
+    elif path.startswith("disclaimer/"):
+        cur_label = "Disclaimer"
+    elif path.startswith("policies/"):
+        cur_label = "Legal Hub"
     elif path.startswith("contact/"):
         cur_label = "Contact"
     else:
@@ -302,13 +309,13 @@ def site_header(path=""):
         '</div>'
         '<ul class="nav__list" id="main-nav-list">'
         f'<li><a class="nav__link" href="/"{_cur(is_home)}>Home</a></li>'
-        f'<li><a class="nav__link" href="/upcoming/"{_cur(is_upcoming)}>Upcoming Release</a></li>'
-        f'<li><a class="nav__link" href="/results/"{_cur(is_results)}>Exam Results</a></li>'
+        '<li><a class="nav__link" href="/cscreviewer/">CSC Reviewer</a></li>'
         f'<li><a class="nav__link" href="/guides/"{_cur(is_guides)}>Guides</a></li>'
         f'<li><a class="nav__link" href="/study-tips/"{_cur(is_tips)}>Study Tips</a></li>'
-        f'<li><a class="nav__link" href="/books/"{_cur(is_books)}>Books</a></li>'
         f'<li><a class="nav__link" href="/tools/"{_cur(is_tools)}>Free Tools</a></li>'
-        '<li><a class="nav__link" href="/cscreviewer/">CSC Reviewer</a></li>'
+        f'<li><a class="nav__link" href="/books/"{_cur(is_books)}>Books</a></li>'
+        f'<li><a class="nav__link" href="/results/"{_cur(is_results)}>Exam Results</a></li>'
+        f'<li><a class="nav__link" href="/upcoming/"{_cur(is_upcoming)}>Upcoming</a></li>'
         '</ul></nav>'
         f'{NAV_JS}'
         '</header></div>')
@@ -406,12 +413,36 @@ def head(title, desc, path="", noindex=False, jsonld=None):
 
 
 FOOT = (f'</main>{ad_banner_bottom()}<footer>'
-        f'<p class="ft-pillars">Verified &middot; Accessible &middot; Independent</p>'
-        f'Independent site, not affiliated with PRC, CSC, or any Philippine government agency. '
-        f'Always verify official results directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
-        f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>. '
-        f'<br><a href="/about/">About</a> &middot; <a href="/mission/">Mission</a> &middot; '
-        f'<a href="/policies/">Privacy Policy</a> &middot; <a href="/contact/">Contact</a></footer></body></html>')
+        f'<div class="ft-grid">'
+        f'<div class="ft-col"><h3>Resources</h3><ul>'
+        f'<li><a href="/cscreviewer/">CSC Reviewer</a></li>'
+        f'<li><a href="/guides/">Exam Guides</a></li>'
+        f'<li><a href="/study-tips/">Study Tips</a></li>'
+        f'<li><a href="/tools/">Free Tools</a></li>'
+        f'<li><a href="/books/">Books</a></li>'
+        f'</ul></div>'
+        f'<div class="ft-col"><h3>Releases</h3><ul>'
+        f'<li><a href="/results/">PRC Results</a></li>'
+        f'<li><a href="/results/csc/">CSC Results</a></li>'
+        f'<li><a href="/results/bar/">Bar &amp; Shari&#39;ah</a></li>'
+        f'<li><a href="/results/dost/">DOST-SEI</a></li>'
+        f'<li><a href="/results/pnpa/">PNPA</a></li>'
+        f'<li><a href="/upcoming/">Upcoming</a></li>'
+        f'</ul></div>'
+        f'<div class="ft-col"><h3>Trust &amp; Legal</h3><ul>'
+        f'<li><a href="/about/">About</a></li>'
+        f'<li><a href="/mission/">Editorial Standards</a></li>'
+        f'<li><a href="/contact/">Contact</a></li>'
+        f'<li><a href="/privacy-policy/">Privacy Policy</a></li>'
+        f'<li><a href="/terms/">Terms of Use</a></li>'
+        f'<li><a href="/disclaimer/">Disclaimer</a></li>'
+        f'</ul></div>'
+        f'</div>'
+        f'<p class="ft-pillars">Independent &middot; Free &middot; Exam-Prep First</p>'
+        f'<p class="ft-bottom">Independent site, not affiliated with PRC, CSC, the Supreme Court, DOST-SEI, PNPA, or any Philippine government agency. '
+        f'Always verify official records directly at <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
+        f'or <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.<br>'
+        f'&copy; {NOW.year} PH Exam Result &middot; Published by Abih M.</p></footer></body></html>')
 
 
 def write(rel, content):
@@ -507,22 +538,22 @@ def main():
         # List pages: all names (200 per page), one page set per letter, frame on the first all-names page.
         # Only the canonical first page (/<slug>/) goes into sitemap.xml; letter/paginated slices carry noindex, follow.
         scans = m.get("scans") or None
-        for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans):
-            if u.count("/") == 2:
+        for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans, force_noindex=not RESULTS_LIVE):
+            if RESULTS_LIVE and u.count("/") == 2:
                 urls.append(u)
 
     for d in exams:
-        for rel, doc in exam_results_pages(head, FOOT, d).items():
+        for rel, doc in exam_results_pages(head, FOOT, d, force_noindex=not RESULTS_LIVE).items():
             write(rel, doc)
-            if '<meta name="robots" content="noindex' not in doc:
+            if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
                 urls.append("/" + rel.replace("index.html", ""))
 
     # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
     for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
-        doc = results_index(head, FOOT, exams, ag)
+        doc = results_index(head, FOOT, exams, ag, force_noindex=not RESULTS_LIVE)
         write(rpath + "index.html", doc)
-        if '<meta name="robots" content="noindex' not in doc:
+        if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
             urls.append("/" + rpath)
     write("index.html", landing_page(head, FOOT, CFG, exams))
 
@@ -556,8 +587,6 @@ def main():
     if (ROOT / "ads.txt").exists():
         shutil.copy(ROOT / "ads.txt", SITE / "ads.txt")
     redirects = [
-        "/privacy-policy /policies/#privacy 301",
-        "/privacy-policy/ /policies/#privacy 301",
         "/r/prc /results/ 301",
         "/r/csc /results/csc/ 301",
         "/r/bar /results/bar/ 301",
@@ -575,6 +604,7 @@ def main():
         "retention_days": RETENTION.days,
         "built_at": NOW.strftime(STAMP),
         "ad_mode": (CFG.get("ad_mode") or "none").strip().lower(),
+        "results_index_and_ads": RESULTS_LIVE,
         "adsense_client": CFG.get("adsense_client") or "",
         "exams": dash_exams,
     }, ensure_ascii=False))

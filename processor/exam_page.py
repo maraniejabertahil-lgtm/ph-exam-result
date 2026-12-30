@@ -424,7 +424,7 @@ def _main_briefing(m, rows, has_crop=False):
         '<ul>'
         f'<li><strong>Where can I view related sections?</strong> Explore {" · ".join(sub_links)} or create a privacy-safe celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
         f'{crop_faq}'
-        '<li><strong>Need a spelling fix or name removal?</strong> Submit the exam name, full entry, and page URL via <a href="/contact/">Contact Us</a> in line with our <a href="/policies/#removal">Name Removal Policy</a>.</li>'
+        '<li><strong>Need a spelling fix or name removal?</strong> Submit the exam name, full entry, and page URL via <a href="/contact/">Contact Us</a> in line with our <a href="/disclaimer/#removal">Name Removal Policy</a>.</li>'
         '</ul>'
         '</section>'
     )
@@ -441,7 +441,7 @@ def _main_briefing(m, rows, has_crop=False):
     return top_briefing, bottom_editorial
 
 
-def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False):
+def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False, force_noindex=False):
     """One page. letter=None means all names; vrows are the names shown on this view."""
     slug, exam = m["slug"], m["exam"]
     org = m.get("source_org") or "PRC"
@@ -469,7 +469,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False):
     search_btn = ('<button class="sbtn" id="sb" type="button" aria-expanded="false" aria-label="Search names">'
                   + SEARCH_SVG + "</button>")
     search_box = ('<section class="sbox" id="sbox" hidden>'
-                  '<input id="q" type="search" placeholder="Type a passer\'s surname…" autocomplete="off">'
+                  '<input id="q" type="search" aria-label="Search passer surname" placeholder="Type a passer\'s surname…" autocomplete="off">'
                   '<p class="mu" id="c"></p></section>')
     modal_html = (
         '<div id="cmod" class="cmod" hidden role="dialog" aria-modal="true" aria-labelledby="cmt">'
@@ -528,11 +528,11 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False):
         title,
         f'Official list of passers, passing statistics, and verification guide for {exam} ({m["month"]} {m["year"]}).',
         path,
-        noindex=is_subpage,
+        noindex=(is_subpage or force_noindex),
     ) + body + FOOT
 
 
-def write_list_pages(write, head, FOOT, m, rows, scans=None):
+def write_list_pages(write, head, FOOT, m, rows, scans=None, force_noindex=False):
     """Writes every page of one list (all names, then each letter that has names).
     Returns the site paths, for the sitemap."""
     has_crop = (Path(__file__).resolve().parent.parent / "scans" / m["slug"] / "crop_index.json").exists()
@@ -544,6 +544,6 @@ def write_list_pages(write, head, FOOT, m, rows, scans=None):
         for n in range(1, page_count(vrows) + 1):
             frame = official_frame(scans, m.get("source_org") or "PRC", archived=bool(m.get("scans_archived"))) if (letter is None and n == 1) else ""
             p = page_path(m["slug"], letter, n)
-            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame, has_crop=has_crop))
+            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame, has_crop=has_crop, force_noindex=force_noindex))
             urls.append(p)
     return urls
