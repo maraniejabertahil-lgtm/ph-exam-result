@@ -543,7 +543,7 @@ def main():
                 urls.append(u)
 
     for d in exams:
-        for rel, doc in exam_results_pages(head, FOOT, d, force_noindex=not RESULTS_LIVE).items():
+        for rel, doc in exam_results_pages(head, FOOT, d, force_noindex=not RESULTS_LIVE, all_exams=exams).items():
             write(rel, doc)
             if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
                 urls.append("/" + rel.replace("index.html", ""))

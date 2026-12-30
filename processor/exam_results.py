@@ -1,3 +1,4 @@
+from collections import Counter
 """Exam Results: release list (/results/, /results/csc/, /results/bar/, /results/dost/, /results/pnpa/),
 release hubs (/results/<slug>/), and populated Topnotchers & Performance of Schools pages.
 Empty placeholder subpages (without rows or scans) are skipped so every page carries real value.
@@ -9,7 +10,7 @@ from pages import shell, tile, TABLE_CSS, exam_subnav, results_subnav
 
 E = html.escape
 
-GUIDE_CARD_CSS = """.r-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:20px auto 16px;text-align:left;max-width:780px;line-height:1.68}.r-guide h2{font-size:1.12rem;margin:0 0 8px;color:var(--text)}.r-guide h3{font-size:1rem;margin:14px 0 6px;color:var(--text)}.r-guide p,.r-guide li{font-size:14.5px;color:var(--mu);margin:0 0 8px}.r-guide ul{margin:0 0 10px;padding-left:20px}.r-guide p:last-child,.r-guide ul:last-child{margin-bottom:0}.r-guide a{color:var(--pri,#02344d);font-weight:600;text-decoration:none}.r-guide a:hover{text-decoration:underline}"""
+GUIDE_CARD_CSS = """.r-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:20px auto 16px;text-align:left;max-width:780px;line-height:1.68}.r-guide h2{font-size:1.12rem;margin:0 0 8px;color:var(--text)}.r-guide h3{font-size:1rem;margin:14px 0 6px;color:var(--text)}.r-guide p,.r-guide li{font-size:14.5px;color:var(--mu);margin:0 0 8px}.r-guide ul{margin:0 0 10px;padding-left:20px}.r-guide p:last-child,.r-guide ul:last-child{margin-bottom:0}.r-guide a{color:var(--pri,#02344d);font-weight:600;text-decoration:none}.r-guide a:hover{text-decoration:underline}.rg-tw{overflow-x:auto;margin:10px 0 14px}.rg-t{width:100%;border-collapse:collapse;font-size:13.5px}.rg-t th,.rg-t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}.rg-t th{color:var(--text);font-weight:700;background:#f7fafc}.rg-t td.num,.rg-t th.num{text-align:right;font-variant-numeric:tabular-nums}.rg-az{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:10px 0 14px}.rg-az div{border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;background:#fafcfe;color:var(--mu)}.rg-az b{display:block;font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}"""
 
 
 def _when(m):
@@ -345,7 +346,225 @@ def _exam_facts_html(m):
         return ""
     return '<h3>Official Exam Details</h3><ul>' + "".join(items) + '</ul>'
 
-def release_hub(head, FOOT, d, force_noindex=False):
+
+_MONTH_ORD = {
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+}
+
+
+def _surname_of(row):
+    if not isinstance(row, (list, tuple)) or len(row) < 2:
+        return ""
+    raw = str(row[1] or "").strip().upper()
+    if not raw or "NOT READABLE" in raw:
+        return ""
+    sur = raw.split(",", 1)[0].strip()
+    return sur if sur and any(ch.isalpha() for ch in sur) else ""
+
+
+def _passer_roll_insights_html(d):
+    # Build unique, exam-specific A-Z counts and top recurring surnames directly from passers[].
+    rows = d.get("passers") or []
+    m = d["meta"]
+    surnames = [s for s in (_surname_of(r) for r in rows) if s]
+    total = len(surnames)
+    if total < 10:
+        return ""
+    letters = Counter()
+    sur_counts = Counter()
+    for s in surnames:
+        first = next((ch for ch in s if "A" <= ch <= "Z"), "")
+        if first:
+            letters[first] += 1
+        sur_counts[s] += 1
+    unique_count = len(sur_counts)
+    top_letter, top_letter_n = letters.most_common(1)[0] if letters else ("", 0)
+    top_letter_pct = (top_letter_n / total * 100) if total else 0.0
+    covered_letters = sum(1 for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if letters[ch] > 0)
+
+    intro = (
+        f'<p>Across <strong>{total:,}</strong> listed passers in the '
+        f'<strong>{E(m["month"])} {E(str(m["year"]))} {E(m["exam"])}</strong> roster, '
+        f'there are <strong>{unique_count:,}</strong> distinct surnames spanning '
+        f'<strong>{covered_letters}</strong> of 26 letters. '
+        f'The most frequent starting letter is <strong>{E(top_letter)}</strong> '
+        f'({top_letter_n:,} passers, {top_letter_pct:.1f}% of the roll).</p>'
+    )
+    az_tiles = "".join(
+        f'<div><b>{letters[ch]:,}</b>{ch}</div>'
+        for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    )
+    az_html = f'<h4>A–Z Passer Count Breakdown</h4><div class="rg-az" aria-label="Passer count by starting letter">{az_tiles}</div>'
+
+    top_rep = [(name, cnt) for name, cnt in sur_counts.most_common(10) if cnt > 1]
+    top_html = ""
+    if len(top_rep) >= 3:
+        top_sum = sum(cnt for _, cnt in top_rep)
+        top_pct = top_sum / total * 100
+        trs = "".join(
+            f'<tr><td class="num">{idx}</td><td>{E(name)}</td><td class="num">{cnt:,}</td><td class="num">{cnt / total * 100:.2f}%</td></tr>'
+            for idx, (name, cnt) in enumerate(top_rep, 1)
+        )
+        top_html = (
+            f'<h4>Most Common Surnames in This Release</h4>'
+            f'<p>The top {len(top_rep)} recurring surnames account for <strong>{top_sum:,}</strong> passers ({top_pct:.1f}% of this release).</p>'
+            f'<div class="rg-tw"><table class="rg-t">'
+            f'<thead><tr><th class="num">#</th><th>Surname</th><th class="num">Passers</th><th class="num">Share</th></tr></thead>'
+            f'<tbody>{trs}</tbody></table></div>'
+        )
+    return '<h3>Passer Roll Insights</h3>' + intro + az_html + top_html
+
+
+def _exam_sort_key(meta):
+    yr = int(meta.get("year") or 0) if str(meta.get("year") or "").isdigit() else 0
+    mo_txt = str(meta.get("month") or "").lower()
+    mo = max((v for k, v in _MONTH_ORD.items() if k in mo_txt), default=0)
+    return (yr, mo, str(meta.get("slug") or ""))
+
+
+def _previous_exams_html(m, all_exams):
+    # Build a truthful historical comparison table using matching exams from data/*.json only.
+    exam_name = str(m.get("exam") or "").strip().lower()
+    org = (m.get("source_org") or "PRC").upper()
+    if not exam_name:
+        return ""
+    matches = []
+    seen_slugs = set()
+    for d in (all_exams or []):
+        om = d.get("meta") or {}
+        if (om.get("source_org") or "PRC").upper() != org:
+            continue
+        if str(om.get("exam") or "").strip().lower() != exam_name:
+            continue
+        sl = om.get("slug")
+        if sl and sl not in seen_slugs:
+            seen_slugs.add(sl)
+            matches.append(om)
+    if m.get("slug") not in seen_slugs:
+        matches.append(m)
+    matches.sort(key=_exam_sort_key, reverse=True)
+
+    if len(matches) < 2:
+        return (
+            '<h3>Previous Examinations Archive</h3>'
+            f'<p>This <strong>{E(m["month"])} {E(str(m["year"]))} {E(m["exam"])}</strong> release is currently the '
+            'only sitting saved in the PH Exam Result archive for this board. Future sittings will be appended here '
+            'automatically so examinees can compare examinee turnout and passing rates side by side.</p>'
+        )
+
+    rows_html = []
+    for i, om in enumerate(matches):
+        p = om.get("passed")
+        t = om.get("examinees")
+        rate = (p / t * 100) if (p and t) else None
+        delta_txt = "—"
+        if rate is not None and i + 1 < len(matches):
+            pm = matches[i + 1]
+            pp, pt = pm.get("passed"), pm.get("examinees")
+            if pp and pt:
+                diff = rate - (pp / pt * 100)
+                delta_txt = f"{diff:+.2f} pts"
+        lbl = f'{E(str(om.get("month") or ""))} {E(str(om.get("year") or ""))}'
+        if om.get("slug") == m.get("slug"):
+            lbl = f'<strong>{lbl}</strong> (current)'
+        else:
+            lbl = f'<a href="/results/{E(om["slug"])}/">{lbl}</a>'
+        rows_html.append(
+            f'<tr><td>{lbl}</td>'
+            f'<td class="num">{f"{t:,}" if t else "—"}</td>'
+            f'<td class="num">{f"{p:,}" if p else "—"}</td>'
+            f'<td class="num">{f"{rate:.2f}%" if rate is not None else "—"}</td>'
+            f'<td class="num">{delta_txt}</td></tr>'
+        )
+    return (
+        '<h3>Previous Examinations Comparison</h3>'
+        '<p>Compare recorded sittings for this examination tracked in the PH Exam Result archive (official counts only):</p>'
+        '<div class="rg-tw"><table class="rg-t">'
+        '<thead><tr><th>Sitting</th><th class="num">Examinees</th><th class="num">Passers</th><th class="num">Passing Rate</th><th class="num">Change</th></tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody></table></div>'
+    )
+
+
+def _post_release_sections_html(m, org, verify_portal_html):
+    # Concise, accurate, agency-aware post-release reference sections (no fabricated dates).
+    if org == "CSC":
+        return (
+            '<h3>How to Verify Your CSC Rating &amp; Claim Eligibility</h3>'
+            '<p>Individual ratings for Civil Service examinations are checked strictly through '
+            f'{verify_portal_html} using your Examinee Number and test details. Review our '
+            '<a href="/guides/csc-exam-guide/">CSC Exam &amp; OCSERGS Guide</a> for Certificate of Eligibility (CoE) '
+            'claim requirements, regional appointment rules, and valid ID reminders.</p>'
+            '<h3>Disclaimer &amp; Official Contact</h3>'
+            '<p>PH Exam Result is an independent educational reference maintained by Abih M. and is not affiliated with '
+            'the Civil Service Commission. Always confirm official announcements, rating verifications, and filing deadlines '
+            'directly on <a href="https://www.csc.gov.ph" rel="noopener" target="_blank">csc.gov.ph</a>.</p>'
+        )
+    if org == "SC-BAR":
+        return (
+            '<h3>Clearance, Oath-Taking &amp; Signing of the Roll</h3>'
+            '<p>New Bar passers should monitor official Supreme Court Bar Bulletins on '
+            f'{verify_portal_html} for clearance deadlines, oathtaking venue instructions, and Signing of the Roll '
+            'requirements. Read our <a href="/guides/bar-and-shariah-exam-guide/">Bar &amp; Shari&#39;ah Exam Guide</a> '
+            'for general post-release reminders.</p>'
+            '<h3>Disclaimer &amp; Official Contact</h3>'
+            '<p>PH Exam Result is an independent educational reference maintained by Abih M. and is not affiliated with '
+            'the Supreme Court of the Philippines. Confirm all official notices directly through '
+            '<a href="https://sc.judiciary.gov.ph" rel="noopener" target="_blank">sc.judiciary.gov.ph</a>.</p>'
+        )
+    if org in ("DOST", "PNPA"):
+        return (
+            '<h3>Official Verification &amp; Next Steps</h3>'
+            f'<p>Confirm qualifiers, notices, and next-step schedules strictly via {verify_portal_html}. '
+            'PH Exam Result is an independent reference maintained by Abih M. and is not affiliated with '
+            f'{E(org)}.</p>'
+        )
+
+    reg_txt = str(m.get("registration_start_text") or m.get("registration_start") or "").strip()
+    reg_lead = (
+        f'<p>According to the official PRC release announcement, online registration for the issuance of the '
+        f'Professional Identification Card (PIC) and Certificate of Registration opens on <strong>{E(reg_txt)}</strong>.</p>'
+        if reg_txt else
+        '<p>Check the official PRC release announcement for the exact opening date of online initial registration '
+        'for the issuance of your Professional Identification Card (PIC) and Certificate of Registration.</p>'
+    )
+    return (
+        '<h3>Schedule of Initial Registration &amp; LERIS Checklist</h3>'
+        + reg_lead +
+        '<p>Register online through the PRC LERIS portal (<a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a>), '
+        'select your preferred PRC Regional Office and appointment slot, and prepare the standard documentary requirements '
+        '(always verify your branch checklist before your appointment):</p>'
+        '<ul>'
+        '<li>Downloaded and signed <strong>Oath Form</strong> from your LERIS account</li>'
+        '<li><strong>Notice of Admission (NOA)</strong> for identification verification</li>'
+        '<li>Recent <strong>passport-size ID photos</strong> on a white background with complete name tag</li>'
+        '<li><strong>Metered documentary stamps</strong> (available at most PRC offices)</li>'
+        '<li>Valid government-issued ID and current Community Tax Certificate (Cedula), if requested by your branch</li>'
+        '</ul>'
+        '<p>For step-by-step screenshots and fee reminders, read our '
+        '<a href="/guides/prc-leris-initial-registration/">PRC LERIS Initial Registration Guide</a>.</p>'
+        '<h3>Verification of Rating</h3>'
+        f'<p>Individual subject ratings are usually posted on the PRC online verification portal ({verify_portal_html}) '
+        'a few working days after the official release. Enter your exam name, exam date, application number, full name, '
+        'and birthdate exactly as printed on your Notice of Admission. Never share your NOA number on unverified websites '
+        'or social media groups — read our <a href="/guides/how-to-spot-fake-exam-result-links/">Fake Link Safety Guide</a> '
+        'and <a href="/guides/how-to-read-prc-rating-sheet/">PRC Rating Sheet Guide</a>.</p>'
+        '<h3>Oath-Taking Ceremonies</h3>'
+        '<p>Successful examinees who wish to attend either a face-to-face or online (e-OATH) ceremony must register '
+        'through <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> before the '
+        'published cutoff date for their session. Venue dates, ticket rules, and formal attire notices are released separately '
+        'by the concerned Professional Regulatory Board. See our '
+        '<a href="/guides/prc-oath-taking-guide/">PRC Oath-Taking Guide</a> for preparation tips.</p>'
+        '<h3>Official PRC Contact &amp; Disclaimer</h3>'
+        '<p>For official licensing inquiries, name corrections, or scheduling questions, visit '
+        '<a href="https://www.prc.gov.ph" rel="noopener" target="_blank">prc.gov.ph</a> or contact the PRC Licensure '
+        'Division through the official directory on PRC&#39;s website. PH Exam Result is an independent educational resource '
+        'maintained by Abih M. and is not affiliated with or endorsed by the Professional Regulation Commission. '
+        'Always verify names, scores, and deadlines directly against the official signed Commission notice.</p>'
+    )
+
+
+def release_hub(head, FOOT, d, force_noindex=False, all_exams=None):
     m = d["meta"]
     slug = m["slug"]
     exam = m["exam"]
@@ -403,18 +622,10 @@ def release_hub(head, FOOT, d, force_noindex=False):
         'Official rosters are organized alphabetically so you can search any surname cleanly on mobile or desktop '
         'and view official document pages while archived scans remain available.</p>'
         + _exam_facts_html(m)
-        + '<h3>What Passers Should Do After Checking Results</h3>'
-        '<ul>'
-        '<li><strong>Verify Individual Subject Ratings:</strong> Individual grades are released strictly via the official agency portal '
-        f'({verify_portal_html}) using your Notice of Admission or Examinee Number.</li>'
-        '<li><strong>Book Initial Registration &amp; Oath-Taking:</strong> Check our <a href="/guides/prc-leris-initial-registration/">PRC LERIS Registration Guide</a> '
-        'and <a href="/guides/prc-oath-taking-guide/">Oath-Taking Guide</a> for required documentary stamps, ID photos, and e-OATH reminders.</li>'
-        '<li><strong>Prepare Employment &amp; Eligibility Proof:</strong> Follow the <a href="/guides/post-exam-timeline-release-to-first-job/">Release-to-First-Job Timeline</a> '
-        'and review <a href="/guides/prc-vs-csc-ra-1080-eligibility/">R.A. 1080 Civil Service Exemption</a> for government job applications.</li>'
-        '<li><strong>Retaking or Checking Conditional Status?</strong> Read <a href="/guides/how-to-read-prc-rating-sheet/">How to Read Your PRC Rating Sheet</a> '
-        'and <a href="/guides/licensure-first-timer-vs-repeater-strategy/">First-Timer vs. Repeater Strategy</a>.</li>'
-        '</ul>'
-        '<h3>Frequently Asked Questions for This Release</h3>'
+        + _passer_roll_insights_html(d)
+        + _previous_exams_html(m, all_exams)
+        + _post_release_sections_html(m, org, verify_portal_html)
+        + '<h3>Frequently Asked Questions for This Release</h3>'
         '<ul>'
         '<li><strong>Are individual subject ratings listed on this page?</strong> No. Official agencies do not publish examinee grades publicly; sign in to ' + verify_portal_html + ' using your NOA or Examinee Number.</li>'
         '<li><strong>How can I create a celebration graphic?</strong> Open the alphabetical <a href="/' + E(slug) + '/">List of Successful Examinees</a> to check your entry, or create a privacy-safe card in <a href="/tools/share-card/">Share Card Maker</a>.</li>'
@@ -546,11 +757,11 @@ def schools_page(head, FOOT, d, force_noindex=False):
                  noindex=(bool(scans and not rows) or force_noindex))
 
 
-def exam_results_pages(head, FOOT, d, force_noindex=False):
+def exam_results_pages(head, FOOT, d, force_noindex=False, all_exams=None):
     """Returns {relative path: html} for one release: hub, plus populated topnotchers / schools."""
     m = d["meta"]
     slug = m["slug"]
-    out = {f"results/{slug}/index.html": release_hub(head, FOOT, d, force_noindex=force_noindex)}
+    out = {f"results/{slug}/index.html": release_hub(head, FOOT, d, force_noindex=force_noindex, all_exams=all_exams)}
     if m.get("topnotchers") or m.get("topnotchers_scans"):
         out[f"results/{slug}/topnotchers/index.html"] = topnotchers_page(head, FOOT, d, force_noindex=force_noindex)
     if m.get("schools") or m.get("schools_scans"):
