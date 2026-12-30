@@ -107,6 +107,101 @@ function labelOf(text, keyword) {
   return trim(rest);
 }
 
+// Extra structured facts from the same PRC article HTML already fetched.
+// Does NOT affect hash so existing tracked articles do not re-fire dispatches.
+const REG_DATE = `(?:${MON})\\s+\\d{1,2}(?:\\s*(?:-|–|—|to|and|&)\\s*(?:(?:${MON})\\s+)?\\d{1,2})?,?\\s+20\\d\\d`;
+function extractExamFacts(rawText, html, url) {
+  const t = decodeEntities(String(rawText || "")).replace(/\u200b/g, "").replace(/\s+/g, " ").trim();
+  const cleanPiece = s => String(s || "").replace(/\s+/g, " ").replace(/^[\s,;:\-]+|[\s,;:\-.]+$/g, "").trim();
+
+  // 1. Testing centers + exam dates from the 'given/held ... in ...' exam clause
+  let testing_centers = [];
+  let exam_dates = null;
+  const examClauseRe = new RegExp(
+    `\\b(?:given|held|conducted)\\s+(?:by\\s+the\\s+(?:Professional\\s+Regulatory\\s+)?Board\\s+of\\s+[^.;]{2,180}?\\s+)?in\\s+(?:the\\s+cities\\s+(?:and\\s+provinces\\s+)?of\\s+|the\\s+testing\\s+centers\\s+(?:of|in)\\s+)?((?:N\\.\\s*C\\.\\s*R\\.|St\\.|Sta\\.|Mt\\.|[^.;]){2,280}?)(?=\\s+(?:this|last|on|in|from|during)\\s+(?:${MON})\\b|\\s+on\\s+\\d|\\.\\s|$)(\\s+[^.;]{0,240})?`,
+    "i"
+  );
+  const examM = t.match(examClauseRe);
+  const examCtx = examM ? t.slice(Math.max(0, examM.index - 160), examM.index + 80) : "";
+  if (examM && /\b(?:licen[sc]ure|examinations?|board\s+of)\b/i.test(examCtx)) {
+    const rawCenters = cleanPiece(examM[1]).replace(/\bN\.\s*C\.\s*R\.?/gi, "NCR");
+    const seen = new Set();
+    for (const part of rawCenters.split(/\s*,\s*and\s+|\s*,\s*&\s*|\s+and\s+|\s*,\s*/i)) {
+      const name = cleanPiece(part);
+      if (name.length < 2 || name.length > 48) continue;
+      if (/\d/.test(name) || /^(?:the|a|an|which|who|for|with|and|or)\b/i.test(name)) continue;
+      if (/\b(?:passed|released|examinees|working\s+days?|board|licensure|examination|philippines)\b/i.test(name)) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); testing_centers.push(name); }
+    }
+    const tail = cleanPiece(examM[2] || "");
+    const dateRangePart = `(?:${MON})\\s+\\d{1,2}(?:(?:\\s*,\\s*(?:and\\s+)?|\\s*(?:-|–|—|to|and|&)\\s*)\\d{1,2})*,?\\s+20\\d\\d(?:\\s*\\([^)]{2,40}\\))?`;
+    const edFullRe = new RegExp(`(?:on|from)\\s+(${dateRangePart}(?:\\s*(?:and|&|;|,)\\s*(?:on\\s+)?${dateRangePart})?)`, "i");
+    const edMonRe = new RegExp(`(?:this|last|in|during)\\s+((?:${MON})(?:\\s*(?:-|–|—|to|and|&)\\s*(?:${MON}))?\\s+20\\d\\d(?:\\s*\\([^)]{2,40}\\))?)`, "i");
+    const edM = tail.match(edFullRe) || tail.match(edMonRe);
+    if (edM) exam_dates = cleanPiece(edM[1]);
+  }
+  if (!exam_dates) {
+    const heldPart = `(?:${MON})\\s+\\d{1,2}(?:(?:\\s*,\\s*(?:and\\s+)?|\\s*(?:-|–|—|to|and|&)\\s*)\\d{1,2})*,?\\s+20\\d\\d(?:\\s*\\([^)]{2,40}\\))?`;
+    const heldM = t.match(new RegExp(`\\b(?:examination|exam)s?\\s+(?:was|were)?\\s*(?:held|given|conducted)\\s+(?:on|from)\\s+(${heldPart}(?:\\s*(?:and|&|;|,)\\s*(?:on\\s+)?${heldPart})?)`, "i"));
+    if (heldM) exam_dates = cleanPiece(heldM[1]);
+  }
+
+  // 2. Board members (Chairman / Chairperson / Officer-in-Charge + Members)
+  let board_members = null;
+  const bmRe = /(?:members?\s+of\s+the\s+(?:Professional\s+Regulatory\s+)?Board\s+of\s+[^.;]{2,140}?\s+(?:who\s+gave\s+the\s+(?:licen[sc]ure\s+)?examinations?\s+)?(?:are|is)\s+(?:composed\s+of\s+)?|Board\s+of\s+[^.;]{2,140}?\s+(?:is\s+)?(?:headed\s+by|composed\s+of)\s+)([\s\S]{8,520}?\bMembers?)\b\.?/i;
+  const bmM = t.match(bmRe);
+  if (bmM) {
+    const raw = bmM[1].replace(/\s+/g, " ").trim().replace(/\.$/, "");
+    let chair = null;
+    let rest = raw;
+    const chairM = raw.match(/^([^;]{4,140}?),\s*(?:Chairman|Chairperson|Chair|Officer[- ]in[- ]Charge)\b/i);
+    if (chairM) {
+      chair = cleanPiece(chairM[1]);
+      rest = raw.slice(chairM[0].length).replace(/^[\s;,:]+/, "").replace(/^and\s+/i, "");
+    }
+    rest = rest.replace(/,?\s*\bMembers?$/i, "");
+    const members = [];
+    for (const part of rest.split(/\s*,\s*and\s+|\s+and\s+|\s*;\s*|\s*,\s*/i)) {
+      const m = cleanPiece(part);
+      if (!m) continue;
+      if (/^(?:Jr|Sr|II|III|IV)$/i.test(m) && members.length) {
+        const sfx = /^(?:Jr|Sr)$/i.test(m) ? `${m}.` : m;
+        members[members.length - 1] = `${members[members.length - 1]}, ${sfx}`;
+        continue;
+      }
+      if (/^(?:members?|vacant)$/i.test(m) || m.length < 3) continue;
+      members.push(m);
+    }
+    board_members = { chair, members, raw };
+  }
+
+  // 3. Registration opening date
+  let registration_start = null;
+  let registration_start_text = null;
+  const regM = t.match(new RegExp(`\\b(?:Starting|Beginning|Effective|From)\\s+(${REG_DATE})[^.]{0,160}?\\bregistration\\b`, "i"))
+    || t.match(new RegExp(`\\bregistration\\b[^.]{0,140}?\\b(?:starting|beginning|will\\s+(?:start|begin|commence)|on|from)\\s+(${REG_DATE})`, "i"));
+  if (regM) {
+    registration_start_text = cleanPiece(regM[1]);
+    registration_start = toISO(registration_start_text);
+  }
+
+  // 4. Official Exam Program PDF link
+  let program_pdf_url = null;
+  for (const m of String(html || "").matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const label = decodeEntities(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    let abs;
+    try { abs = new URL(m[1], url).href; } catch { continue; }
+    if (!/\.pdf(?:$|\?)/i.test(abs)) continue;
+    const probe = `${abs} ${label}`;
+    if (!/program/i.test(probe)) continue;
+    if (/privacy|oath|list\s+of\s+successful|roll\s+of\s+successful|performance\s+of\s+schools|top\s*10/i.test(probe)) continue;
+    program_pdf_url = abs;
+    break;
+  }
+
+  return { testing_centers, exam_dates, board_members, registration_start, registration_start_text, program_pdf_url };
+}
 // Pull every fact we care about out of one PRC article page.
 async function analyse(html, url, slug) {
   html = html.slice(0, 600000);
@@ -162,10 +257,11 @@ async function analyse(html, url, slug) {
     if (/first\s*timers?|repeaters?/i.test(around)) continue;
     addCount(m, null);
   }
+  const facts = extractExamFacts(text, html, url);
   const info = {
     title, published_at: posted, release_date: dateHit ? toISO(dateHit[0]) : null, release_date_text: dateHit ? dateHit[0] : null,
     release_within: within ? within[0] : null, status: delayed ? "delayed" : (isResult ? "released" : "scheduled"),
-    note: sentences[0] || null, links, counts,
+    note: sentences[0] || null, links, counts, ...facts,
   };
   const kind = isResult && !delayed ? "result" : "announcement";
   // fingerprint of the facts only (not of ads/menus), so a changed date, delay or new link is noticed
