@@ -1,6 +1,6 @@
 name: sc-bar-commando
 
-# Standalone SC Bar & Shari'ah Commando Engine (Stage 1 PDF + Stage 2 Parallel DOM).
+# Standalone SC Bar & Shari'ah Commando Engine (Stage 0 HTML + Stage 1 PDF + Stage 2 Parallel DOM).
 # Auto-hands off to sc-bar-process.yml (OCR) only if the PDF is an image scan.
 
 on:
@@ -18,7 +18,7 @@ on:
         required: false
         default: "2026"
       list_url:
-        description: "Official SC Passers PDF URL"
+        description: "Official SC Passers URL (PDF or HTML page)"
         required: true
       topnotchers_url:
         description: "Official SC Topnotchers PDF URL (optional)"
@@ -86,11 +86,11 @@ jobs:
         run: pip install -q requests beautifulsoup4 pypdfium2
 
       - id: s1
-        name: SC Commando Stage 1 — Direct PDF in RAM
+        name: SC Commando Stage 0/1 — HTML Passers or Direct PDF in RAM
         run: |
           set +e
           python agencies/sc/scraper/passers-list/sc_commando.py \
-            --stage pdf \
+            --stage auto \
             --save-pdf work/sc_passers.pdf \
             --out work/sc_commando_exact.json
           echo "rc=$?" >> "$GITHUB_OUTPUT"
@@ -286,6 +286,16 @@ jobs:
       - env:
           SLUG: ${{ steps.fin.outputs.slug }}
         run: python processor/notify.py
+      - name: Save release log after notify
+        if: ${{ always() }}
+        run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add -A data
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: sc release log ${{ steps.fin.outputs.slug }}"
+            git pull --rebase --autostash origin main && git push origin HEAD:main
+          fi
       - env:
           SLUG: ${{ steps.fin.outputs.slug }}
         run: |
