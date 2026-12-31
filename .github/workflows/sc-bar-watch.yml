@@ -1,8 +1,7 @@
 name: sc-bar-watch
-
 # Standalone Supreme Court Bar & Shari'ah manual fallback watcher.
-# Scheduled checking now runs in the Cloudflare Worker (worker/agencies/sc/watcher/results/sc-bar-results-watcher.js).
-
+# Scheduled checking runs in the Cloudflare Worker (worker/agencies/sc/watcher/results/sc-bar-results-watcher.js).
+# This workflow also reads release dates inside SC notice PDFs via sc_notice_reader.py.
 on:
   workflow_dispatch:
     inputs:
@@ -10,13 +9,20 @@ on:
         description: "Bar examination year page to check (e.g. 2026)"
         required: false
         default: "2026"
+      shariah_year:
+        description: "Shari'ah Bar examination year page to check (e.g. 2026)"
+        required: false
+        default: "2026"
+      force_pass:
+        description: "Bypass 15-minute cooldown check"
+        type: boolean
+        default: true
       dry_run:
         description: "Test only: print alerts without saving state or sending Telegram"
         type: boolean
         default: true
 
 permissions: { contents: write }
-
 concurrency: { group: sc-bar-watch, cancel-in-progress: false }
 
 jobs:
@@ -28,10 +34,18 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Install notice PDF text and OCR fallback tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-eng poppler-utils >/dev/null
+          pip install -q pypdfium2 pillow
       - name: Check SC Bar & Shari'ah official pages
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          FORCE_PASS: ${{ github.event_name == 'workflow_dispatch' && inputs.force_pass && 'true' || 'false' }}
           BAR_YEAR: ${{ inputs.bar_year || '2026' }}
+          SHARIAH_YEAR: ${{ inputs.shariah_year || inputs.bar_year || '2026' }}
+          ALLOW_NOTICE_OCR: "true"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python agencies/sc/watcher/results-and-feed/sc_bar_watch.py
