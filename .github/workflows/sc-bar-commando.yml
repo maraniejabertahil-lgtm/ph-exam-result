@@ -43,6 +43,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sc-bar-commando-${{ github.event.client_payload.exam_type || inputs.exam_type || 'bar' }}
@@ -238,7 +239,7 @@ jobs:
 
   publish_commando:
     needs: [probe, merge_parallel]
-    if: ${{ always() && env.DRY_RUN != 'true' && (needs.probe.outputs.rc == '0' || needs.probe.outputs.s2_rc == '0' || needs.merge_parallel.outputs.rc == '0') }}
+    if: ${{ always() && inputs.dry_run != true && (needs.probe.outputs.rc == '0' || needs.probe.outputs.s2_rc == '0' || needs.merge_parallel.outputs.rc == '0') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
@@ -289,13 +290,15 @@ jobs:
           SLUG: ${{ steps.fin.outputs.slug }}
         run: |
           python agencies/sc/post-to-fb/sc_fb_post.py prepare
-          git add -A agencies/sc/post-to-fb/cards
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          [ -d agencies/sc/post-to-fb/cards ] && git add -A agencies/sc/post-to-fb/cards || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: sc-fb cards $SLUG"
             git pull --rebase --autostash origin main && git push origin HEAD:main
           fi
           python agencies/sc/post-to-fb/sc_fb_post.py send
-          git add -A agencies/sc/post-to-fb/sent.json
+          [ -f agencies/sc/post-to-fb/sent.json ] && git add -A agencies/sc/post-to-fb/sent.json || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: sc-fb sent $SLUG"
             git pull --rebase --autostash origin main && git push origin HEAD:main
