@@ -1,4 +1,4 @@
-"""Lightweight Notice PDF Date & Window Reader for SC Bar & Shari'ah Watcher.
+"""Lightweight Notice PDF Date, Window & PHT Gear Reader for SC Bar & Shari'ah.
 
 Designed to sit alongside the watcher (stdlib-only core, optional text/OCR helpers):
 - Checks microsite NOTICES tables using keyword priority:
@@ -6,10 +6,9 @@ Designed to sit alongside the watcher (stdlib-only core, optional text/OCR helpe
   2. "Guidelines on the Release" (backup/fallback)
 - Ignores the HTML table's display date when selecting the notice; extracts dates
   from inside the PDF itself.
-- Uses selectable PDF text first, and only falls back to OCR on page 1 (or the
-  short notice PDF) if the PDF is image-scanned.
-- Scores sentences around release keywords so deadlines/exam dates are less likely
-  to win by accident.
+- Uses selectable PDF text first, and only falls back to OCR on page 1 if scanned.
+- Scores sentences around release keywords so deadlines/exam dates are penalized.
+- Provides mode_for_pht() for Asia/Manila gear shifting (15m -> 1m -> 2-pass burst).
 """
 
 from __future__ import annotations
@@ -23,12 +22,14 @@ import subprocess
 import tempfile
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, time
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 UA = "Mozilla/5.0 (compatible; PHExamResultBot/1.0)"
 TIMEOUT = 25
+PHT = ZoneInfo("Asia/Manila")
 
 ALLOWED_HOSTS = {
     "sc.judiciary.gov.ph",
@@ -358,6 +359,34 @@ def inspect_microsite_notices(microsite_url: str, allow_ocr: bool = True) -> dic
         "fallback_candidates": ranked[1:],
         **parsed,
     }
+
+
+def mode_for_pht(
+    now_utc: datetime,
+    expected_release_date: str | None,
+    date_confidence: str | None,
+    *,
+    morning_start: time = time(6, 0),
+    buffer_start: time = time(10, 0),
+    window_end: time = time(19, 0),
+) -> dict[str, Any]:
+    """Compute polling gear in PHT (2h buffer before noon, 2-pass burst in odd mode)."""
+    now_pht = now_utc.astimezone(PHT)
+    today_iso = now_pht.strftime("%Y-%m-%d")
+    current_time = now_pht.time()
+
+    confident = (date_confidence or "").lower() in ("high", "medium")
+    is_release_day = bool(expected_release_date and today_iso == expected_release_date and confident)
+
+    if not is_release_day:
+        return {"gear": "cruise_15m", "passes": 1, "sleep_between_sec": 0, "odd_mode": False, "pht_now": now_pht.isoformat()}
+    if current_time < morning_start:
+        return {"gear": "pre_morning_15m", "passes": 1, "sleep_between_sec": 0, "odd_mode": False, "pht_now": now_pht.isoformat()}
+    if current_time < buffer_start:
+        return {"gear": "morning_1m", "passes": 1, "sleep_between_sec": 0, "odd_mode": False, "pht_now": now_pht.isoformat()}
+    if current_time <= window_end:
+        return {"gear": "burst_30s", "passes": 2, "sleep_between_sec": 30, "odd_mode": True, "pht_now": now_pht.isoformat()}
+    return {"gear": "post_window_15m", "passes": 1, "sleep_between_sec": 0, "odd_mode": False, "pht_now": now_pht.isoformat()}
 
 
 if __name__ == "__main__":
