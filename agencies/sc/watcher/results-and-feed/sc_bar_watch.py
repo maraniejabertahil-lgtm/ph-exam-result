@@ -40,6 +40,11 @@ BAR_EXAM_RE = re.compile(
     re.I,
 )
 BAR_SKIP_RE = re.compile(r"\b(?:dissenting\s+opinion|concurring\s+opinion|vs\.|v\.)\b", re.I)
+NOISE_RE = re.compile(
+    r"(?:access-to-information|saln_request|honor-code|liability-waiver|duties\.pdf|"
+    r"privacystatement|privacy\s+notice|user\s+guide|coding\s+exemption|examplify)",
+    re.I,
+)
 LINK_RE = re.compile(
     r'href=["\'](https?://(?:drive\.google\.com|docs\.google\.com|[^"\']+\.pdf)[^"\']*|/[^"\']*\.pdf[^"\']*)["\']',
     re.I,
@@ -95,11 +100,11 @@ def scan_microsite(url: str, year_token: str) -> list[dict]:
         text = re.sub(r"<[^>]+>", " ", m.group(2))
         text = html.unescape(re.sub(r"\s+", " ", text)).strip()
         low = f"{text} {href}".lower()
-        if not re.search(r"(result|passer|successful|roll|topnotch|notice|release|drive\.google|\.pdf)", low):
+        if NOISE_RE.search(low):
+            continue
+        if not re.search(r"(result|passer|successful|roll|topnotch|notice|release|postpone|clearance|oath|drive\.google|\.pdf)", low):
             continue
         if not re.search(rf"(bar|shari|passer|result|successful|topnotch|{re.escape(year_token)})", low):
-            continue
-        if re.search(r"(access-to-information|saln_request|honor-code|liability-waiver|duties\.pdf)", low):
             continue
         u = norm_url(href)
         if u in seen:
@@ -139,6 +144,18 @@ def send_telegram(text: str) -> bool:
         return 200 <= r.status < 300
 
 
+def _log_notice(label: str, notice: dict) -> None:
+    print(
+        f"[{label} notice] matched={notice.get('matched')} "
+        f"role={notice.get('source_role')} "
+        f"date={notice.get('expected_release_date')} "
+        f"conf={notice.get('date_confidence')} "
+        f"kw={notice.get('matched_keyword')} "
+        f"method={notice.get('extraction_method')} "
+        f"pdf={notice.get('pdf_url')}"
+    )
+
+
 def _run_single_pass(bar_year: int, shariah_year: int, allow_notice_ocr: bool, existing: dict, now_iso: str, dry_run: bool) -> bool:
     changed = False
     microsites = [
@@ -152,12 +169,14 @@ def _run_single_pass(bar_year: int, shariah_year: int, allow_notice_ocr: bool, e
     for label, url, yr in microsites:
         try:
             notice = inspect_microsite_notices(url, allow_ocr=allow_notice_ocr)
+            _log_notice(label, notice)
             if notice.get("matched"):
                 schedules[url] = {
                     "expected_release_date": notice.get("expected_release_date"),
                     "date_confidence": notice.get("date_confidence"),
                     "window_hint": notice.get("window_hint"),
                     "pdf_url": notice.get("pdf_url"),
+                    "extraction_method": notice.get("extraction_method"),
                     "checked_at": now_iso,
                 }
         except Exception as e:
@@ -237,12 +256,14 @@ def main() -> None:
         ]:
             try:
                 notice = inspect_microsite_notices(url, allow_ocr=allow_notice_ocr)
+                _log_notice(label, notice)
                 if notice.get("matched"):
                     baseline["_meta"]["schedules"][url] = {
                         "expected_release_date": notice.get("expected_release_date"),
                         "date_confidence": notice.get("date_confidence"),
                         "window_hint": notice.get("window_hint"),
                         "pdf_url": notice.get("pdf_url"),
+                        "extraction_method": notice.get("extraction_method"),
                         "checked_at": now_iso,
                     }
             except Exception as e:
