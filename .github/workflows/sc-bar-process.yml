@@ -111,7 +111,7 @@ jobs:
 
   publish:
     needs: [process]
-    if: ${{ always() && needs.process.result == 'success' && needs.process.outputs.slug != '' && env.DRY_RUN != 'true' && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && needs.process.result == 'success' && needs.process.outputs.slug != '' && inputs.dry_run != true && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -147,13 +147,14 @@ jobs:
           python agencies/sc/post-to-fb/sc_fb_post.py prepare
           git config user.name bot
           git config user.email bot@users.noreply.github.com
-          git add -A data agencies/sc/post-to-fb/cards
+          git add -A data
+          [ -d agencies/sc/post-to-fb/cards ] && git add -A agencies/sc/post-to-fb/cards || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: sc release & fb cards $SLUG"
             git pull --rebase --autostash origin main && git push origin HEAD:main
           fi
           python agencies/sc/post-to-fb/sc_fb_post.py send
-          git add -A agencies/sc/post-to-fb/sent.json
+          [ -f agencies/sc/post-to-fb/sent.json ] && git add -A agencies/sc/post-to-fb/sent.json || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: sc fb sent $SLUG"
             git pull --rebase --autostash origin main && git push origin HEAD:main
