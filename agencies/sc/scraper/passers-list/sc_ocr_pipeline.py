@@ -26,7 +26,7 @@ import pdfplumber
 import pypdfium2 as pdfium
 import requests
 from bs4 import BeautifulSoup
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "processor"))
@@ -37,6 +37,9 @@ import common  # noqa: E402
 DATA = common.DATA
 WORK = common.WORK
 SCANS = ROOT / "scans"
+
+# One OpenMP thread per Tesseract subprocess; multiprocessing Pool already uses all cores.
+TESS_ENV = dict(os.environ, OMP_THREAD_LIMIT="1", OPENBLAS_NUM_THREADS="1")
 
 BROWSER_HDR = {
     "User-Agent": (
@@ -58,9 +61,11 @@ ALLOWED_HOSTS = {
 DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
 
 NON_NAME_RE = re.compile(
-    r"\b(?:SUPREME\s+COURT|OFFICE\s+OF\s+THE\s+BAR\s+CONFIDANT|LIST\s+OF\s+SUCCESSFUL|"
+    r"\b(?:SUPREME\s+COURT|OFFICE\s+OF\s+THE\s+BAR\s+CONFIDANT|BAR\s+CONFIDANT|"
+    r"DEPUTY\s+CLERK|LIST\s+OF\s+SUCCESSFUL|LIST\s+OF\s+PASSERS|"
     r"ROLL\s+OF\s+SUCCESSFUL|SHARI.?AH\s+SPECIAL\s+BAR|PHILIPPINE\s+BAR\s+EXAM|"
-    r"NOTHING\s+FOLLOWS|PAGE\s*\d+|SEQ\.?\s*NO\.?|EXAMINEE|CONGRATULATIONS)\b",
+    r"NOTHING\s+FOLLOWS|PAGE\s*\d+|SEQ\.?\s*NO\.?|EXAMINEE|CONGRATULATIONS|"
+    r"CERTIFIED\s+TRUE|REPUBLIC\s+OF\s+THE\s+PHILIPPINES|CLERK\s+OF\s+COURT|LOMIBAO-CUEVAS)\b",
     re.I,
 )
 
@@ -101,13 +106,18 @@ def _find_tesseract() -> str:
 def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
     gray = img.convert("L")
     w, h = gray.size
-    y0, y1 = int(h * 0.16), int(h * 0.88)
     px = gray.load()
+
+    # Scan lower body (30%..85%) so Page 1 centered seals/titles do not hide the column gutter.
+    y0, y1 = int(h * 0.30), int(h * 0.85)
+    rows_sampled = max(1, (y1 - y0 + 2) // 3)
+    speck_tol = max(2, int(rows_sampled * 0.015))
+
     col_ink = []
     for x in range(w):
         dark = 0
         for y in range(y0, y1, 3):
-            if px[x, y] < 210:
+            if px[x, y] < 200:
                 dark += 1
         col_ink.append(dark)
 
@@ -115,36 +125,90 @@ def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
     in_gap = False
     start = 0
     for x in range(int(w * 0.20), int(w * 0.80)):
-        if col_ink[x] <= 1:
+        if col_ink[x] <= speck_tol:
             if not in_gap:
                 in_gap = True
                 start = x
         else:
             if in_gap:
-                if x - start >= max(16, int(w * 0.015)):
+                if x - start >= max(16, int(w * 0.02)):
                     gutters.append((start + x) // 2)
                 in_gap = False
 
+    # Keep only true interior column gutters that have real text on BOTH sides.
     splits = []
+    min_side_ink = max(30, int(rows_sampled * 0.15))
     for g in gutters:
-        if not splits or g - splits[-1] > int(w * 0.22):
+        left_start = splits[-1] if splits else 0
+        if splits and g - splits[-1] <= int(w * 0.22):
+            continue
+        if sum(col_ink[left_start:g]) >= min_side_ink and sum(col_ink[g:w]) >= min_side_ink:
             splits.append(g)
 
-    if len(splits) in (1, 2):
-        bounds = [0] + splits + [w]
-        return [(bounds[i], 0, bounds[i + 1], h) for i in range(len(bounds) - 1)]
-    return [(0, 0, w, h)]
+    if len(splits) not in (1, 2):
+        return [(0, 0, w, h)]
+
+    # Start right below any centered Page 1 header that crosses the first split above y = 0.29h.
+    y_top = 0
+    s0 = splits[0]
+    band_x0 = max(0, s0 - max(8, int(w * 0.02)))
+    band_x1 = min(w, s0 + max(8, int(w * 0.02)))
+    last_cross = None
+    for y in range(int(h * 0.03), int(h * 0.29), 2):
+        if any(px[x, y] < 200 for x in range(band_x0, band_x1, 2)):
+            last_cross = y
+    if last_cross is not None:
+        gap_clear = True
+        for y in range(last_cross + 2, min(int(h * 0.31), last_cross + 8), 2):
+            if any(px[x, y] < 200 for x in range(band_x0, band_x1, 2)):
+                gap_clear = False
+                break
+        if gap_clear:
+            y_top = min(int(h * 0.29), last_cross + 3)
+
+    bounds = [0] + splits + [w]
+    boxes = []
+    for i in range(len(bounds) - 1):
+        bx0, bx1 = bounds[i], bounds[i + 1]
+        ink = 0
+        for y in range(max(y_top, int(h * 0.08)), int(h * 0.88), 6):
+            for x in range(bx0 + 8, max(bx0 + 9, bx1 - 8), 6):
+                if px[x, y] < 200:
+                    ink += 1
+                    if ink >= 15:
+                        break
+            if ink >= 15:
+                break
+        if ink >= 15:
+            boxes.append((bx0, y_top, bx1, h))
+    return boxes or [(0, 0, w, h)]
 
 
-def _ocr_image(pil_img: Image.Image) -> str:
+def _ocr_image(pil_img: Image.Image, dpi: int = 200) -> str:
+    WORK.mkdir(parents=True, exist_ok=True)
+    gray = pil_img.convert("L")
+    padded = ImageOps.expand(gray, border=20, fill=255)
     tmp_path = WORK / f"sc_ocr_{os.getpid()}_{time.monotonic_ns()}.png"
-    pil_img.save(tmp_path, "PNG")
+    padded.save(tmp_path, "PNG", compress_level=1)
+    cmd = [
+        _find_tesseract(),
+        str(tmp_path),
+        "stdout",
+        "-l", "eng",
+        "--oem", "1",
+        "--psm", "6",
+        "--dpi", str(dpi),
+        "-c", "preserve_interword_spaces=1",
+        "-c", "load_system_dawg=0",
+        "-c", "load_freq_dawg=0",
+        "-c", "tessedit_do_invert=0",
+    ]
     try:
-        res = subprocess.run(
-            [_find_tesseract(), str(tmp_path), "stdout", "--psm", "6", "-l", "eng"],
-            capture_output=True, text=True, timeout=60,
-        )
+        res = subprocess.run(cmd, capture_output=True, text=True, env=TESS_ENV, timeout=120)
         return res.stdout or ""
+    except subprocess.TimeoutExpired:
+        print(f"tesseract timed out on {tmp_path.name}")
+        return ""
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -153,23 +217,78 @@ def _ocr_page_worker(args: tuple[str, int, int]) -> tuple[int, str]:
     pdf_path_str, page_idx, dpi = args
     doc = pdfium.PdfDocument(pdf_path_str)
     try:
-        pil_img = doc[page_idx].render(scale=dpi / 72.0).to_pil().convert("RGB")
+        pil_img = doc[page_idx].render(scale=dpi / 72.0).to_pil().convert("L")
     finally:
         doc.close()
-    parts = [_ocr_image(pil_img.crop(box)) for box in _detect_column_boxes(pil_img)]
+    parts = [_ocr_image(pil_img.crop(box), dpi=dpi) for box in _detect_column_boxes(pil_img)]
     return page_idx, "\n".join(parts)
 
 
 def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]:
-    text = re.split(r"NOTHING\s+FOLLOWS", text, maxsplit=1, flags=re.I)[0]
-    numbered = common.parse_rows(text, announced=announced)
-    if len(numbered) >= 5:
-        return [[n, numbered[n]] for n in sorted(numbered)]
+    body = re.split(r"NOTHING\s+FOLLOWS", text, maxsplit=1, flags=re.I)[0]
+    cap = int(announced * 1.1) + 1 if announced else 10**6
 
+    # SC PDFs format lines as "1. SURNAME, Firstname M." — strip the number+dot BEFORE common.clean()
+    # so common.clean() never converts "1." into "I." inside the surname.
+    seq: list[list] = []
+    for raw in body.splitlines():
+        s = re.sub(r"\s+", " ", raw).strip()
+        if not s or NON_NAME_RE.search(s):
+            continue
+        if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
+            continue
+
+        m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})\s*[.):,]?\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
+        if m and re.search(r"\d", m.group(1)):
+            num_s = m.group(1).translate(common.LOOK)
+            name = common.fix_comma(common.clean(m.group(2)))
+            if num_s.isdigit() and len(name) >= 5 and "," in name and not NON_NAME_RE.search(name):
+                seq.append([int(num_s), name])
+                continue
+
+        # Handle OCR misreading "1." as "I." / "l." or an unnumbered line with comma
+        stripped = re.sub(r"^[lI|!]{1,3}[.)]\s+", "", s)
+        cand = common.fix_comma(common.clean(stripped))
+        if (
+            "," in cand
+            and len(cand) >= 6
+            and not NON_NAME_RE.search(cand)
+            and not re.search(r"\b(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\b", cand)
+        ):
+            seq.append([None, cand])
+
+    # Repair missing or misread row numbers using adjacent entries
+    for i, it in enumerate(seq):
+        if it[0] is None:
+            prev = seq[i - 1][0] if i and seq[i - 1][0] is not None else None
+            nxt = seq[i + 1][0] if i + 1 < len(seq) and seq[i + 1][0] is not None else None
+            if prev is not None and nxt is not None and nxt - prev == 2:
+                it[0] = prev + 1
+            elif prev is not None and (i == len(seq) - 1 or seq[i + 1][0] is None):
+                it[0] = prev + 1
+            elif nxt is not None and i == 0 and nxt > 1:
+                it[0] = nxt - 1
+
+    numbered_items = [it for it in seq if it[0] is not None]
+    for i, it in enumerate(numbered_items):
+        prev = numbered_items[i - 1][0] if i else None
+        nxt = numbered_items[i + 1][0] if i + 1 < len(numbered_items) else None
+        if prev and nxt and nxt - prev == 2 and it[0] != prev + 1:
+            it[0] = prev + 1
+
+    rows: dict[int, str] = {}
+    for n, name in numbered_items:
+        if 1 <= n <= cap and "," in name and n not in rows:
+            rows[n] = name
+
+    if len(rows) >= 5:
+        return [[n, rows[n]] for n in sorted(rows)]
+
+    # Unnumbered fallback
     passers: list[list] = []
     seen_names: set[str] = set()
-    seq = 0
-    for raw in text.splitlines():
+    idx = 0
+    for raw in body.splitlines():
         line = re.sub(r"\s+", " ", raw).strip()
         if not line or NON_NAME_RE.search(line):
             continue
@@ -179,8 +298,8 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             continue
         if common.NAME_OK.match(cand) and cand not in seen_names:
             seen_names.add(cand)
-            seq += 1
-            passers.append([seq, cand])
+            idx += 1
+            passers.append([idx, cand])
     return passers
 
 
@@ -188,9 +307,11 @@ def ocr_pdf_pages(pdf_path: Path, announced: int | None = None) -> tuple[list[li
     _find_tesseract()
     doc = pdfium.PdfDocument(str(pdf_path))
     num_pages = len(doc)
+    w_pt = float(doc[0].get_size()[0]) if num_pages else 612.0
     doc.close()
 
-    tasks = [(str(pdf_path), idx, 200) for idx in range(num_pages)]
+    dpi = max(140, min(200, int(2200 * 72.0 / max(1.0, w_pt))))
+    tasks = [(str(pdf_path), idx, dpi) for idx in range(num_pages)]
     workers = min(os.cpu_count() or 2, 4, max(1, num_pages))
     with Pool(processes=workers) as pool:
         results = pool.map(_ocr_page_worker, tasks)
@@ -265,7 +386,7 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
                         hdr_start = ln["y0"]
                     if hdr_end is None and ("seq." in low and "name" in low):
                         hdr_end = ln["y1"]
-                    if hdr_end is None and re.match(r"^\d{1,6}\s+[A-ZÑ]", ln["txt"]):
+                    if hdr_end is None and re.match(r"^\d{1,6}[.)]?\s+[A-ZÑ]", ln["txt"]):
                         hdr_end = max(0.0, ln["y0"] - 4.0)
                 if hdr_start is not None and hdr_end is not None and hdr_end > hdr_start:
                     hdrs[str(idx)] = [
@@ -275,7 +396,7 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
                         round(min(ph, hdr_end + ph * 0.01) / ph, 4),
                     ]
                 for ln in sorted_lines:
-                    m = re.match(r"^(\d{1,6})\s+[A-ZÑ]", ln["txt"])
+                    m = re.match(r"^(\d{1,6})[.)]?\s+[A-ZÑ]", ln["txt"])
                     if m and m.group(1) not in rows:
                         rows[m.group(1)] = [
                             idx,
@@ -300,16 +421,36 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
 def parse_topnotchers_from_text(text: str) -> list[dict]:
     rows = []
     seen = set()
-    pattern = re.compile(
-        r"(?m)^\s*(?:#|Top\s*)?(\d{1,2})[.)\s]+([A-ZÑÉÁÍÓÚÜ][A-Za-zÑñÉéÁáÍíÓóÚúÜü.,'\-\s]{4,60}?)"
-        r"(?:\s*[-–|,(]\s*([A-Za-z0-9&.,'\-\s]{3,80}?)\)?)?(?:\s*[-–|:]?\s*(\d{2}\.\d{1,4}%?))?\s*$"
-    )
-    for m in pattern.finditer(text):
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = re.match(r"^\s*(?:#|Top\s*)?(\d{1,2})[.)]?\s+(.+)$", line, re.I)
+        if not m:
+            continue
         rank = int(m.group(1))
         if not (1 <= rank <= 20):
             continue
-        name = re.sub(r"\s+", " ", (m.group(2) or "").strip(" -–|,"))
-        school = re.sub(r"\s+", " ", (m.group(3) or "").strip(" -–|(),"))
+        rest = m.group(2).strip()
+        rest = re.sub(r"\s*[-–|:]?\s*\d{2}\.\d{1,4}\s*%?\s*$", "", rest).strip()
+
+        name = ""
+        school = ""
+        paren = re.match(r"^(.+?)\s*\(([^()]{3,90})\)\s*$", rest)
+        if paren:
+            name, school = paren.group(1), paren.group(2)
+        elif re.search(r"\s[-–|]\s", rest):
+            parts = re.split(r"\s[-–|]\s", rest, maxsplit=1)
+            name, school = parts[0], parts[1]
+        elif re.search(r"\s{2,}", rest):
+            parts = [p.strip() for p in re.split(r"\s{2,}", rest) if p.strip()]
+            name = parts[0]
+            school = " ".join(parts[1:]) if len(parts) > 1 else ""
+        else:
+            name = rest
+
+        name = re.sub(r"\s+", " ", name.strip(" -–|,"))
+        school = re.sub(r"\s+", " ", school.strip(" -–|(),"))
         if len(name) < 4 or NON_NAME_RE.search(name):
             continue
         key = (rank, name.upper())
@@ -334,8 +475,8 @@ def extract_topnotchers_pdf(pdf_path: Path, slug: str) -> tuple[list[dict], list
         ocr_parts = []
         try:
             for i in range(len(doc)):
-                pil_img = doc[i].render(scale=200 / 72.0).to_pil().convert("RGB")
-                ocr_parts.append(_ocr_image(pil_img))
+                pil_img = doc[i].render(scale=200 / 72.0).to_pil().convert("L")
+                ocr_parts.append(_ocr_image(pil_img, dpi=200))
         finally:
             doc.close()
         joined = "\n".join(ocr_parts)
@@ -524,6 +665,7 @@ def cmd_run_ocr() -> None:
     passed_env = os.environ.get("PASSED", "").strip()
     announced = int(passed_env) if passed_env.isdigit() else None
 
+    WORK.mkdir(parents=True, exist_ok=True)
     passers_pdf = WORK / "sc_passers.pdf"
     passers_pdf.write_bytes(download_pdf(list_url))
     passers, pages = ocr_pdf_pages(passers_pdf, announced=announced)
@@ -562,6 +704,7 @@ def cmd_topnotchers() -> None:
         slug = candidates[0][1]
 
     data_file = DATA / f"{slug}.json"
+    WORK.mkdir(parents=True, exist_ok=True)
     top_pdf = WORK / "sc_topnotchers_late.pdf"
     top_pdf.write_bytes(download_pdf(topnotchers_url))
     if DRY_RUN:
