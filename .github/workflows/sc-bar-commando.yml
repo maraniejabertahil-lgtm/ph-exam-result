@@ -73,6 +73,7 @@ jobs:
       rc: ${{ steps.s1.outputs.rc }}
       s2_rc: ${{ steps.s2.outputs.rc }}
       use_parallel: ${{ steps.plan.outputs.use_parallel }}
+      result: ${{ steps.decide.outputs.result }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -129,7 +130,30 @@ jobs:
           echo "rc=$?" >> "$GITHUB_OUTPUT"
           exit 0
 
-      - if: ${{ env.DRY_RUN != 'true' && (steps.s1.outputs.rc == '0' || steps.s2.outputs.rc == '0') }}
+      - id: decide
+        name: Decide exact publish vs parallel DOM vs OCR handoff
+        run: |
+          S1_RC="${{ steps.s1.outputs.rc }}"
+          S2_OUTCOME="${{ steps.s2.outcome }}"
+          S2_RC="${{ steps.s2.outputs.rc }}"
+          PARALLEL="${{ steps.plan.outputs.use_parallel }}"
+
+          if [ "${DRY_RUN}" != "true" ] && [ "${SC_COMMANDO_ON}" != "true" ]; then
+            RESULT="off"
+          elif [ "${S1_RC}" = "0" ] && [ -s work/sc_commando_exact.json ]; then
+            RESULT="exact"
+          elif [ "${S2_OUTCOME}" = "success" ] && [ "${S2_RC}" = "0" ] && [ -s work/sc_commando_exact.json ]; then
+            RESULT="exact"
+          elif [ "${PARALLEL}" = "true" ]; then
+            RESULT="parallel"
+          else
+            RESULT="ocr"
+          fi
+
+          echo "Commando decision: ${RESULT} (s1_rc=${S1_RC}, s2_outcome=${S2_OUTCOME}, s2_rc=${S2_RC}, parallel=${PARALLEL})"
+          echo "result=${RESULT}" >> "$GITHUB_OUTPUT"
+
+      - if: ${{ env.DRY_RUN != 'true' && steps.decide.outputs.result == 'exact' }}
         uses: actions/upload-artifact@v4
         with:
           name: sc-commando-exact
@@ -139,7 +163,7 @@ jobs:
           retention-days: 2
 
       - name: Hand off to SC OCR workflow (when PDF is scanned or incomplete)
-        if: ${{ env.DRY_RUN != 'true' && ((steps.s1.outputs.rc == '1' || steps.s1.outputs.rc == '2') || (steps.plan.outputs.use_parallel == 'false' && steps.s1.outputs.rc == '3' && steps.s2.outputs.rc != '0')) }}
+        if: ${{ env.DRY_RUN != 'true' && steps.decide.outputs.result == 'ocr' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -157,7 +181,7 @@ jobs:
 
   read_parallel:
     needs: probe
-    if: ${{ needs.probe.outputs.use_parallel == 'true' }}
+    if: ${{ needs.probe.result == 'success' && needs.probe.outputs.result == 'parallel' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -196,6 +220,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       rc: ${{ steps.m.outputs.rc }}
+      result: ${{ steps.m.outputs.result }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -214,15 +239,21 @@ jobs:
           set +e
           python agencies/sc/scraper/passers-list/sc_commando.py \
             --merge parts --passed "${PASSED}" --out work/sc_commando_exact.json
-          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          RC=$?
+          echo "rc=${RC}" >> "$GITHUB_OUTPUT"
+          if [ "${RC}" = "0" ] && [ -s work/sc_commando_exact.json ]; then
+            echo "result=exact" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=ocr" >> "$GITHUB_OUTPUT"
+          fi
           exit 0
-      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.rc == '0' }}
+      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.result == 'exact' }}
         uses: actions/upload-artifact@v4
         with:
           name: sc-commando-exact
           path: work/sc_commando_exact.json
           retention-days: 2
-      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.rc != '0' }}
+      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.result == 'ocr' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -239,7 +270,7 @@ jobs:
 
   publish_commando:
     needs: [probe, merge_parallel]
-    if: ${{ always() && inputs.dry_run != true && (needs.probe.outputs.rc == '0' || needs.probe.outputs.s2_rc == '0' || needs.merge_parallel.outputs.rc == '0') }}
+    if: ${{ always() && (github.event_name == 'repository_dispatch' || inputs.dry_run != true) && ((needs.probe.result == 'success' && needs.probe.outputs.result == 'exact') || (needs.merge_parallel.result == 'success' && needs.merge_parallel.outputs.result == 'exact')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
@@ -287,7 +318,7 @@ jobs:
           SLUG: ${{ steps.fin.outputs.slug }}
         run: python processor/notify.py
       - name: Save release log after notify
-        if: ${{ always() }}
+        if: ${{ !cancelled() && steps.fin.outcome == 'success' }}
         run: |
           git config user.name bot
           git config user.email bot@users.noreply.github.com
