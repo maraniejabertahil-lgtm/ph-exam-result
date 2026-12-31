@@ -1,0 +1,48 @@
+name: SC Bar Watch Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (no Telegram, no state write)"
+        required: true
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+      force_pass:
+        description: "Bypass 15m cruise cooldown"
+        required: true
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+      bar_year:
+        description: "Bar exam year"
+        required: true
+        default: "2025"
+        type: string
+      shariah_year:
+        description: "Shari'ah Bar exam year"
+        required: true
+        default: "2025"
+        type: string
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run SC Bar Watcher
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_PASS: ${{ inputs.force_pass }}
+          BAR_YEAR: ${{ inputs.bar_year }}
+          SHARIAH_YEAR: ${{ inputs.shariah_year }}
+          ALLOW_NOTICE_OCR: "true"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python agencies/sc/watcher/results-and-feed/sc_bar_watch.py
