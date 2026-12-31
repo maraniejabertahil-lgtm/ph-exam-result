@@ -1,8 +1,13 @@
 // Supreme Court Bar & Shari'ah — Watcher: Results & Notices (Standalone SC Module)
-// Tiered checking cadence (Manila time):
+// Primary sources: https://sc.judiciary.gov.ph/bar-YYYY/ and /YYYY-shariah-bar/
+//   (also checks YYYY-1 while its cycle has not been marked released yet, e.g., Bar 2026 released Jan 2027).
+// Fallback sources: https://sc.judiciary.gov.ph/bar-matters/ and /feed/
+//   (only fetched if a primary microsite fails or has not surfaced a passers link yet).
+// Smart root-word classifier mirrors agencies/sc/sc_keywords.json (synced into KV every 15 min with baked-in defaults).
+// Tiered checking cadence (Manila time / PHT):
 //   - Outside 3 days of expected release (and after release): every 15 minutes
-//   - 1 to 3 days before expected release:                    every 1 minute (Pass A)
-//   - Expected release day itself (or waiting for PDF):       2 passes per minute (Pass A -> 30s -> Pass B)
+//   - 1 to 3 days before expected release (and release day 00:00-05:59 PHT): every 1 minute (Pass A)
+//   - Expected release day 06:00-23:59 PHT (or waiting for PDF): 2 passes per minute (Pass A -> 30s -> Pass B)
 // Law School Performance is intentionally ignored (Passers List + Topnotchers only).
 
 import {
@@ -25,6 +30,7 @@ const SC_HEADERS = {
   "User-Agent": BROWSER_UA,
   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.9",
+  "Referer": "https://sc.judiciary.gov.ph/",
 };
 
 const BAR_MATTERS_URL = "https://sc.judiciary.gov.ph/bar-matters/";
@@ -33,10 +39,109 @@ const SC_FEED_URL = "https://sc.judiciary.gov.ph/feed/";
 const SEEN_KEY = "sc_bar_seen:v1";
 const STATE_KEY = "sc_bar_state:v1";
 const SWITCH_CACHE_KEY = "sc_bar_switch:v1";
+const RULES_CACHE_KEY = "sc_bar_rules:v1";
 
 const SLOW_INTERVAL_MS = 14.5 * 60 * 1000; // 15-minute tier
 const WAIT_TIMEOUT_MS = 6 * 3600 * 1000;   // Stop 2-pass PDF wait after 6 hours
-const SWITCH_TTL_MS = 15 * 60 * 1000;      // Refresh config.json agency switch every 15 min
+const SWITCH_TTL_MS = 15 * 60 * 1000;      // Refresh config.json & sc_keywords.json every 15 min
+
+// Baked-in mirror of agencies/sc/sc_keywords.json (also refreshed from GitHub main every 15 min).
+const DEFAULT_SC_RULES = {
+  generic_buttons: [
+    "click here",
+    "download",
+    "view",
+    "open",
+    "here",
+    "link",
+    "download pdf file here",
+  ],
+  skip_assets_ext: ["png", "jpg", "jpeg", "gif", "webp", "svg", "css", "js"],
+  skip_urls: [
+    "youtu.be",
+    "youtube.com",
+    "x.com",
+    "twitter.com",
+    "facebook.com",
+    "/press-releases",
+    "/videos",
+    "access-to-information",
+    "saln_request",
+    "foi",
+    "privacy",
+  ],
+  skip_decoy_patterns: [
+    "applicant\\w*",
+    "may take",
+    "message",
+    "mensahe",
+    "refund\\w*",
+    "venue\\w*",
+    "testing center\\w*",
+    "local testing",
+    "annex [a-z]\\b",
+    "honesty",
+    "checklist",
+    "deferred doc\\w*",
+    "dress code",
+    "event guide",
+    "guests",
+    "law school",
+    "performance of law",
+    "school\\w* performance",
+    "sample assessment",
+    "syllabus",
+    "syllabi",
+    "honor code",
+    "liability waiver",
+    "duties",
+    "application\\w*",
+  ],
+  topnotchers_patterns: [
+    "top\\s*(?:\\d+|ten|twenty|pass\\w*|notch\\w*)",
+    "topnotch\\w*",
+    "highest\\s+place\\w*",
+    "rank\\w*\\s+(?:first|1st)",
+  ],
+  passers: {
+    list_roots: ["list", "roll"],
+    pass_roots: ["pass\\w*", "success\\w*"],
+    exam_roots: ["examinee\\w*", "taker\\w*"],
+    block_roots: [
+      "notice",
+      "release\\w*",
+      "postpon\\w*",
+      "guideline\\w*",
+      "livestream\\w*",
+      "oath",
+      "clearance",
+      "further notice",
+      "revised",
+      "procedure\\w*",
+    ],
+  },
+  notice_release: {
+    release_root: "release\\w*",
+    release_pair_roots: [
+      "result\\w*",
+      "date\\w*",
+      "guideline\\w*",
+      "notice",
+      "clearance",
+      "oath",
+      "livestream\\w*",
+      "revis\\w*",
+      "new",
+      "sched\\w*",
+    ],
+    standalone_roots: ["postpon\\w*", "further notice", "livestream\\w*"],
+    notice_result_pair: ["notice", "result\\w*"],
+  },
+  results_hub: {
+    result_root: "result\\w*",
+    exam_roots: ["bar", "shari\\w*", "ssbe"],
+  },
+};
 
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
@@ -44,12 +149,7 @@ const MONTHS = [
 ];
 const MON_RE = MONTHS.join("|");
 
-const SKIP_TEXT_RE = /\b(?:law\s+school\s+performance|performance\s+of\s+law\s+schools|schools?\s+performance|dissenting\s+opinion|concurring\s+opinion|access-to-information|saln_request|honor-code|liability-waiver|duties\.pdf|dress\s+code|deans|syllab(?:us|i)|curriculum)\b/i;
-
-const PASSERS_CTX_RE = /\b(?:list\s+of\s+successful\s+examinees|roll\s+of\s+successful\s+examinees|complete\s+list\s+of\s+passers|list\s+of\s+passers|roll\s+of\s+passers|list\s+of\s+bar\s+passers|shari['’]?ah.*passers)\b/i;
-const TOPNOTCHERS_CTX_RE = /\b(?:top\s*(?:20|twenty|10|ten)\b|topnotchers?|highest\s+places?|ranked\s+first)\b/i;
-const BAR_NEWS_RE = /\b(?:bar\s+exam(?:ination)?s?|bar\s+20\d\d|shari['’]?ah\s+(?:special\s+)?bar|successful\s+examinees?|bar\s+results?|passers?|topnotchers?|oath[\s-]*taking|bar\s+bulletin|notice\s+on\s+release)\b/i;
-const RELEASED_SIGNAL_RE = /\b(?:results?\s+(?:are|is)\s+(?:now\s+)?out|passers\s+announced|list\s+of\s+successful\s+examinees|roll\s+of\s+successful|pass(?:ed)?\s+the\s+20\d\d)\b/i;
+const RELEASED_SIGNAL_RE = /\b(?:results?\s+(?:are|is)\s+(?:now\s+)?out|passers\s+announced|list\s+of\s+successful\s+(?:bar\s+|shari['’]?ah\s+)?examinees|roll\s+of\s+successful|pass(?:ed)?\s+the\s+20\d\d)\b/i;
 const EXPECTED_RELEASE_RE = new RegExp(
   `(?:release(?:d)?|scheduled\\s+(?:for\\s+)?release|target\\s+release|results?\\s+(?:will|shall)\\s+be\\s+released)\\s+(?:on|by)?\\s*(${MON_RE})\\s+(\\d{1,2})(?:\\s*,\\s*|\\s+)(20\\d\\d)`,
   "i"
@@ -69,7 +169,51 @@ function toIsoDate(monthName, dayStr, yearStr) {
   return `${y}-${pad2(m)}-${pad2(d)}`;
 }
 
-// Keep ?p= and ?id= query parameters because SC WordPress URLs use /?p=158743
+function normText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function compileRules(raw) {
+  const r = raw && typeof raw === "object" && raw.passers && raw.notice_release
+    ? raw
+    : DEFAULT_SC_RULES;
+  const orWord = (arr) => new RegExp(`\\b(?:${arr.join("|")})\\b`, "i");
+  const genericSet = new Set(
+    (r.generic_buttons || DEFAULT_SC_RULES.generic_buttons).map((t) => normText(t))
+  );
+  const assetExt = new Set(
+    (r.skip_assets_ext || DEFAULT_SC_RULES.skip_assets_ext).map((e) => String(e).toLowerCase().replace(/^\./, ""))
+  );
+  const skipUrls = (r.skip_urls || DEFAULT_SC_RULES.skip_urls).map((s) => String(s).toLowerCase());
+  const p = r.passers || DEFAULT_SC_RULES.passers;
+  const nr = r.notice_release || DEFAULT_SC_RULES.notice_release;
+  const rh = r.results_hub || DEFAULT_SC_RULES.results_hub;
+  return {
+    genericSet,
+    assetExt,
+    skipUrls,
+    decoyRe: orWord(r.skip_decoy_patterns || DEFAULT_SC_RULES.skip_decoy_patterns),
+    topRe: orWord(r.topnotchers_patterns || DEFAULT_SC_RULES.topnotchers_patterns),
+    passListRe: orWord(p.list_roots),
+    passPassRe: orWord(p.pass_roots),
+    passExamRe: orWord(p.exam_roots),
+    passBlockRe: orWord(p.block_roots),
+    nrReleaseRe: orWord([nr.release_root]),
+    nrPairRe: orWord(nr.release_pair_roots),
+    nrStandaloneRe: orWord(nr.standalone_roots),
+    nrNoticeRe: orWord([nr.notice_result_pair[0]]),
+    nrResultRe: orWord([nr.notice_result_pair[1]]),
+    hubResultRe: orWord([rh.result_root]),
+    hubExamRe: orWord(rh.exam_roots),
+  };
+}
+
+// Keep ?p=, ?id=, and ?page_id= because SC WordPress URLs use /?p=158743
 function normUrl(rawUrl) {
   try {
     const u = new URL(String(rawUrl || "").trim());
@@ -118,6 +262,92 @@ function isAllowedDocUrl(rawUrl) {
   } catch {
     return false;
   }
+}
+
+function isPdfLikeUrl(rawUrl) {
+  return /\.pdf(?:\?|$)/i.test(rawUrl) || /drive\.google\.com\/file/i.test(rawUrl);
+}
+
+function hasSkippedAssetExt(rawUrl, compiled) {
+  try {
+    const path = new URL(rawUrl).pathname.toLowerCase();
+    const dot = path.lastIndexOf(".");
+    if (dot === -1) return false;
+    return compiled.assetExt.has(path.slice(dot + 1));
+  } catch {
+    return false;
+  }
+}
+
+function urlSlugText(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    const seg = decodeURIComponent(u.pathname || "").replace(/\.pdf$/i, "");
+    return normText(seg);
+  } catch {
+    return normText(rawUrl);
+  }
+}
+
+// Strip broken leading opening tag fragments so HTML attributes never leak into context text.
+function cleanBeforeAnchor(htmlSlice) {
+  let s = String(htmlSlice || "");
+  s = s.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  // If we cut in the middle of an opening tag before the first '>', drop that partial tag.
+  const firstGt = s.indexOf(">");
+  const firstLt = s.indexOf("<");
+  if (firstGt !== -1 && (firstLt === -1 || firstGt < firstLt)) {
+    s = s.slice(firstGt + 1);
+  }
+  s = cleanText(s);
+  return s.slice(-140).trim();
+}
+
+function classifyLink(anchorText, beforeText, absUrl, compiled) {
+  const lowUrl = String(absUrl || "").toLowerCase();
+  if (hasSkippedAssetExt(lowUrl, compiled)) return null;
+  if (compiled.skipUrls.some((tok) => lowUrl.includes(tok))) return null;
+
+  const isPdf = isPdfLikeUrl(absUrl);
+  const aNorm = normText(anchorText);
+  const isGeneric = !aNorm || compiled.genericSet.has(aNorm);
+  const slug = urlSlugText(absUrl);
+  const effectiveLabel = isGeneric ? beforeText : anchorText;
+  const hay = normText(`${effectiveLabel} ${slug}`);
+  if (!hay) return null;
+
+  // Skip decoys before matching any category.
+  if (compiled.decoyRe.test(hay)) return null;
+
+  // Strict priority: 1) topnotchers -> 2) passers -> 3) notice_release -> 4) results_hub
+  if (compiled.topRe.test(hay)) {
+    return { kind: "topnotchers", label: effectiveLabel || slug, isPdf };
+  }
+
+  const isPassersMatch =
+    (compiled.passListRe.test(hay) && compiled.passPassRe.test(hay)) ||
+    (compiled.passPassRe.test(hay) && compiled.passExamRe.test(hay));
+  if (isPassersMatch && !compiled.passBlockRe.test(hay)) {
+    return {
+      kind: isPdf ? "passers_pdf" : "passers_html",
+      label: effectiveLabel || slug,
+      isPdf,
+    };
+  }
+
+  const isNotice =
+    (compiled.nrReleaseRe.test(hay) && compiled.nrPairRe.test(hay)) ||
+    compiled.nrStandaloneRe.test(hay) ||
+    (compiled.nrNoticeRe.test(hay) && compiled.nrResultRe.test(hay));
+  if (isNotice) {
+    return { kind: "notice_release", label: effectiveLabel || slug, isPdf };
+  }
+
+  if (!isPdf && compiled.hubResultRe.test(hay) && compiled.hubExamRe.test(hay)) {
+    return { kind: "results_hub", label: effectiveLabel || slug, isPdf: false };
+  }
+
+  return null;
 }
 
 function detectExamType(text, url = "") {
@@ -174,21 +404,57 @@ async function isScBarEnabled(env) {
   return enabled;
 }
 
+async function loadCompiledRules(env) {
+  const now = Date.now();
+  const cached = await readJsonKv(env, RULES_CACHE_KEY, null);
+  if (cached && now - (cached.at || 0) < SWITCH_TTL_MS && cached.rules) {
+    return compileRules(cached.rules);
+  }
+  let rules = DEFAULT_SC_RULES;
+  const repo = repoOf(env.GITHUB_REPO);
+  if (repo) {
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/agencies/sc/sc_keywords.json`, {
+        headers: { "User-Agent": "ph-exam-result-worker" },
+      });
+      if (r.ok) {
+        const remote = await r.json();
+        if (remote && remote.passers && remote.notice_release) {
+          rules = remote;
+        }
+      }
+    } catch {
+      if (cached?.rules) rules = cached.rules;
+    }
+  }
+  await env.KV.put(RULES_CACHE_KEY, JSON.stringify({ rules, at: now }), {
+    expirationTtl: 86400,
+  });
+  return compileRules(rules);
+}
+
 async function fetchSc(url) {
   const r = await fetch(url, { headers: SC_HEADERS });
   if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
   return await r.text();
 }
 
-// Extract anchors together with preceding heading/context text (handles generic "CLICK HERE" buttons).
-function extractContextLinks(html, baseUrl) {
-  const links = [];
+// Extract anchors together with ~900 chars of clean preceding context (handles generic "CLICK HERE" buttons).
+function extractClassifiedLinks(html, baseUrl, compiled) {
+  const items = [];
   const seen = new Set();
+  const baseNorm = normUrl(baseUrl);
   const anchorRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = anchorRe.exec(html)) !== null) {
     const rawHref = decodeEntities(m[1] || "").trim();
-    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("javascript:")) {
+    if (
+      !rawHref ||
+      rawHref.startsWith("#") ||
+      rawHref.startsWith("mailto:") ||
+      rawHref.startsWith("javascript:") ||
+      rawHref.startsWith("tel:")
+    ) {
       continue;
     }
     let abs;
@@ -197,90 +463,85 @@ function extractContextLinks(html, baseUrl) {
     } catch {
       continue;
     }
-    const anchorText = cleanText(m[2] || "");
-    const beforeSlice = html.slice(Math.max(0, m.index - 650), m.index);
-    const beforeText = cleanText(beforeSlice).slice(-280);
-    const combined = `${beforeText} ${anchorText}`.trim();
-
-    if (SKIP_TEXT_RE.test(anchorText) || SKIP_TEXT_RE.test(beforeText.slice(-140))) {
-      continue;
-    }
-
+    if (!isAllowedDocUrl(abs)) continue;
     const norm = normUrl(abs);
-    if (seen.has(norm)) continue;
+    if (norm === baseNorm || seen.has(norm)) continue;
+
+    const anchorText = cleanText(m[2] || "");
+    const beforeSlice = html.slice(Math.max(0, m.index - 900), m.index);
+    const beforeText = cleanBeforeAnchor(beforeSlice);
+    const cls = classifyLink(anchorText, beforeText, abs, compiled);
+    if (!cls) continue;
+
     seen.add(norm);
-    links.push({
+    items.push({
+      kind: cls.kind,
+      title: String(cls.label || abs).slice(0, 140),
       href: abs,
       norm,
-      anchorText,
-      beforeText,
-      combined,
-      isPdf: /\.pdf(?:\?|$)/i.test(abs) || /drive\.google\.com\/file/i.test(abs),
+      isPdf: cls.isPdf,
     });
   }
-  return links;
+  return items;
 }
 
-function discoverMicrosites(barMattersHtml, currentYear) {
-  const barPages = new Set();
-  const shariahPages = new Set();
-  const re = /href=["']([^"']*\/(?:bar-20\d\d|20\d\d-shariah-bar)\/?)["']/gi;
-  let m;
-  while ((m = re.exec(barMattersHtml)) !== null) {
-    try {
-      const abs = normUrl(new URL(decodeEntities(m[1]), BAR_MATTERS_URL).href);
-      const yr = detectYear(abs);
-      if (yr < currentYear - 1 || yr > currentYear + 1) continue;
-      if (/shariah-bar/i.test(abs)) shariahPages.add(abs);
-      else barPages.add(abs);
-    } catch {
-      // ignore invalid href
-    }
-  }
-  const pickLatest = (set, fallback) => {
-    const arr = [...set].sort((a, b) => detectYear(b) - detectYear(a));
-    return arr[0] || fallback;
+function buildPrimaryMicrosites(state, currentYear) {
+  const targets = [];
+  const addIfActive = (examType, year) => {
+    const cycleKey = `${examType}-${year}`;
+    // Always include currentYear; include currentYear-1 while not marked released yet.
+    if (year < currentYear && state.released_cycles?.[cycleKey]) return;
+    const url = examType === "shariah"
+      ? `https://sc.judiciary.gov.ph/${year}-shariah-bar/`
+      : `https://sc.judiciary.gov.ph/bar-${year}/`;
+    const label = examType === "shariah" ? `SC Shari'ah ${year}` : `SC Bar ${year}`;
+    targets.push({ examType, year, cycleKey, label, url });
   };
-  return {
-    barUrl: pickLatest(barPages, `https://sc.judiciary.gov.ph/bar-${currentYear}/`),
-    shariahUrl: pickLatest(shariahPages, `https://sc.judiciary.gov.ph/${currentYear}-shariah-bar/`),
-  };
+  addIfActive("bar", currentYear);
+  addIfActive("shariah", currentYear);
+  addIfActive("bar", currentYear - 1);
+  addIfActive("shariah", currentYear - 1);
+  return targets;
 }
 
-function parseScPageDetails(html, pageUrl) {
+function parseScPageDetails(html, pageUrl, compiled = compileRules(DEFAULT_SC_RULES)) {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const rawTitle = cleanText(titleMatch ? titleMatch[1] : "").replace(/\s*[-–|]\s*Supreme Court.*$/i, "").trim();
   const bodyText = cleanText(html);
-  const links = extractContextLinks(html, pageUrl);
+  const items = extractClassifiedLinks(html, pageUrl, compiled);
 
   let passersUrl = null;
+  let passersKind = null;
   let topnotchersUrl = null;
   const notices = [];
+  const hubLinks = [];
 
-  for (const l of links) {
-    if (!isAllowedDocUrl(l.href)) continue;
-
-    if (l.isPdf) {
-      if (SKIP_TEXT_RE.test(l.combined)) continue;
-      if (TOPNOTCHERS_CTX_RE.test(l.combined)) {
-        if (!topnotchersUrl) topnotchersUrl = l.href;
-        continue;
-      }
-      if (PASSERS_CTX_RE.test(l.combined) || (/click here/i.test(l.anchorText) && /successful|passers/i.test(l.beforeText))) {
-        if (!passersUrl) passersUrl = l.href;
-        continue;
-      }
+  for (const it of items) {
+    if (it.kind === "topnotchers") {
+      if (!topnotchersUrl) topnotchersUrl = it.href;
+      continue;
     }
-
-    if (isAllowedScUrl(l.href) && BAR_NEWS_RE.test(l.combined)) {
-      if (!SKIP_TEXT_RE.test(l.combined)) {
-        notices.push({
-          title: l.anchorText && !/^click here$/i.test(l.anchorText) ? l.anchorText : l.beforeText.slice(-140),
-          url: l.href,
-          norm: l.norm,
-          context: l.combined,
-        });
+    if (it.kind === "passers_pdf") {
+      // Prefer official PDF if present; fallback to HTML passers page if no PDF link was found.
+      if (!passersUrl || passersKind === "passers_html") {
+        passersUrl = it.href;
+        passersKind = "passers_pdf";
       }
+      continue;
+    }
+    if (it.kind === "passers_html") {
+      if (!passersUrl) {
+        passersUrl = it.href;
+        passersKind = "passers_html";
+      }
+      continue;
+    }
+    if (it.kind === "results_hub" && isAllowedScUrl(it.href)) {
+      hubLinks.push(it);
+      continue;
+    }
+    if (it.kind === "notice_release" && isAllowedScUrl(it.href)) {
+      notices.push(it);
     }
   }
 
@@ -308,18 +569,21 @@ function parseScPageDetails(html, pageUrl) {
     title: rawTitle || pageUrl,
     url: pageUrl,
     examType: detectExamType(rawTitle + " " + bodyText.slice(0, 1200), pageUrl),
-    year: detectYear(rawTitle + " " + pageUrl, pageUrl),
+    year: detectYear(rawTitle + " " + bodyText.slice(0, 1200), pageUrl),
     passersUrl,
+    passersKind,
     topnotchersUrl,
     expectedDate,
     passed,
     total,
     mentionsReleased: RELEASED_SIGNAL_RE.test(rawTitle + " " + bodyText.slice(0, 2000)),
+    hubLinks,
     notices,
+    items,
   };
 }
 
-function parseScRss(xmlText) {
+function parseScRss(xmlText, compiled) {
   const items = [];
   const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
   let m;
@@ -333,8 +597,15 @@ function parseScRss(xmlText) {
     const link = tag("link");
     const desc = tag("description");
     if (!title || !link || !isAllowedScUrl(link)) continue;
-    if (SKIP_TEXT_RE.test(title) || !BAR_NEWS_RE.test(`${title} ${desc}`)) continue;
-    items.push({ title, url: link, norm: normUrl(link), desc });
+    const cls = classifyLink(title, desc, link, compiled);
+    if (!cls) continue;
+    items.push({
+      kind: cls.kind,
+      title: String(cls.label || title).slice(0, 140),
+      href: link,
+      norm: normUrl(link),
+      isPdf: cls.isPdf,
+    });
   }
   return items;
 }
@@ -357,7 +628,7 @@ async function dispatchGitHub(env, eventType, payload) {
 
 // Compute active polling tier:
 //   "both"   = Expected release day (Manila 06:00-23:59) OR waiting for PDF attachment (Pass A + 30s + Pass B)
-//   "pass_a" = 1 to 3 days before expected release (1 pass per minute) OR 15-min window elapsed
+//   "pass_a" = 1 to 3 days before expected release (1 pass/min), release day 00:00-05:59, OR 15-min window elapsed
 //   "off"    = Outside 3 days and 15-min cooldown not elapsed yet
 function computeWatchPlan(state, nowMs) {
   const now = new Date(nowMs);
@@ -383,7 +654,6 @@ function computeWatchPlan(state, nowMs) {
     }
   }
 
-  // Tier 3: Release day itself (or waiting on PDF after a "results are out" notice) -> 2 passes
   if (hasWaiting || nearestDays === 0) {
     if (hasWaiting || minute >= 360) {
       return { tier: "both", reason: hasWaiting ? "waiting-for-pdf" : "release-day-2pass" };
@@ -391,12 +661,10 @@ function computeWatchPlan(state, nowMs) {
     return { tier: "pass_a", reason: "release-day-early-morning" };
   }
 
-  // Tier 2: Inside 3 days before expected release -> 1 minute (Pass A)
   if (nearestDays !== null && nearestDays >= 1 && nearestDays <= 3) {
     return { tier: "pass_a", reason: `inside-3-days (d-${nearestDays})` };
   }
 
-  // Tier 1: Outside 3 days / after release -> every 15 minutes
   const lastSlow = Number(state.last_15m_run || 0);
   if (nowMs - lastSlow >= SLOW_INTERVAL_MS) {
     return { tier: "pass_a", reason: "15m-baseline", recordSlowTick: true };
@@ -405,7 +673,7 @@ function computeWatchPlan(state, nowMs) {
   return { tier: "off", reason: "15m-cooldown" };
 }
 
-async function runPass(env, state, seen, isPassB, localEvents) {
+async function runPass(env, state, seen, isPassB, localEvents, compiled) {
   const nowMs = Date.now();
   const currentYear = localManilaDate(new Date(nowMs)).year;
   let seenDirty = false;
@@ -414,45 +682,31 @@ async function runPass(env, state, seen, isPassB, localEvents) {
   const isFirstBoot = Object.keys(seen).length === 0;
   const pagesToInspect = [];
 
-  let micro = {
-    barUrl: `https://sc.judiciary.gov.ph/bar-${currentYear}/`,
-    shariahUrl: `https://sc.judiciary.gov.ph/${currentYear}-shariah-bar/`,
-  };
-  try {
-    const bmHtml = await fetchSc(BAR_MATTERS_URL);
-    micro = discoverMicrosites(bmHtml, currentYear);
-    pagesToInspect.push({ label: "SC Bar Matters", url: BAR_MATTERS_URL, html: bmHtml });
-  } catch (e) {
-    localEvents.push({ t: nowMs, type: "warn", msg: `SC bar-matters fetch failed: ${String(e).slice(0, 120)}` });
-  }
+  // 1. PRIMARY SOURCES: /bar-YYYY/ and /YYYY-shariah-bar/ (plus YYYY-1 while unreleased)
+  const primaries = buildPrimaryMicrosites(state, currentYear);
+  let primaryFailed = false;
+  let hasPasserHit = false;
 
-  const barWaiting = Boolean(state.waiting?.bar);
-  const shariahWaiting = Boolean(state.waiting?.shariah);
-  const barToday = state.expected_dates?.bar?.date && daysUntil(state.expected_dates.bar.date, new Date(nowMs)) === 0;
-  const shariahToday = state.expected_dates?.shariah?.date && daysUntil(state.expected_dates.shariah.date, new Date(nowMs)) === 0;
+  for (const target of primaries) {
+    const isWaiting = Boolean(state.waiting?.[target.examType]);
+    const expDate = state.expected_dates?.[target.examType]?.date;
+    const isToday = expDate && daysUntil(expDate, new Date(nowMs)) === 0;
+    if (isPassB && !isToday && !isWaiting) continue;
 
-  if (!isPassB || barToday || barWaiting) {
     try {
-      const html = await fetchSc(micro.barUrl);
-      pagesToInspect.push({ label: "SC Bar Hub", url: micro.barUrl, html });
+      const html = await fetchSc(target.url);
+      pagesToInspect.push({ label: target.label, url: target.url, html });
     } catch (e) {
-      localEvents.push({ t: nowMs, type: "warn", msg: `SC Bar hub fetch failed: ${String(e).slice(0, 120)}` });
+      primaryFailed = true;
+      localEvents.push({ t: nowMs, type: "warn", msg: `${target.label} fetch failed: ${String(e).slice(0, 120)}` });
     }
   }
 
-  if (!isPassB || shariahToday || shariahWaiting) {
-    try {
-      const html = await fetchSc(micro.shariahUrl);
-      pagesToInspect.push({ label: "SC Shari'ah Hub", url: micro.shariahUrl, html });
-    } catch (e) {
-      localEvents.push({ t: nowMs, type: "warn", msg: `SC Shari'ah hub fetch failed: ${String(e).slice(0, 120)}` });
-    }
-  }
-
-  const discoveredNotices = [];
+  const discoveredFollowups = [];
   for (const page of pagesToInspect) {
-    const info = parseScPageDetails(page.html, page.url);
+    const info = parseScPageDetails(page.html, page.url, compiled);
     const cycleKey = `${info.examType}-${info.year}`;
+    if (info.passersUrl) hasPasserHit = true;
 
     if (info.expectedDate && !state.released_cycles?.[cycleKey]) {
       const prev = state.expected_dates?.[info.examType]?.date;
@@ -478,7 +732,7 @@ async function runPass(env, state, seen, isPassB, localEvents) {
       const k = normUrl(info.passersUrl);
       if (!seen[k]) {
         if (isFirstBoot) {
-          seen[k] = { title: `${page.label} Passers List`, first_seen: nowMs };
+          seen[k] = { title: `${page.label} Passers List`, kind: info.passersKind, first_seen: nowMs };
           seenDirty = true;
         } else {
           const okDispatched = await dispatchGitHub(env, "sc-bar-commando", {
@@ -493,16 +747,17 @@ async function runPass(env, state, seen, isPassB, localEvents) {
             title: info.title,
             detected_at: nowMs,
           });
-          const okTg = await sendTelegramChunks(env, "⚖️ SC OFFICIAL PASSERS PDF DETECTED (COMMANDO)", [
+          const labelKind = info.passersKind === "passers_html" ? "HTML Page" : "PDF";
+          const okTg = await sendTelegramChunks(env, "⚖️ SC OFFICIAL PASSERS DETECTED (COMMANDO)", [
             `Exam: ${info.examType === "shariah" ? "Shari'ah Special Bar" : "Philippine Bar"} ${info.year}`,
-            `Passers PDF: ${info.passersUrl}`,
+            `Passers ${labelKind}: ${info.passersUrl}`,
             ...(info.topnotchersUrl ? [`Topnotchers PDF: ${info.topnotchersUrl}`] : []),
             `Commando triggered: ${okDispatched ? "yes" : "FAILED"}`,
           ]);
           if (okDispatched && okTg) {
-            seen[k] = { title: `${page.label} Passers List`, first_seen: nowMs };
+            seen[k] = { title: `${page.label} Passers List`, kind: info.passersKind, first_seen: nowMs };
             if (info.topnotchersUrl) {
-              seen[normUrl(info.topnotchersUrl)] = { title: `${page.label} Topnotchers`, first_seen: nowMs };
+              seen[normUrl(info.topnotchersUrl)] = { title: `${page.label} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
             }
             state.released_cycles[cycleKey] = true;
             delete state.waiting[info.examType];
@@ -510,6 +765,7 @@ async function runPass(env, state, seen, isPassB, localEvents) {
               exam_type: info.examType,
               year: info.year,
               list_url: info.passersUrl,
+              list_kind: info.passersKind,
               has_topnotchers: Boolean(info.topnotchersUrl),
             };
             seenDirty = true;
@@ -523,7 +779,7 @@ async function runPass(env, state, seen, isPassB, localEvents) {
       const tk = normUrl(info.topnotchersUrl);
       if (!seen[tk]) {
         if (isFirstBoot) {
-          seen[tk] = { title: `${page.label} Topnotchers`, first_seen: nowMs };
+          seen[tk] = { title: `${page.label} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
           seenDirty = true;
         } else if (state.released_cycles?.[cycleKey]) {
           const okDispatched = await dispatchGitHub(env, "sc-bar-topnotchers", {
@@ -533,59 +789,93 @@ async function runPass(env, state, seen, isPassB, localEvents) {
             article_url: page.url,
             detected_at: nowMs,
           });
-          const okTg = await sendTelegramChunks(env, "🏆 SC TOPNOTCHERS PDF DETECTED", [
+          const okTg = await sendTelegramChunks(env, "🏆 SC TOPNOTCHERS DETECTED", [
             `Exam: ${info.examType === "shariah" ? "Shari'ah Special Bar" : "Philippine Bar"} ${info.year}`,
-            `Topnotchers PDF: ${info.topnotchersUrl}`,
+            `Topnotchers: ${info.topnotchersUrl}`,
             `Pipeline triggered: ${okDispatched ? "yes" : "FAILED"}`,
           ]);
           if (okDispatched && okTg) {
-            seen[tk] = { title: `${page.label} Topnotchers`, first_seen: nowMs };
+            seen[tk] = { title: `${page.label} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
             seenDirty = true;
           }
         }
       }
     }
 
-    for (const n of info.notices) discoveredNotices.push(n);
+    // Prioritize results hubs before notices when following inner links.
+    for (const h of info.hubLinks) discoveredFollowups.push(h);
+    for (const n of info.notices) discoveredFollowups.push(n);
   }
 
-  if (!isPassB) {
+  // 2. FALLBACK SOURCES: /bar-matters/ and /feed/
+  // Only used if a primary page failed OR no passers hit was found yet (on Pass B, skip unless primary failed).
+  const needFallback = primaryFailed || (!isPassB && !hasPasserHit);
+  if (needFallback) {
     try {
-      const rssXml = await fetchSc(SC_FEED_URL);
-      for (const it of parseScRss(rssXml)) {
-        discoveredNotices.push({
-          title: it.title,
-          url: it.url,
-          norm: it.norm,
-          context: `${it.title} ${it.desc}`,
-        });
-      }
+      const bmHtml = await fetchSc(BAR_MATTERS_URL);
+      const bmInfo = parseScPageDetails(bmHtml, BAR_MATTERS_URL, compiled);
+      for (const h of bmInfo.hubLinks) discoveredFollowups.push(h);
+      for (const n of bmInfo.notices) discoveredFollowups.push(n);
     } catch (e) {
-      localEvents.push({ t: nowMs, type: "warn", msg: `SC RSS fetch failed: ${String(e).slice(0, 120)}` });
+      localEvents.push({ t: nowMs, type: "warn", msg: `Fallback bar-matters failed: ${String(e).slice(0, 120)}` });
+    }
+
+    if (!isPassB) {
+      try {
+        const rssXml = await fetchSc(SC_FEED_URL);
+        for (const it of parseScRss(rssXml, compiled)) {
+          discoveredFollowups.push(it);
+        }
+      } catch (e) {
+        localEvents.push({ t: nowMs, type: "warn", msg: `Fallback RSS failed: ${String(e).slice(0, 120)}` });
+      }
     }
   }
 
-  let checkedNotices = 0;
-  for (const n of discoveredNotices) {
+  // Dedupe follow-ups and follow up to 2 unseen HTML results_hub / notice_release pages per pass.
+  const deduped = [];
+  const seenFollow = new Set();
+  for (const it of discoveredFollowups) {
+    if (seenFollow.has(it.norm)) continue;
+    seenFollow.add(it.norm);
+    deduped.push(it);
+  }
+
+  let checkedFollowups = 0;
+  for (const n of deduped) {
     if (seen[n.norm]) continue;
     if (isFirstBoot) {
-      seen[n.norm] = { title: n.title.slice(0, 140), first_seen: nowMs };
+      seen[n.norm] = { title: n.title.slice(0, 140), kind: n.kind, first_seen: nowMs };
       seenDirty = true;
       continue;
     }
-    if (checkedNotices >= 2) break;
-    checkedNotices += 1;
+
+    // If the link is already a direct notice PDF, alert without trying to parse HTML.
+    if (n.isPdf) {
+      const okTg = await sendTelegramChunks(env, `📢 SC ${n.kind.toUpperCase()} PDF`, [
+        n.title,
+        `Source: ${n.href}`,
+      ]);
+      if (okTg) {
+        seen[n.norm] = { title: n.title.slice(0, 140), kind: n.kind, first_seen: nowMs };
+        seenDirty = true;
+      }
+      continue;
+    }
+
+    if (checkedFollowups >= 2) break;
+    checkedFollowups += 1;
 
     try {
-      const noticeHtml = await fetchSc(n.url);
-      const det = parseScPageDetails(noticeHtml, n.url);
+      const noticeHtml = await fetchSc(n.href);
+      const det = parseScPageDetails(noticeHtml, n.href, compiled);
       const cycleKey = `${det.examType}-${det.year}`;
 
       if (det.expectedDate && !state.released_cycles?.[cycleKey]) {
         state.expected_dates[det.examType] = {
           date: det.expectedDate,
           year: det.year,
-          source: n.url,
+          source: n.href,
           updated_at: nowMs,
         };
         stateDirty = true;
@@ -597,26 +887,27 @@ async function runPass(env, state, seen, isPassB, localEvents) {
           year: det.year,
           list_url: det.passersUrl,
           topnotchers_url: det.topnotchersUrl || "",
-          article_url: n.url,
-          press_release_url: n.url,
+          article_url: n.href,
+          press_release_url: n.href,
           passed: det.passed,
           total: det.total,
           title: det.title,
           detected_at: nowMs,
         });
+        const labelKind = det.passersKind === "passers_html" ? "HTML Page" : "PDF";
         const okTg = await sendTelegramChunks(env, "⚖️ SC RESULTS DETECTED (COMMANDO)", [
           det.title,
-          `Source: ${n.url}`,
-          `Passers PDF: ${det.passersUrl}`,
+          `Source: ${n.href}`,
+          `Passers ${labelKind}: ${det.passersUrl}`,
           ...(det.topnotchersUrl ? [`Topnotchers PDF: ${det.topnotchersUrl}`] : []),
           ...(det.passed ? [`Stats: ${det.passed}${det.total ? ` / ${det.total}` : ""}`] : []),
           `Commando triggered: ${okDispatched ? "yes" : "FAILED"}`,
         ]);
         if (okDispatched && okTg) {
-          seen[n.norm] = { title: det.title.slice(0, 140), first_seen: nowMs };
-          seen[normUrl(det.passersUrl)] = { title: `${det.title} Passers PDF`, first_seen: nowMs };
+          seen[n.norm] = { title: det.title.slice(0, 140), kind: n.kind, first_seen: nowMs };
+          seen[normUrl(det.passersUrl)] = { title: `${det.title} Passers List`, kind: det.passersKind, first_seen: nowMs };
           if (det.topnotchersUrl) {
-            seen[normUrl(det.topnotchersUrl)] = { title: `${det.title} Topnotchers PDF`, first_seen: nowMs };
+            seen[normUrl(det.topnotchersUrl)] = { title: `${det.title} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
           }
           state.released_cycles[cycleKey] = true;
           delete state.waiting[det.examType];
@@ -625,26 +916,26 @@ async function runPass(env, state, seen, isPassB, localEvents) {
         }
       } else {
         if (det.mentionsReleased && !state.released_cycles?.[cycleKey] && !state.waiting?.[det.examType]) {
-          state.waiting[det.examType] = { since: nowMs, notice_url: n.url, year: det.year };
+          state.waiting[det.examType] = { since: nowMs, notice_url: n.href, year: det.year };
           stateDirty = true;
         }
         const okTg = await sendTelegramChunks(env, "📢 SC BAR / SHARI'AH NOTICE", [
           det.title,
-          `Source: ${n.url}`,
+          `Source: ${n.href}`,
           ...(det.expectedDate ? [`Target Release Date: ${det.expectedDate}`] : []),
           ...(det.passed ? [`Stats: ${det.passed}${det.total ? ` / ${det.total}` : ""}`] : []),
           ...(det.topnotchersUrl ? [`Topnotchers PDF: ${det.topnotchersUrl}`] : []),
           ...(det.mentionsReleased && !det.passersUrl
-            ? ["Note: Release wording detected without PDF yet — switched to 2-pass PDF watch."]
+            ? ["Note: Release wording detected without passers link yet — switched to 2-pass watch."]
             : []),
         ]);
         if (okTg) {
-          seen[n.norm] = { title: det.title.slice(0, 140), first_seen: nowMs };
+          seen[n.norm] = { title: det.title.slice(0, 140), kind: n.kind, first_seen: nowMs };
           seenDirty = true;
         }
       }
     } catch (e) {
-      localEvents.push({ t: nowMs, type: "warn", msg: `SC notice read failed (${n.url}): ${String(e).slice(0, 120)}` });
+      localEvents.push({ t: nowMs, type: "warn", msg: `SC follow-up read failed (${n.href}): ${String(e).slice(0, 120)}` });
     }
   }
 
@@ -666,14 +957,17 @@ async function maybeWatchScBar(env) {
   const plan = computeWatchPlan(state, nowMs);
   if (plan.tier === "off") return;
 
-  const seen = await readJsonKv(env, SEEN_KEY, {});
+  const [seen, compiled] = await Promise.all([
+    readJsonKv(env, SEEN_KEY, {}),
+    loadCompiledRules(env),
+  ]);
   const localEvents = [];
 
   if (plan.recordSlowTick) {
     state.last_15m_run = nowMs;
   }
 
-  const resA = await runPass(env, state, seen, false, localEvents);
+  const resA = await runPass(env, state, seen, false, localEvents, compiled);
 
   if (resA.seenDirty) {
     const trimmed = Object.fromEntries(
@@ -692,7 +986,7 @@ async function maybeWatchScBar(env) {
 
   await sleep(30_000);
   const eventsB = [];
-  const resB = await runPass(env, state, seen, true, eventsB);
+  const resB = await runPass(env, state, seen, true, eventsB, compiled);
   if (resB.seenDirty) {
     const trimmed = Object.fromEntries(
       Object.entries(seen).sort((a, b) => (b[1].first_seen || 0) - (a[1].first_seen || 0)).slice(0, 250)
@@ -732,8 +1026,11 @@ async function manualReadScBar(req, env) {
   }
 
   try {
-    const html = await fetchSc(parsed.href);
-    const details = parseScPageDetails(html, parsed.href);
+    const [html, compiled] = await Promise.all([
+      fetchSc(parsed.href),
+      loadCompiledRules(env),
+    ]);
+    const details = parseScPageDetails(html, parsed.href, compiled);
     return reply({ ok: true, details });
   } catch (e) {
     return reply({ ok: false, error: String(e).slice(0, 200) }, 502);
