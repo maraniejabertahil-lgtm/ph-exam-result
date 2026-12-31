@@ -1,10 +1,9 @@
 name: sc-bar-watch
-# Standalone Supreme Court Bar & Shari'ah watcher.
-# Unplug anytime via config.json ("agencies": { "sc_bar": false }) or disabling this workflow.
+
+# Standalone Supreme Court Bar & Shari'ah manual fallback watcher.
+# Scheduled checking now runs in the Cloudflare Worker (worker/agencies/sc/watcher/results/sc-bar-results-watcher.js).
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       bar_year:
@@ -17,6 +16,7 @@ on:
         default: true
 
 permissions: { contents: write }
+
 concurrency: { group: sc-bar-watch, cancel-in-progress: false }
 
 jobs:
@@ -26,10 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
-
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-
       - name: Check SC Bar & Shari'ah official pages
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
@@ -37,7 +35,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python agencies/sc/watcher/results-and-feed/sc_bar_watch.py
-
       - name: Save SC-BAR seen list to main
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: |
