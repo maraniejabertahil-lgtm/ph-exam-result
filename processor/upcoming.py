@@ -249,6 +249,23 @@ def build_status(state, exams):
     return {"upcoming": items}
 
 
+def next_upcoming(status, limit=3):
+    """Returns up to `limit` unreleased upcoming items with valid dates, sorted soonest first."""
+    if not isinstance(status, dict):
+        return []
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    items = []
+    for u in status.get("upcoming") or []:
+        if u.get("published_at"):
+            continue
+        d = str(u.get("release_date") or "").strip()
+        if len(d) != 10 or d < today_str:
+            continue
+        items.append(u)
+    items.sort(key=lambda u: str(u.get("release_date") or ""))
+    return items[:limit]
+
+
 def _ssr_schedule_cards(status):
     clock_ic = ('<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                 'stroke-width="2" stroke-linecap="round" aria-hidden="true">'

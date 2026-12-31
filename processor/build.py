@@ -445,6 +445,31 @@ FOOT = (f'</main>{ad_banner_bottom()}<footer>'
         f'&copy; {NOW.year} PH Exam Result &middot; Published by Abih M.</p></footer></body></html>')
 
 
+def _fetch_remote_sitemap_locs(sitemap_url, allowed_prefix, timeout=10):
+    """Fetch `<loc>` URLs from another same-origin sitemap so all sections share one root sitemap.xml."""
+    import urllib.request
+    import xml.etree.ElementTree as ET
+    try:
+        req = urllib.request.Request(
+            sitemap_url,
+            headers={"User-Agent": "ph-exam-result-builder/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = resp.read()
+        root = ET.fromstring(data)
+        locs = []
+        for elem in root.iter():
+            tag = elem.tag.rsplit("}", 1)[-1]
+            if tag == "loc" and elem.text:
+                url = elem.text.strip()
+                if url.startswith(allowed_prefix):
+                    locs.append(url)
+        return locs
+    except Exception as e:
+        print(f"WARNING: could not merge remote sitemap {sitemap_url}: {e}")
+        return []
+
+
 def write(rel, content):
     p = SITE / rel
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -548,17 +573,17 @@ def main():
             if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
                 urls.append("/" + rel.replace("index.html", ""))
 
+    status = build_status(state, exams)
+    write("status.json", json.dumps(status, ensure_ascii=False))
     # Homepage. The examination list is embedded and server-rendered for instant indexing & UX.
     exams_json = json.dumps(exam_list, ensure_ascii=False).replace("</", "<\\/")
     for ag, rpath in [("prc", "results/"), ("csc", "results/csc/"), ("bar", "results/bar/"), ("dost", "results/dost/"), ("pnpa", "results/pnpa/")]:
-        doc = results_index(head, FOOT, exams, ag, force_noindex=not RESULTS_LIVE)
+        doc = results_index(head, FOOT, exams, ag, force_noindex=not RESULTS_LIVE, status=status)
         write(rpath + "index.html", doc)
         if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
             urls.append("/" + rpath)
     write("index.html", landing_page(head, FOOT, CFG, exams))
 
-    status = build_status(state, exams)
-    write("status.json", json.dumps(status, ensure_ascii=False))
     write("upcoming/index.html", upcoming_page(head, FOOT, INDEX_JS, exams_json, status))
     urls.append("/upcoming/")
     write("study-tips/index.html", study_tips_page(head, FOOT))
@@ -568,7 +593,7 @@ def main():
     for rel, doc in guide_pages(head, FOOT).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
-    for rel, doc in tools_pages(head, FOOT).items():
+    for rel, doc in tools_pages(head, FOOT, status=status, has_exams=bool(exams)).items():
         write(rel, doc)
         urls.append("/" + rel.replace("index.html", ""))
     for rel, doc in static_pages(head, FOOT, CFG).items():
@@ -598,8 +623,23 @@ def main():
     ] + [f'/r/{r["code"]} {r["target"]} 301' for r in short_rows]
     write("_redirects", "\n".join(redirects) + "\n")
     write("data/shortlinks.json", json.dumps(short_rows, ensure_ascii=False, indent=2))
+    # Unified sitemap: merge URLs from this repo with the separately deployed /cscreviewer/sitemap.xml.
+    site_base = CFG["site_url"].rstrip("/")
+    all_locs = []
+    seen_locs = set()
+    for u in urls:
+        loc = f"{site_base}{u}"
+        if loc not in seen_locs:
+            seen_locs.add(loc)
+            all_locs.append(loc)
+    csc_locs = _fetch_remote_sitemap_locs(f"{site_base}/cscreviewer/sitemap.xml", f"{site_base}/")
+    for loc in csc_locs:
+        if loc not in seen_locs:
+            seen_locs.add(loc)
+            all_locs.append(loc)
+    print(f"sitemap.xml: {len(urls)} main + {len(csc_locs)} cscreviewer -> {len(all_locs)} unique URLs")
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-          + "".join(f'<url><loc>{CFG["site_url"]}{u}</loc></url>' for u in urls) + "</urlset>")
+          + "".join(f'<url><loc>{E(loc)}</loc></url>' for loc in all_locs) + "</urlset>")
     write("data/dashboard.json", json.dumps({
         "retention_days": RETENTION.days,
         "built_at": NOW.strftime(STAMP),

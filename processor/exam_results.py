@@ -264,7 +264,7 @@ AGENCY_GUIDES = {
 }
 
 
-def results_index(head, FOOT, exams, agency="prc", force_noindex=False):
+def results_index(head, FOOT, exams, agency="prc", force_noindex=False, status=None):
     key = agency if agency in AGENCY_META else "prc"
     info = AGENCY_META[key]
     org = info["org"]
@@ -289,6 +289,42 @@ def results_index(head, FOOT, exams, agency="prc", force_noindex=False):
                  "View results", f'/results/{d["meta"]["slug"]}/')
             for d in filtered) + "</div>"
     else:
+        signage = ""
+        upcoming_list_html = ""
+        if key == "prc" and isinstance(status, dict):
+            from upcoming import next_upcoming
+            next_items = next_upcoming(status, limit=4)
+            if next_items:
+                nx = next_items[0]
+                nx_period = " ".join(x for x in [nx.get("month", ""), nx.get("year", "")] if x)
+                nx_date = nx.get("release_text") or nx.get("release_date") or ""
+                signage = (
+                    '<div class="spot-banner" id="next-release-sign">'
+                    '<p class="spot-eye">Next Expected PRC Release</p>'
+                    f'<h2>{E(nx.get("exam", ""))}</h2>'
+                    f'<p class="spot-sub">Expected release: <strong>{E(nx_date)}</strong>'
+                    + (f' &middot; {E(nx_period)}' if nx_period else '')
+                    + '</p>'
+                    '<a class="btn" href="/upcoming/">View Upcoming Schedule &rarr;</a>'
+                    '</div>'
+                )
+                upcoming_rows = []
+                for u in next_items:
+                    up_period = " ".join(x for x in [u.get("month", ""), u.get("year", "")] if x)
+                    up_label = u.get("exam", "") + (f" ({up_period})" if up_period else "")
+                    up_date = u.get("release_text") or u.get("release_date") or ""
+                    upcoming_rows.append(
+                        f'<li><strong>{E(up_label)}</strong> &mdash; expected {E(up_date)}</li>'
+                    )
+                upcoming_list_html = (
+                    '<h3 style="font-size:1.05rem;margin:18px 0 6px;">Upcoming Target Release Dates</h3>'
+                    '<ul style="margin:0 0 12px;padding-left:20px;line-height:1.65;color:var(--text);">'
+                    + "".join(upcoming_rows)
+                    + '</ul>'
+                    '<p class="mu" style="font-size:13.5px;margin:0 0 12px;">Target dates are based on official PRC schedules '
+                    'and may shift slightly after Commission deliberation. '
+                    '<a href="/upcoming/">See full schedule &amp; calendar reminders &rarr;</a></p>'
+                )
         bhtml = ""
         if info["bullets"]:
             bhtml = (
@@ -297,10 +333,19 @@ def results_index(head, FOOT, exams, agency="prc", force_noindex=False):
                 + "".join(f"<li>{b}</li>" for b in info["bullets"])
                 + "</ul>"
             )
+        card_title = "Official Results Appear Here Automatically" if signage else info["empty_title"]
+        card_body = (
+            'When PRC publishes a new official List of Passers, it appears here automatically. '
+            'Check <a href="https://online.prc.gov.ph" rel="noopener" target="_blank">online.prc.gov.ph</a> '
+            'for official ratings and announcements, or browse the <a href="/upcoming/">Upcoming Releases</a> tracker.'
+            if signage else info["empty_body"]
+        )
         inner = (
-            '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
-            f'<h2 style="margin-top:0;">{info["empty_title"]}</h2>'
-            f'<p class="mu" style="line-height:1.65;">{info["empty_body"]}</p>'
+            signage
+            + '<div class="card" style="text-align:left;max-width:720px;margin:16px auto;">'
+            f'<h2 style="margin-top:0;">{card_title}</h2>'
+            f'<p class="mu" style="line-height:1.65;">{card_body}</p>'
+            + upcoming_list_html
             + bhtml
             + '<p class="mu" style="margin-bottom:0;line-height:1.6;">Explore our '
               '<a href="/study-tips/">Study Tips</a> or search free references in the '

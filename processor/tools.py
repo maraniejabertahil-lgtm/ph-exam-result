@@ -55,6 +55,13 @@ CSS = """
 .t-info ul{padding-left:20px;margin:0 0 10px}
 .t-info a{color:var(--pri,#02344d);font-weight:600;text-decoration:none}
 .t-info a:hover{text-decoration:underline}
+.t-notice{background:linear-gradient(135deg,#091936 0%,#02344d 100%);color:#fff;border-radius:18px;padding:18px 20px;margin:0 0 14px;text-align:left;box-shadow:0 12px 28px -12px rgba(9,25,54,.28)}
+.t-notice__eye{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d7e8f2;margin:0 0 4px}
+.t-notice h2{font-size:1.25rem;margin:0 0 6px;color:#fff}
+.t-notice p{font-size:14px;line-height:1.58;color:rgba(255,255,255,.92);margin:0 0 12px}
+.t-notice__btns{display:flex;flex-wrap:wrap;gap:8px}
+.t-notice__btns a{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:#fff;color:#091936}
+.t-notice__btns a.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
 .t-file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .t-file input[type=file]{display:none}
 .t-range{width:100%;accent-color:var(--pri,#02344d);margin:4px 0 2px}
@@ -369,10 +376,34 @@ def _csc_checker(head, FOOT):
     )
 
 
-def _share_card(head, FOOT):
-    inner = """
-<div class="t-wrap">
-  <a class="t-back" href="/tools/">&larr; All Free Tools</a>
+def _share_card(head, FOOT, status=None, has_exams=False):
+    notice_html = ""
+    if not has_exams:
+        from upcoming import next_upcoming
+        nx_list = next_upcoming(status, limit=1)
+        if nx_list:
+            nx = nx_list[0]
+            nx_date = nx.get("release_text") or nx.get("release_date") or ""
+            nx_msg = (
+                f'Next expected PRC release: <strong>{E(nx.get("exam", ""))}</strong> &mdash; '
+                f'expected <strong>{E(nx_date)}</strong>. '
+            )
+        else:
+            nx_msg = "Check the upcoming schedule for the next target release date. "
+        notice_html = (
+            '<div id="sc-empty-notice" class="t-notice">'
+            '<p class="t-notice__eye">Waiting for Next Official Release</p>'
+            '<h2>Share Cards Unlock Automatically on Release Day</h2>'
+            f'<p>{nx_msg}Because manual typing is disabled to prevent fake cards, this tool '
+            'activates as soon as an official List of Passers is published.</p>'
+            '<div class="t-notice__btns">'
+            '<a href="/upcoming/">View Upcoming Releases &rarr;</a>'
+            '<a class="ghost" href="/tools/csc-checker/">Try CSC Score Checker</a>'
+            '</div></div>'
+        )
+    else:
+        notice_html = '<div id="sc-empty-notice" class="t-notice" hidden></div>'
+    inner = '\n<div class="t-wrap">\n  <a class="t-back" href="/tools/">&larr; All Free Tools</a>\n  ' + notice_html + """
   <section class="card">
     <div class="t-cols">
       <div>
@@ -813,10 +844,15 @@ def _share_card(head, FOOT):
   fetch("/data/dashboard.json").then(function(r){ return r.json(); }).then(function(d){
     exams=(d&&Array.isArray(d.exams))?d.exams:[];
     rSel.replaceChildren();
+    var en=document.getElementById("sc-empty-notice");
     if(!exams.length){
-      var o0=document.createElement("option"); o0.value=""; o0.textContent="No live exams yet"; rSel.appendChild(o0);
+      var o0=document.createElement("option"); o0.value=""; o0.textContent="Waiting for next official release"; rSel.appendChild(o0);
+      rFind.disabled=true;
+      if(en) en.hidden=false;
       return;
     }
+    if(en) en.hidden=true;
+    rFind.disabled=false;
     exams.forEach(function(e){
       var o=document.createElement("option");
       o.value=e.slug;
@@ -852,7 +888,7 @@ def _share_card(head, FOOT):
     )
 
 
-def tools_pages(head, FOOT):
+def tools_pages(head, FOOT, status=None, has_exams=False):
     """Returns {rel_path: html} for /tools/ and all 3 client-side utilities."""
     hub_inner = (
         '<p class="t-intro">'
@@ -907,5 +943,5 @@ def tools_pages(head, FOOT):
         ),
         "tools/rating-calculator/index.html": _rating_calculator(head, FOOT),
         "tools/csc-checker/index.html": _csc_checker(head, FOOT),
-        "tools/share-card/index.html": _share_card(head, FOOT),
+        "tools/share-card/index.html": _share_card(head, FOOT, status=status, has_exams=has_exams),
     }
