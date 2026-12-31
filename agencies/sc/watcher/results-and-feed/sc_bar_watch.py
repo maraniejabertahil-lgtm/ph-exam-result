@@ -1,23 +1,34 @@
 """Standalone watcher for Supreme Court Bar & Shari'ah Special Bar Examinations.
 
-- Monitors sc.judiciary.gov.ph/feed/ and sc.judiciary.gov.ph/bar-<year>/ (stdlib only, zero third parties).
+- Monitors sc.judiciary.gov.ph/feed/, sc.judiciary.gov.ph/bar-<year>/,
+  and sc.judiciary.gov.ph/<year>-shariah-bar/ (stdlib-only core + sc_notice_reader).
 - Respects plug-in / plug-out switch: config.json "agencies.sc_bar" or ENABLE_SC_BAR=false.
 - Saves its own state in data/sc_bar_seen.json (zero conflict with other agencies).
+- Tracks PDF sha256 hashes and uses sc_notice_reader.py for release-date & PHT gear checks.
 """
+
+from __future__ import annotations
+
+import hashlib
 import html
 import json
 import os
 import re
+import sys
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
-import sys
 
+HERE = Path(__file__).resolve().parent
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "processor"))
-from agency_switch import is_enabled
+sys.path.insert(0, str(HERE))
+
+from agency_switch import is_enabled  # noqa: E402
+from sc_notice_reader import inspect_microsite_notices, mode_for_pht  # noqa: E402
 
 STATE_FILE = ROOT / "data" / "sc_bar_seen.json"
 UA = "Mozilla/5.0 (compatible; PHExamResultBot/1.0)"
@@ -30,12 +41,12 @@ BAR_EXAM_RE = re.compile(
 )
 BAR_SKIP_RE = re.compile(r"\b(?:dissenting\s+opinion|concurring\s+opinion|vs\.|v\.)\b", re.I)
 LINK_RE = re.compile(
-    r'href=["\'](https?://(?:drive\.google\.com|docs\.google\.com|[^"\']+\.pdf)[^"\']*)["\']',
+    r'href=["\'](https?://(?:drive\.google\.com|docs\.google\.com|[^"\']+\.pdf)[^"\']*|/[^"\']*\.pdf[^"\']*)["\']',
     re.I,
 )
 
 
-def norm_url(url):
+def norm_url(url: str) -> str:
     p = urllib.parse.urlsplit(url.strip())
     host = p.netloc.lower()
     if host.startswith("www."):
@@ -44,13 +55,25 @@ def norm_url(url):
     return urllib.parse.urlunsplit((p.scheme.lower() or "https", host, path, "", ""))
 
 
-def fetch(url):
+def fetch(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         return r.read().decode("utf-8", errors="replace")
 
 
-def parse_rss():
+def fetch_sha256(url: str) -> str | None:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/pdf,*/*;q=0.8"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            data = r.read()
+        if data[:5] != b"%PDF-":
+            return None
+        return hashlib.sha256(data).hexdigest()
+    except Exception:
+        return None
+
+
+def parse_rss() -> list[dict]:
     items = []
     root = ET.fromstring(fetch("https://sc.judiciary.gov.ph/feed/"))
     for it in root.findall("./channel/item"):
@@ -64,8 +87,7 @@ def parse_rss():
     return items
 
 
-def scan_bar_hub(bar_year):
-    url = f"https://sc.judiciary.gov.ph/bar-{bar_year}/"
+def scan_microsite(url: str, year_token: str) -> list[dict]:
     items, seen = [], set()
     page_html = fetch(url)
     for m in re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', page_html, re.I):
@@ -73,9 +95,9 @@ def scan_bar_hub(bar_year):
         text = re.sub(r"<[^>]+>", " ", m.group(2))
         text = html.unescape(re.sub(r"\s+", " ", text)).strip()
         low = f"{text} {href}".lower()
-        if not re.search(r"(result|passer|successful|roll|topnotch|drive\.google|\.pdf)", low):
+        if not re.search(r"(result|passer|successful|roll|topnotch|notice|release|drive\.google|\.pdf)", low):
             continue
-        if not re.search(r"(bar|shari|passer|result|successful|topnotch|2026|2027)", low):
+        if not re.search(rf"(bar|shari|passer|result|successful|topnotch|{re.escape(year_token)})", low):
             continue
         if re.search(r"(access-to-information|saln_request|honor-code|liability-waiver|duties\.pdf)", low):
             continue
@@ -91,21 +113,21 @@ def scan_bar_hub(bar_year):
     return items
 
 
-def extract_doc_links(page_url):
+def extract_doc_links(page_url: str) -> list[str]:
     try:
         body = fetch(page_url)
     except Exception:
         return []
     found, seen = [], set()
     for m in LINK_RE.finditer(body):
-        u = html.unescape(m.group(1))
+        u = urllib.parse.urljoin(page_url, html.unescape(m.group(1)))
         if u not in seen:
             seen.add(u)
             found.append(u)
     return found[:8]
 
 
-def send_telegram(text):
+def send_telegram(text: str) -> bool:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
@@ -117,13 +139,38 @@ def send_telegram(text):
         return 200 <= r.status < 300
 
 
-def main():
-    if not is_enabled("sc_bar"):
-        return
-    dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
-    bar_year = int(os.environ.get("BAR_YEAR", "2026"))
+def _run_single_pass(bar_year: int, shariah_year: int, allow_notice_ocr: bool, existing: dict, now_iso: str, dry_run: bool) -> bool:
+    changed = False
+    microsites = [
+        (f"SC-BAR {bar_year} page", f"https://sc.judiciary.gov.ph/bar-{bar_year}/", str(bar_year)),
+        (f"SC-SHARIAH {shariah_year} page", f"https://sc.judiciary.gov.ph/{shariah_year}-shariah-bar/", str(shariah_year)),
+    ]
+
+    meta = existing.setdefault("_meta", {})
+    schedules = meta.setdefault("schedules", {})
+
+    for label, url, yr in microsites:
+        try:
+            notice = inspect_microsite_notices(url, allow_ocr=allow_notice_ocr)
+            if notice.get("matched"):
+                schedules[url] = {
+                    "expected_release_date": notice.get("expected_release_date"),
+                    "date_confidence": notice.get("date_confidence"),
+                    "window_hint": notice.get("window_hint"),
+                    "pdf_url": notice.get("pdf_url"),
+                    "checked_at": now_iso,
+                }
+        except Exception as e:
+            print(f"[{label} notice] WARNING: {e}")
+
     items = []
-    for label, fn in [("SC-BAR RSS", parse_rss), (f"SC-BAR {bar_year} page", lambda: scan_bar_hub(bar_year))]:
+    for label, fn in [
+        ("SC-BAR RSS", parse_rss),
+        *[
+            (label, lambda u=url, y=yr: scan_microsite(u, y))
+            for label, url, yr in microsites
+        ],
+    ]:
         try:
             got = fn()
             print(f"[{label}] {len(got)} matching item(s)")
@@ -131,33 +178,116 @@ def main():
         except Exception as e:
             print(f"[{label}] WARNING: {e}")
 
+    for x in items:
+        u = x["url"]
+        is_pdf = u.lower().endswith(".pdf")
+        pdf_hash = fetch_sha256(x["raw_url"]) if is_pdf else None
+        prev = existing.get(u)
+        is_new = prev is None
+        hash_changed = bool(pdf_hash and prev and prev.get("sha256") and prev.get("sha256") != pdf_hash)
+
+        if not is_new and not hash_changed:
+            continue
+
+        changed = True
+        docs = [] if is_pdf else extract_doc_links(x["raw_url"])
+        tag = "NEW BAR / SHARI'AH ANNOUNCEMENT" if is_new else "UPDATED PDF (HASH CHANGED)"
+        lines = [tag, x["title"], f"Source: {x['raw_url']}"]
+        if pdf_hash:
+            lines.append(f"SHA256: {pdf_hash[:16]}...")
+        if docs:
+            lines.append("Attached links:")
+            lines.extend(f"- {d}" for d in docs)
+        msg = "\n".join(lines)
+
+        if dry_run:
+            print("--- DRY RUN ALERT ---\n" + msg)
+        else:
+            send_telegram(msg)
+            existing[u] = {
+                "title": x["title"],
+                "first_seen": (prev or {}).get("first_seen", now_iso),
+                "last_seen": now_iso,
+                "sha256": pdf_hash or (prev or {}).get("sha256"),
+                "docs": docs,
+            }
+
+    return changed
+
+
+def main() -> None:
+    if not is_enabled("sc_bar"):
+        return
+
+    dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
+    bar_year = int(os.environ.get("BAR_YEAR", "2026"))
+    shariah_year = int(os.environ.get("SHARIAH_YEAR", str(bar_year)))
+    allow_notice_ocr = os.environ.get("ALLOW_NOTICE_OCR", "true").lower() == "true"
+    force_pass = os.environ.get("FORCE_PASS", "false").lower() == "true"
+
     existing = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else None
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_utc = datetime.now(timezone.utc)
+    now_iso = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+
     if existing is None:
-        baseline = {x["url"]: {"title": x["title"], "first_seen": now_iso} for x in items}
-        print(f"First run: recording {len(baseline)} SC-BAR item(s) silently.")
+        baseline: dict = {"_meta": {"last_cruise_epoch": int(now_utc.timestamp()), "schedules": {}}}
+        for label, url, yr in [
+            (f"SC-BAR {bar_year} page", f"https://sc.judiciary.gov.ph/bar-{bar_year}/", str(bar_year)),
+            (f"SC-SHARIAH {shariah_year} page", f"https://sc.judiciary.gov.ph/{shariah_year}-shariah-bar/", str(shariah_year)),
+        ]:
+            try:
+                notice = inspect_microsite_notices(url, allow_ocr=allow_notice_ocr)
+                if notice.get("matched"):
+                    baseline["_meta"]["schedules"][url] = {
+                        "expected_release_date": notice.get("expected_release_date"),
+                        "date_confidence": notice.get("date_confidence"),
+                        "window_hint": notice.get("window_hint"),
+                        "pdf_url": notice.get("pdf_url"),
+                        "checked_at": now_iso,
+                    }
+            except Exception as e:
+                print(f"[{label} notice] WARNING: {e}")
+            try:
+                for x in scan_microsite(url, yr):
+                    sha = fetch_sha256(x["raw_url"]) if x["url"].lower().endswith(".pdf") else None
+                    baseline[x["url"]] = {"title": x["title"], "first_seen": now_iso, "sha256": sha}
+            except Exception as e:
+                print(f"[{label}] WARNING: {e}")
+        print(f"First run: recording {max(0, len(baseline) - 1)} SC-BAR item(s) silently.")
         if not dry_run:
             STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
             STATE_FILE.write_text(json.dumps(baseline, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return
 
-    new_items = [x for x in items if x["url"] not in existing]
-    if not new_items:
-        print("No new Bar/Shari'ah items.")
+    schedules = (existing.get("_meta") or {}).get("schedules") or {}
+    best_sched = next(
+        (v for v in schedules.values() if v.get("expected_release_date") and v.get("date_confidence") in ("high", "medium")),
+        {},
+    )
+    gear_info = mode_for_pht(
+        now_utc,
+        best_sched.get("expected_release_date"),
+        best_sched.get("date_confidence"),
+    )
+    gear = str(gear_info["gear"])
+    passes = int(gear_info["passes"])
+    sleep_sec = int(gear_info["sleep_between_sec"])
+
+    now_epoch = int(now_utc.timestamp())
+    last_cruise = int(((existing.get("_meta") or {}).get("last_cruise_epoch")) or 0)
+    if gear.endswith("_15m") and not force_pass and (now_epoch - last_cruise) < 14 * 60:
+        print(f"[{gear}] Skipping tick (elapsed {now_epoch - last_cruise}s < 840s).")
         return
 
-    for x in new_items:
-        docs = [] if x["url"].lower().endswith(".pdf") else extract_doc_links(x["raw_url"])
-        lines = ["NEW BAR / SHARI'AH ANNOUNCEMENT", x["title"], f"Source: {x['raw_url']}"]
-        if docs:
-            lines.append("Attached links:")
-            lines.extend(f"- {u}" for u in docs)
-        msg = "\n".join(lines)
-        if dry_run:
-            print("--- DRY RUN ALERT ---\n" + msg)
-        else:
-            send_telegram(msg)
-            existing[x["url"]] = {"title": x["title"], "first_seen": now_iso, "docs": docs}
+    for idx in range(passes):
+        pass_label = "A" if idx == 0 else "B"
+        print(f"[{gear}] Pass {pass_label} @ {gear_info['pht_now']}")
+        _run_single_pass(bar_year, shariah_year, allow_notice_ocr, existing, now_iso, dry_run)
+        if idx + 1 < passes and sleep_sec > 0:
+            time.sleep(sleep_sec)
+
+    if gear.endswith("_15m"):
+        existing.setdefault("_meta", {})["last_cruise_epoch"] = now_epoch
 
     if not dry_run:
         STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
