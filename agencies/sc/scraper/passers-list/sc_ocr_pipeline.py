@@ -224,6 +224,18 @@ def _ocr_page_worker(args: tuple[str, int, int]) -> tuple[int, str]:
     return page_idx, "\n".join(parts)
 
 
+def _sc_restore_comma(raw_name: str) -> str:
+    s = raw_name.strip()
+    if "," not in s:
+        # SC prints SURNAME in ALL CAPS and given name in Mixed Case: use that boundary if OCR drops the comma.
+        s = re.sub(
+            r"^([A-ZÑÉÁÍÓÚÜ0-9.\-'\s]{2,}?)[.;:,\s]+\s*([A-ZÑÉÁÍÓÚÜ][a-zñéáíóúü].+)$",
+            r"\1, \2",
+            s,
+        )
+    return common.fix_comma(common.clean(s))
+
+
 def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]:
     body = re.split(r"NOTHING\s+FOLLOWS", text, maxsplit=1, flags=re.I)[0]
     cap = int(announced * 1.1) + 1 if announced else 10**6
@@ -238,17 +250,18 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
         if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
             continue
 
-        m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})\s*[.):,]?\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
-        if m and re.search(r"\d", m.group(1)):
+        m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
+        has_punct = bool(m and re.search(r"[.):]", m.group(2)))
+        if m and (re.search(r"\d", m.group(1)) or (has_punct and len(m.group(1)) >= 2)):
             num_s = m.group(1).translate(common.LOOK)
-            name = common.fix_comma(common.clean(m.group(2)))
+            name = _sc_restore_comma(m.group(3))
             if num_s.isdigit() and len(name) >= 5 and "," in name and not NON_NAME_RE.search(name):
                 seq.append([int(num_s), name])
                 continue
 
-        # Handle OCR misreading "1." as "I." / "l." or an unnumbered line with comma
+        # Handle OCR misreading "1." as "I." / "l." or an unnumbered line
         stripped = re.sub(r"^[lI|!]{1,3}[.)]\s+", "", s)
-        cand = common.fix_comma(common.clean(stripped))
+        cand = _sc_restore_comma(stripped)
         if (
             "," in cand
             and len(cand) >= 6
@@ -257,17 +270,26 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
         ):
             seq.append([None, cand])
 
-    # Repair missing or misread row numbers using adjacent entries
-    for i, it in enumerate(seq):
-        if it[0] is None:
-            prev = seq[i - 1][0] if i and seq[i - 1][0] is not None else None
-            nxt = seq[i + 1][0] if i + 1 < len(seq) and seq[i + 1][0] is not None else None
-            if prev is not None and nxt is not None and nxt - prev == 2:
-                it[0] = prev + 1
-            elif prev is not None and (i == len(seq) - 1 or seq[i + 1][0] is None):
-                it[0] = prev + 1
-            elif nxt is not None and i == 0 and nxt > 1:
-                it[0] = nxt - 1
+    # Repair runs of missing row numbers when bounded by matching sequential neighbors
+    idx_i = 0
+    while idx_i < len(seq):
+        if seq[idx_i][0] is not None:
+            idx_i += 1
+            continue
+        run_end = idx_i
+        while run_end < len(seq) and seq[run_end][0] is None:
+            run_end += 1
+        k = run_end - idx_i
+        prev = seq[idx_i - 1][0] if idx_i > 0 else None
+        nxt = seq[run_end][0] if run_end < len(seq) else None
+        if prev is not None and nxt is not None and nxt - prev == k + 1:
+            for offset in range(k):
+                seq[idx_i + offset][0] = prev + 1 + offset
+        elif prev is not None and k == 1 and run_end == len(seq):
+            seq[idx_i][0] = prev + 1
+        elif nxt is not None and idx_i == 0 and k == 1 and nxt > 1:
+            seq[idx_i][0] = nxt - 1
+        idx_i = run_end
 
     numbered_items = [it for it in seq if it[0] is not None]
     for i, it in enumerate(numbered_items):
@@ -584,7 +606,12 @@ def finalize_release(passers: list[list], method: str, passers_pdf: Path | None)
             print(f"Topnotchers PDF warning: {e}")
 
     if DRY_RUN:
+        max_n = passers[-1][0] if passers else 0
+        got_nums = {r[0] for r in passers}
+        missing = [i for i in range(1, max_n + 1) if i not in got_nums]
         print(f"DRY_RUN finalize -> {slug}: {len(passers):,} passers via {method}")
+        if missing:
+            print(f"Missing row numbers ({len(missing)}): {missing[:30]}")
         print("Sample first 5:", passers[:5])
         print("Sample last 5 :", passers[-5:])
         common.out(slug=slug)
