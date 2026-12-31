@@ -18,24 +18,33 @@ on:
       bar_year:
         description: "Bar exam year"
         required: true
-        default: "2025"
+        default: "2026"
         type: string
       shariah_year:
         description: "Shari'ah Bar exam year"
         required: true
-        default: "2025"
+        default: "2026"
         type: string
+
+permissions:
+  contents: write
 
 jobs:
   watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
+      - name: Install notice PDF text and OCR fallback tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-eng poppler-utils >/dev/null
+          pip install -q pypdfium2 pillow
       - name: Run SC Bar Watcher
         env:
           DRY_RUN: ${{ inputs.dry_run }}
@@ -46,3 +55,17 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python agencies/sc/watcher/results-and-feed/sc_bar_watch.py
+      - name: Save SC-BAR seen list to main
+        if: ${{ inputs.dry_run == 'false' }}
+        run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          [ -f data/sc_bar_seen.json ] || exit 0
+          git add data/sc_bar_seen.json
+          if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
+          git commit -m "auto: update SC-BAR seen list"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::warning::could not save sc_bar_seen.json"
