@@ -1,0 +1,302 @@
+name: sc-bar-commando
+
+# Standalone SC Bar & Shari'ah Commando Engine (Stage 1 PDF + Stage 2 Parallel DOM).
+# Auto-hands off to sc-bar-process.yml (OCR) only if the PDF is an image scan.
+
+on:
+  repository_dispatch:
+    types: [sc-bar-commando]
+  workflow_dispatch:
+    inputs:
+      exam_type:
+        description: "Examination type (bar or shariah)"
+        type: choice
+        options: [bar, shariah]
+        default: bar
+      exam_year:
+        description: "Exam year (e.g. 2025 or 2026)"
+        required: false
+        default: "2026"
+      list_url:
+        description: "Official SC Passers PDF URL"
+        required: true
+      topnotchers_url:
+        description: "Official SC Topnotchers PDF URL (optional)"
+        required: false
+        default: ""
+      press_release_url:
+        description: "SC press release / notice URL (optional)"
+        required: false
+        default: ""
+      passed:
+        description: "Expected passers count (optional)"
+        required: false
+        default: ""
+      total:
+        description: "Expected examinees count (optional)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Test only: run Commando probe without saving, deploying, or posting"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sc-bar-commando-${{ github.event.client_payload.exam_type || inputs.exam_type || 'bar' }}
+  cancel-in-progress: false
+
+env:
+  SC_COMMANDO_ON: ${{ vars.SC_COMMANDO_ON || 'true' }}
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+  EXAM_TYPE: ${{ github.event.client_payload.exam_type || inputs.exam_type || 'bar' }}
+  EXAM_YEAR: ${{ github.event.client_payload.year || inputs.exam_year || '' }}
+  LIST_URL: ${{ github.event.client_payload.list_url || inputs.list_url || '' }}
+  TOPNOTCHERS_URL: ${{ github.event.client_payload.topnotchers_url || inputs.topnotchers_url || '' }}
+  ARTICLE_URL: ${{ github.event.client_payload.article_url || '' }}
+  PRESS_RELEASE_URL: ${{ github.event.client_payload.press_release_url || inputs.press_release_url || '' }}
+  PASSED: ${{ github.event.client_payload.passed || inputs.passed || '' }}
+  TOTAL: ${{ github.event.client_payload.total || inputs.total || '' }}
+  TITLE: ${{ github.event.client_payload.title || '' }}
+  DETECTED_AT: ${{ github.event.client_payload.detected_at || '' }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      rc: ${{ steps.s1.outputs.rc }}
+      s2_rc: ${{ steps.s2.outputs.rc }}
+      use_parallel: ${{ steps.plan.outputs.use_parallel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Commando Stage 1 libraries
+        run: pip install -q requests beautifulsoup4 pypdfium2
+
+      - id: s1
+        name: SC Commando Stage 1 — Direct PDF in RAM
+        run: |
+          set +e
+          python agencies/sc/scraper/passers-list/sc_commando.py \
+            --stage pdf \
+            --save-pdf work/sc_passers.pdf \
+            --out work/sc_commando_exact.json
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - id: plan
+        run: |
+          if [ "${{ steps.s1.outputs.rc }}" = "3" ] && [ -n "${PASSED}" ] && [ "${PASSED}" -gt 5000 ] 2>/dev/null; then
+            echo "use_parallel=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "use_parallel=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: pw-cache
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
+
+      - if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: pip install -q playwright
+
+      - if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' && steps.pw-cache.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+
+      - id: s2
+        name: SC Commando Stage 2 — Single-runner DOM fallback
+        if: ${{ steps.s1.outputs.rc == '3' && steps.plan.outputs.use_parallel == 'false' }}
+        run: |
+          set +e
+          python agencies/sc/scraper/passers-list/sc_commando.py \
+            --stage dom \
+            --budget 180 \
+            --out work/sc_commando_exact.json
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - if: ${{ env.DRY_RUN != 'true' && (steps.s1.outputs.rc == '0' || steps.s2.outputs.rc == '0') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sc-commando-exact
+          path: |
+            work/sc_commando_exact.json
+            work/sc_passers.pdf
+          retention-days: 2
+
+      - name: Hand off to SC OCR workflow (when PDF is scanned or incomplete)
+        if: ${{ env.DRY_RUN != 'true' && ((steps.s1.outputs.rc == '1' || steps.s1.outputs.rc == '2') || (steps.plan.outputs.use_parallel == 'false' && steps.s1.outputs.rc == '3' && steps.s2.outputs.rc != '0')) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "SC Commando detected scanned/partial PDF — handing off to sc-bar-process.yml..."
+          gh workflow run sc-bar-process.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=run \
+            -f exam_type="${EXAM_TYPE}" \
+            -f exam_year="${EXAM_YEAR}" \
+            -f list_url="${LIST_URL}" \
+            -f topnotchers_url="${TOPNOTCHERS_URL}" \
+            -f press_release_url="${PRESS_RELEASE_URL}" \
+            -f passed="${PASSED}" \
+            -f total="${TOTAL}" \
+            -f dry_run=false
+
+  read_parallel:
+    needs: probe
+    if: ${{ needs.probe.outputs.use_parallel == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}
+      - run: pip install -q requests beautifulsoup4 playwright
+      - if: ${{ steps.pw-cache.outputs.cache-hit != 'true' }}
+        run: playwright install chromium
+      - run: |
+          python agencies/sc/scraper/passers-list/sc_commando.py \
+            --stage dom --save-part --shard "${{ matrix.shard }}" --total-shards 12 \
+            --budget 180 --out "parts/part-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sc-commando-part-${{ matrix.shard }}
+          path: parts/part-${{ matrix.shard }}.json
+          retention-days: 1
+
+  merge_parallel:
+    needs: read_parallel
+    if: ${{ needs.read_parallel.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rc: ${{ steps.m.outputs.rc }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests beautifulsoup4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sc-commando-part-*
+          path: parts
+          merge-multiple: true
+      - id: m
+        run: |
+          set +e
+          python agencies/sc/scraper/passers-list/sc_commando.py \
+            --merge parts --passed "${PASSED}" --out work/sc_commando_exact.json
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.rc == '0' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sc-commando-exact
+          path: work/sc_commando_exact.json
+          retention-days: 2
+      - if: ${{ env.DRY_RUN != 'true' && steps.m.outputs.rc != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run sc-bar-process.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=run \
+            -f exam_type="${EXAM_TYPE}" \
+            -f exam_year="${EXAM_YEAR}" \
+            -f list_url="${LIST_URL}" \
+            -f topnotchers_url="${TOPNOTCHERS_URL}" \
+            -f press_release_url="${PRESS_RELEASE_URL}" \
+            -f passed="${PASSED}" \
+            -f total="${TOTAL}" \
+            -f dry_run=false
+
+  publish_commando:
+    needs: [probe, merge_parallel]
+    if: ${{ always() && env.DRY_RUN != 'true' && (needs.probe.outputs.rc == '0' || needs.probe.outputs.s2_rc == '0' || needs.merge_parallel.outputs.rc == '0') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOCIAL_POST_ON: ${{ vars.SOCIAL_POST_ON }}
+      SC_SHARIAH_FB: ${{ vars.SC_SHARIAH_FB }}
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      FB_FIRST_COMMENT: ${{ vars.FB_FIRST_COMMENT }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: processor/requirements.txt
+      - run: pip install -q -r processor/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: sc-commando-exact
+          path: work
+      - id: fin
+        run: python agencies/sc/scraper/passers-list/sc_ocr_pipeline.py finish-commando
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git config http.postBuffer 524288000
+          for d in data scans; do [ -e "$d" ] && git add -A "$d"; done
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: sc-commando ${{ steps.fin.outputs.slug }}"
+            git pull --rebase --autostash origin main && git push origin HEAD:main
+          fi
+      - run: python processor/build.py
+      - run: python processor/copy_scans.py
+      - run: npx --yes wrangler@3 pages deploy site --project-name=ph-exam-result --branch=main
+      - env:
+          SLUG: ${{ steps.fin.outputs.slug }}
+        run: python processor/notify.py
+      - env:
+          SLUG: ${{ steps.fin.outputs.slug }}
+        run: |
+          python agencies/sc/post-to-fb/sc_fb_post.py prepare
+          git add -A agencies/sc/post-to-fb/cards
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: sc-fb cards $SLUG"
+            git pull --rebase --autostash origin main && git push origin HEAD:main
+          fi
+          python agencies/sc/post-to-fb/sc_fb_post.py send
+          git add -A agencies/sc/post-to-fb/sent.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: sc-fb sent $SLUG"
+            git pull --rebase --autostash origin main && git push origin HEAD:main
+          fi
