@@ -140,9 +140,9 @@ jobs:
 
           if [ "${DRY_RUN}" != "true" ] && [ "${SC_COMMANDO_ON}" != "true" ]; then
             RESULT="off"
-          elif [ "${S1_RC}" = "0" ] && [ -s work/sc_commando_exact.json ]; then
+          elif [ "${S1_RC}" = "0" ] && { [ "${DRY_RUN}" = "true" ] || [ -s work/sc_commando_exact.json ]; }; then
             RESULT="exact"
-          elif [ "${S2_OUTCOME}" = "success" ] && [ "${S2_RC}" = "0" ] && [ -s work/sc_commando_exact.json ]; then
+          elif [ "${S2_OUTCOME}" = "success" ] && [ "${S2_RC}" = "0" ] && { [ "${DRY_RUN}" = "true" ] || [ -s work/sc_commando_exact.json ]; }; then
             RESULT="exact"
           elif [ "${PARALLEL}" = "true" ]; then
             RESULT="parallel"
