@@ -1,0 +1,125 @@
+{
+  "generic_buttons": [
+    "click here",
+    "download",
+    "view",
+    "open",
+    "here",
+    "link",
+    "download pdf file here"
+  ],
+  "skip_assets_ext": [
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "webp",
+    "svg",
+    "css",
+    "js"
+  ],
+  "skip_urls": [
+    "youtu.be",
+    "youtube.com",
+    "x.com",
+    "twitter.com",
+    "facebook.com",
+    "/press-releases",
+    "/videos",
+    "access-to-information",
+    "saln_request",
+    "foi",
+    "privacy"
+  ],
+  "skip_decoy_patterns": [
+    "applicant\\w*",
+    "may take",
+    "message",
+    "mensahe",
+    "refund\\w*",
+    "venue\\w*",
+    "testing center\\w*",
+    "local testing",
+    "annex [a-z]\\b",
+    "honesty",
+    "checklist",
+    "deferred doc\\w*",
+    "dress code",
+    "event guide",
+    "guests",
+    "law school",
+    "performance of law",
+    "school\\w* performance",
+    "sample assessment",
+    "syllabus",
+    "syllabi",
+    "honor code",
+    "liability waiver",
+    "duties",
+    "application\\w*"
+  ],
+  "topnotchers_patterns": [
+    "top\\s*(?:\\d+|ten|twenty|pass\\w*|notch\\w*)",
+    "topnotch\\w*",
+    "highest\\s+place\\w*",
+    "rank\\w*\\s+(?:first|1st)"
+  ],
+  "passers": {
+    "list_roots": [
+      "list",
+      "roll"
+    ],
+    "pass_roots": [
+      "pass\\w*",
+      "success\\w*"
+    ],
+    "exam_roots": [
+      "examinee\\w*",
+      "taker\\w*"
+    ],
+    "block_roots": [
+      "notice",
+      "release\\w*",
+      "postpon\\w*",
+      "guideline\\w*",
+      "livestream\\w*",
+      "oath",
+      "clearance",
+      "further notice",
+      "revised",
+      "procedure\\w*"
+    ]
+  },
+  "notice_release": {
+    "release_root": "release\\w*",
+    "release_pair_roots": [
+      "result\\w*",
+      "date\\w*",
+      "guideline\\w*",
+      "notice",
+      "clearance",
+      "oath",
+      "livestream\\w*",
+      "revis\\w*",
+      "new",
+      "sched\\w*"
+    ],
+    "standalone_roots": [
+      "postpon\\w*",
+      "further notice",
+      "livestream\\w*"
+    ],
+    "notice_result_pair": [
+      "notice",
+      "result\\w*"
+    ]
+  },
+  "results_hub": {
+    "result_root": "result\\w*",
+    "exam_roots": [
+      "bar",
+      "shari\\w*",
+      "ssbe"
+    ]
+  }
+}
