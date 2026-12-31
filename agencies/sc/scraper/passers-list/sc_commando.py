@@ -1,6 +1,8 @@
 """SC Commando Engine — Standalone Unified Smart Extractor for Supreme Court Bar & Shari'ah.
 
 Copied from the Commando architecture purely for SC (zero overlap with PRC).
+Stage 0 (HTML passers webpage, e.g. 2024/2025 Shari'ah):
+  - Extracts digital names directly with zero OCR when a webpage already lists passers.
 Stage 1 (Direct PDF in RAM via pypdfium2):
   - Downloads PDF directly from sc.judiciary.gov.ph (realistic Chrome headers) or Google Drive.
   - Extracts 100% of rows in ~1-2s when selectable text exists (exit 0).
@@ -41,16 +43,22 @@ HDR = {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Referer": "https://sc.judiciary.gov.ph/",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
 
 DRIVE_ID_RE = re.compile(r"(?:/d/|/file/d/|[?&]id=)([\w-]+)|/folders/([\w-]+)")
 
 NON_NAME_RE = re.compile(
-    r"^(Roll of Successful|List of Successful|Held on\b|Released on\b|Page\s*:|Seq\.?\s*No\.?\b|"
-    r"SUPREME COURT|OFFICE OF THE BAR|PHILIPPINE BAR|SHARI.?AH SPECIAL BAR|"
-    r"Manila,\s*Philippines|RECOMMENDING\s+APPROVAL|APPROVED\s*:|\(Original Signed\))",
+    r"(?:Roll of Successful|List of Successful|Held on\b|Released on\b|Page\s*:|Seq\.?\s*No\.?\b|"
+    r"SUPREME COURT|REPUBLIC OF THE PHILIPPINES|OFFICE OF THE BAR|BAR CONFIDANT|"
+    r"PHILIPPINE BAR|SHARI.?AH\s+(?:SPECIAL\s+)?BAR|SPECIAL\s+BAR\s+EXAMINATIONS?|"
+    r"Manila,\s*Philippines|RECOMMENDING\s+APPROVAL|APPROVED\s*:|\(Original Signed\)|"
+    r"MARIFE\s+M\.|LOMIBAO-CUEVAS|CLERK\s+OF\s+COURT|BAR\s+CHAIRPERSON|BAR\s+CHAIRMAN|"
+    r"NOTHING\s+FOLLOWS|"
+    r"^(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+20\d\d$|"
+    r"^\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d\d$)",
     re.I,
 )
 
@@ -145,7 +153,7 @@ def parse_pdf_text(text: str, announced: int | None = None) -> dict[int, str]:
     cap = int(announced * 1.1) + 1 if announced else 10**6
     rows: dict[int, str] = {}
     body = re.split(r"NOTHING\s+FOLLOWS", text, maxsplit=1, flags=re.I)[0]
-    body = re.sub(r"(?m)^(\s*\d{1,6})\s*\r?\n\s*([^\W\d_])", r"\1 \2", body)
+    body = re.sub(r"(?m)^(\s*\d{1,6}[.)]?)\s*\r?\n\s*([^\W\d_])", r"\1 \2", body)
 
     last_single_n = None
     for raw in body.splitlines():
@@ -159,7 +167,7 @@ def parse_pdf_text(text: str, announced: int | None = None) -> dict[int, str]:
             continue
 
         matches = re.findall(
-            r"(?:^|\s)(\d{1,6})\s+([^\W\d_].+?)(?=\s+\d{1,6}\s+[^\W\d_]|$)",
+            r"(?:^|\s)(\d{1,6})[.)]?\s+([^\W\d_].+?)(?=\s+\d{1,6}[.)]?\s+[^\W\d_]|$)",
             line,
         )
         if not matches:
@@ -187,7 +195,7 @@ def parse_pdf_text(text: str, announced: int | None = None) -> dict[int, str]:
                 added.append(n)
         last_single_n = added[0] if len(added) == 1 else None
 
-    if len(rows) < 5:
+    if not rows:
         seq = 0
         seen = set()
         for raw in body.splitlines():
@@ -216,7 +224,7 @@ def parse_flat(text: str, announced: int | None = None) -> dict[int, str]:
     cap = int(announced * 1.1) + 1 if announced else 10**6
     rows: dict[int, str] = {}
     for n, name in re.findall(
-        r"(?:^|\s)(\d{1,6})\s+([^\W\d_][^\d]*?)(?=\s+\d{1,6}\s+[^\W\d_]|\s*$)",
+        r"(?:^|\s)(\d{1,6})[.)]?\s+([^\W\d_][^\d]*?)(?=\s+\d{1,6}[.)]?\s+[^\W\d_]|\s*$)",
         flat,
     ):
         num = int(n)
@@ -385,6 +393,52 @@ def extract_text_pypdfium2(pdf_bytes: bytes) -> tuple[str, int]:
     finally:
         doc.close()
     return "\n".join(pages_text), page_count
+
+
+def run_stage0_html(url: str, passed: int | None = None, timeout: int = 60) -> dict:
+    """Fast path for SC HTML passers pages (e.g. list-of-successful-shariah-bar-examinees-2025/)."""
+    t0 = time.perf_counter()
+    url = validate_url(url)
+    r = requests.get(url, headers=HDR, timeout=timeout, allow_redirects=True)
+    t_dl = time.perf_counter() - t0
+    if r.status_code != 200:
+        return {"ok": False, "stage": "html", "mode": "unavailable", "reason": f"HTTP {r.status_code}", "download_sec": round(t_dl, 2)}
+    soup = BeautifulSoup(r.text, "html.parser")
+    for tag in soup(["script", "style", "nav", "header", "footer"]):
+        tag.decompose()
+    text = soup.get_text("\n")
+    saw_eof = bool(re.search(r"NOTHING\s+FOLLOWS", text, re.I))
+    raw_rows = parse_pdf_text(text, passed)
+    # HTML pages contain nav/footer lines like "2024 National Summit" or "1973 Constitutions...".
+    # Keep only "ALL-CAPS SURNAME, Firstname" rows (allowing hyphens, en/em-dashes, spaces, apostrophes, periods).
+    surname_re = re.compile(r"^[A-ZÑÁÉÍÓÚÜ][A-ZÑÁÉÍÓÚÜ'’.,\s\-–—]{0,60},\s*[A-Za-zÑñÁÉÍÓÚÜ]")
+    filtered = {k: v for k, v in raw_rows.items() if "," in v and surname_re.match(v)}
+    # Keep contiguous numbering from row 1 (allows a small gap of up to 2, drops distant footer years like 1973/2024).
+    rows: dict[int, str] = {}
+    if 1 in filtered or (filtered and min(filtered) <= 3):
+        last_k = 0
+        for k in sorted(filtered):
+            if last_k == 0 or k - last_k <= 3:
+                rows[k] = filtered[k]
+                last_k = k
+            else:
+                break
+    else:
+        rows = filtered
+    comma_rows = len(rows)
+    if len(rows) < 10 and comma_rows < 5:
+        return {"ok": False, "stage": "html", "mode": "not_passers_html", "reason": f"Only {len(rows)} rows found on HTML page.", "download_sec": round(t_dl, 2)}
+    audit = audit_rows(rows, passed, saw_eof)
+    ok = is_complete(rows, passed) if passed else (len(rows) >= 10 and comma_rows >= int(len(rows) * 0.8))
+    return {
+        "ok": ok,
+        "stage": "html",
+        "mode": "exact" if ok else "partial",
+        "download_sec": round(t_dl, 2),
+        "total_sec": round(time.perf_counter() - t0, 2),
+        "audit": audit,
+        "rows": rows,
+    }
 
 
 def run_stage1_pdf(url: str, passed: int | None = None, timeout: int = 60, save_pdf: str = "") -> dict:
@@ -681,6 +735,11 @@ def run_commando(
     total_shards: int = 1,
     save_pdf: str = "",
 ) -> dict:
+    is_pdf_like = bool(re.search(r"\.pdf(?:\?|$)|drive\.google\.com|docs\.google\.com", url, re.I))
+    if stage == "html" or (stage == "auto" and not is_pdf_like):
+        res0 = run_stage0_html(url, passed=passed, timeout=timeout)
+        if stage == "html" or res0.get("ok") or res0.get("mode") == "partial":
+            return res0
     if stage in ("auto", "pdf"):
         res1 = run_stage1_pdf(url, passed=passed, timeout=timeout, save_pdf=save_pdf)
         if stage == "pdf" or res1.get("ok") or res1.get("mode") in ("scanned", "partial"):
@@ -708,7 +767,7 @@ def main() -> int:
         type=int,
         default=int(os.environ["PASSED"]) if os.environ.get("PASSED", "").isdigit() else None,
     )
-    parser.add_argument("--stage", choices=("auto", "pdf", "dom"), default="auto")
+    parser.add_argument("--stage", choices=("auto", "html", "pdf", "dom"), default="auto")
     parser.add_argument("--out", default=os.environ.get("OUT_FILE", "work/sc_commando_exact.json"))
     parser.add_argument("--save-pdf", default=os.environ.get("SAVE_PDF", ""))
     parser.add_argument("--timeout", type=int, default=60)
