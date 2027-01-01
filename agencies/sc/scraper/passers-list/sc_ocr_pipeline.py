@@ -20,7 +20,7 @@ import time
 from datetime import datetime, timezone
 from multiprocessing import Pool
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import pdfplumber
 import pypdfium2 as pdfium
@@ -529,15 +529,21 @@ def _is_topnotcher_person(name: str) -> bool:
 
 def _split_name_and_school(rest: str) -> tuple[str, str]:
     rest = re.sub(r"\s+", " ", str(rest or "")).strip()
+    # Clean stray OCR punctuation/symbols before surname (e.g., "= YAP, ..." or "© GONZALES, ...")
+    rest = re.sub(r"^[=\-–—|©•·*.:]+\s*", "", rest).strip()
+    # Check full-school parens first ONLY when the parenthetical itself contains a school keyword
+    # (so "... UNIVERSITY OF SANTO TOMAS (Manila)" is not mistakenly split at "(Manila)").
     paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
+    if paren and _SCHOOL_WORD_RE.search(paren.group(2)):
+        return paren.group(1), paren.group(2)
+    sm = _SCHOOL_START_RE.search(rest)
+    if sm and "," in rest[: sm.start()]:
+        return rest[: sm.start()], sm.group(1)
     if paren:
         return paren.group(1), paren.group(2)
     if re.search(r"\s[-–|]\s", rest):
         parts = re.split(r"\s[-–|]\s", rest, maxsplit=1)
         return parts[0], parts[1]
-    sm = _SCHOOL_START_RE.search(rest)
-    if sm and "," in rest[: sm.start()]:
-        return rest[: sm.start()], sm.group(1)
     return rest, ""
 
 
@@ -610,9 +616,42 @@ def _parse_topnotcher_table_rows(pdf_path: Path) -> list[dict]:
     return rows
 
 
+def _extract_topnotcher_fields(rest: str) -> tuple[str, str, str]:
+    rating = ""
+    rm = re.search(r"\s*[-–—|:]?\s*(\d{2}\.\d{1,4})\s*%\s*$", rest)
+    if rm:
+        rating = f"{rm.group(1)}%"
+        rest = rest[: rm.start()].strip()
+    else:
+        rest = re.sub(r"\s*[-–—|:]?\s*\d{2}\.\d{1,4}\s*%?\s*$", "", rest).strip()
+
+    rest = re.sub(r"^[=\-–—|©•·*.:]+\s*", "", rest).strip()
+    name = ""
+    school = ""
+    paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
+    if paren and _SCHOOL_WORD_RE.search(paren.group(2)):
+        name, school = paren.group(1), paren.group(2)
+    elif re.search(r"\s{2,}", rest):
+        parts = [p.strip() for p in re.split(r"\s{2,}", rest) if p.strip()]
+        name, school = _split_name_and_school(parts[0])
+        if len(parts) > 1:
+            extra = " ".join(parts[1:])
+            school = f"{school} {extra}".strip() if school else extra
+    else:
+        name, school = _split_name_and_school(rest)
+
+    name = re.sub(r"^[=\-–—|©•·*.:]+\s*", "", name)
+    name = re.sub(r"\s+", " ", name.strip(" -–—|©•·=*,"))
+    school = re.sub(r"\s+", " ", school.strip(" -–—|,"))
+    if school.startswith("(") and school.endswith(")"):
+        school = school[1:-1].strip()
+    elif school.count(")") > school.count("("):
+        school = school.rstrip(")").strip()
+    return name, school, rating
+
+
 def parse_topnotchers_from_text(text: str) -> list[dict]:
-    rows = []
-    seen = set()
+    seq: list[dict] = []
     has_top_heading = bool(_TOP_SECTION_RE.search(text))
     in_top_section = not has_top_heading
     in_school_section = False
@@ -632,8 +671,16 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
         if in_school_section or not in_top_section:
             continue
 
-        mo = re.match(r"^\s*(?:#|Top\s*)?([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,-]?\s+(.+)$", line, re.I)
-        mn = re.match(r"^\s*(?:#|Top\s*)?(\d{1,2})[.):]?\s+(.+)$", line, re.I)
+        mo = re.match(
+            r"^\s*(?:[#|=©•·*]\s*)*(?:Top\s*)?([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,=\-—|©•·*]*\s*(.+)$",
+            line, re.I,
+        )
+        mn = re.match(
+            r"^\s*(?:[#|=©•·*]\s*)*(?:Top\s*)?(\d{1,2})(?:[.):,=\-—|©•·*]+\s*|\s+)(.+)$",
+            line, re.I,
+        )
+        rank: int | None = None
+        rest = ""
         if mo:
             rank = _parse_topnotcher_rank(mo.group(1), is_ordinal=True)
             rest = mo.group(2).strip()
@@ -641,45 +688,43 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
             rank = _parse_topnotcher_rank(mn.group(1), is_ordinal=False)
             rest = mn.group(2).strip()
         else:
+            # Candidate unranked line (e.g. OCR mangled single digit like "4" -> "A" / "©" / missing)
+            cand = re.sub(r"^\s*[A-Za-z0-9#=©•·*|\-—]{0,3}[.):,=\-—|©•·*]*\s*", "", line).strip()
+            name_c, school_c, rating_c = _extract_topnotcher_fields(cand)
+            if _is_topnotcher_person(name_c):
+                seq.append({"rank": None, "name": name_c.upper(), "school": school_c, "rating": rating_c})
             continue
         if rank is None:
             continue
 
-        rating = ""
-        rm = re.search(r"\s*[-–|:]?\s*(\d{2}\.\d{1,4})\s*%\s*$", rest)
-        if rm:
-            rating = f"{rm.group(1)}%"
-            rest = rest[: rm.start()].strip()
-        else:
-            rest = re.sub(r"\s*[-–|:]?\s*\d{2}\.\d{1,4}\s*%?\s*$", "", rest).strip()
-
-        name = ""
-        school = ""
-        paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
-        if paren:
-            name, school = paren.group(1), paren.group(2)
-        elif re.search(r"\s[-–|]\s", rest):
-            parts = re.split(r"\s[-–|]\s", rest, maxsplit=1)
-            name, school = parts[0], parts[1]
-        elif re.search(r"\s{2,}", rest):
-            parts = [p.strip() for p in re.split(r"\s{2,}", rest) if p.strip()]
-            name = parts[0]
-            school = " ".join(parts[1:]) if len(parts) > 1 else ""
-        else:
-            name, school = _split_name_and_school(rest)
-
-        name = re.sub(r"\s+", " ", name.strip(" -–|,"))
-        school = re.sub(r"\s+", " ", school.strip(" -–|(),"))
+        name, school, rating = _extract_topnotcher_fields(rest)
         if not _is_topnotcher_person(name):
             continue
-        key = (rank, name.upper())
+        seq.append({"rank": rank, "name": name.upper(), "school": school, "rating": rating})
+
+    # Recover unranked lines cleanly when sandwiched between consecutive ranks (e.g. #3 -> [missing #4] -> #5)
+    for i, item in enumerate(seq):
+        if item["rank"] is not None:
+            continue
+        prev_r = next((seq[j]["rank"] for j in range(i - 1, -1, -1) if seq[j]["rank"] is not None), None)
+        next_r = next((seq[j]["rank"] for j in range(i + 1, len(seq)) if seq[j]["rank"] is not None), None)
+        if prev_r is not None and next_r is not None and next_r - prev_r == 2:
+            item["rank"] = prev_r + 1
+
+    rows = []
+    seen = set()
+    for item in seq:
+        r = item["rank"]
+        if r is None:
+            continue
+        key = (r, item["name"])
         if key in seen:
             continue
         seen.add(key)
-        item = {"rank": rank, "name": name.upper(), "school": school}
-        if rating:
-            item["rating"] = rating
-        rows.append(item)
+        out_row = {"rank": r, "name": item["name"], "school": item["school"]}
+        if item.get("rating"):
+            out_row["rating"] = item["rating"]
+        rows.append(out_row)
     rows.sort(key=lambda r: r["rank"])
     return rows
 
@@ -714,6 +759,49 @@ def _parse_topnotchers_pdf(pdf_path: Path) -> tuple[list[dict], str, str]:
     if len(text_rows) >= len(table_rows):
         return text_rows, "text", raw_text
     return table_rows, "tables", raw_text
+
+
+def _resolve_topnotchers_source(url: str) -> tuple[bytes | None, str, str]:
+    """Fetch topnotchers_url which may be a PDF OR an HTML page (like Bar 2023) linking to a PDF or listing names.
+
+    Returns (pdf_bytes_or_None, html_text, resolved_pdf_url).
+    """
+    safe_url = validate_url(url)
+    host = (urlparse(safe_url).hostname or "").lower()
+    if "google.com" in host:
+        return download_pdf(safe_url), "", safe_url
+
+    r = requests.get(safe_url, headers=BROWSER_HDR, timeout=90, allow_redirects=True)
+    r.raise_for_status()
+    if r.content[:5] == b"%PDF-":
+        return r.content, "", safe_url
+
+    soup = BeautifulSoup(r.text, "html.parser")
+    skip_re = re.compile(r"(?:access-to-information|saln|foi|privacy|message|performance|school)", re.I)
+    best_pdf = ""
+    best_score = -1
+    for a in soup.find_all("a", href=True):
+        href = urljoin(r.url, a["href"].strip())
+        if not re.search(r"\.pdf(?:\?|$)|drive\.google\.com/file", href, re.I):
+            continue
+        if skip_re.search(href) or skip_re.search(a.get_text(" ", strip=True)):
+            continue
+        txt = f"{a.get_text(' ', strip=True)} {href}".lower()
+        score = 1
+        if any(k in txt for k in ("top", "highest", "rating", "passer", "download pdf")):
+            score += 5
+        if score > best_score:
+            best_score = score
+            best_pdf = href
+    if best_pdf:
+        try:
+            pdf_bytes = download_pdf(best_pdf)
+            return pdf_bytes, r.text, best_pdf
+        except Exception as e:
+            print(f"HTML topnotchers PDF fallback warning: {e}")
+
+    main_node = soup.find("main") or soup.find("article") or soup
+    return None, main_node.get_text("\n"), ""
 
 
 def extract_topnotchers_pdf(pdf_path: Path, slug: str, render_scans: bool = True) -> tuple[list[dict], list[str]]:
@@ -815,11 +903,19 @@ def finalize_release(passers: list[list], method: str, passers_pdf: Path | None)
     topnotchers_rows = list(pr_meta.get("topnotchers") or [])
     topnotchers_scans: list[str] = []
     top_pdf = WORK / "sc_topnotchers.pdf"
+    if top_pdf.exists():
+        top_pdf.unlink()
     if topnotchers_url:
         try:
-            top_pdf.write_bytes(download_pdf(topnotchers_url))
+            pdf_bytes, html_text, _ = _resolve_topnotchers_source(topnotchers_url)
+            if pdf_bytes:
+                top_pdf.write_bytes(pdf_bytes)
+            elif html_text:
+                html_rows = parse_topnotchers_from_text(html_text)
+                if html_rows:
+                    topnotchers_rows = html_rows
         except Exception as e:
-            print(f"Topnotchers PDF warning: {e}")
+            print(f"Topnotchers source warning: {e}")
 
     if DRY_RUN:
         max_n = passers[-1][0] if passers else 0
@@ -946,17 +1042,32 @@ def cmd_topnotchers() -> None:
 
     WORK.mkdir(parents=True, exist_ok=True)
     top_pdf = WORK / "sc_topnotchers_late.pdf"
-    top_pdf.write_bytes(download_pdf(topnotchers_url))
+    if top_pdf.exists():
+        top_pdf.unlink()
+    pdf_bytes, html_text, resolved_pdf_url = _resolve_topnotchers_source(topnotchers_url)
+    if pdf_bytes:
+        top_pdf.write_bytes(pdf_bytes)
+
     if DRY_RUN:
-        rows, method, raw_text = _parse_topnotchers_pdf(top_pdf)
+        if top_pdf.exists():
+            rows, method, raw_text = _parse_topnotchers_pdf(top_pdf)
+            if not rows and html_text:
+                html_rows = parse_topnotchers_from_text(html_text)
+                if html_rows:
+                    rows, method = html_rows, "html"
+        else:
+            rows = parse_topnotchers_from_text(html_text)
+            method, raw_text = "html", html_text
         target_note = slug if slug else "no matching SC-BAR release in data/ yet (preview only)"
         print(f"DRY RUN topnotchers -> target: {target_note}")
+        if resolved_pdf_url and resolved_pdf_url != topnotchers_url:
+            print(f"Resolved PDF from webpage: {resolved_pdf_url}")
         print(f"Extracted {len(rows)} topnotcher(s) via {method}")
         for r in rows:
             school = f" ({r['school']})" if r.get("school") else ""
             rating = f" — {r['rating']}" if r.get("rating") else ""
             print(f"  #{r['rank']} {r['name']}{school}{rating}")
-        if not rows:
+        if raw_text and (not rows or (rows and any(r not in {x["rank"] for x in rows} for r in range(1, max(x["rank"] for x in rows) + 1)))):
             print("RAW TEXT PREVIEW (first 1600 chars):")
             print(raw_text[:1600])
         common.out(slug=slug)
@@ -964,7 +1075,12 @@ def cmd_topnotchers() -> None:
 
     data_file = DATA / f"{slug}.json"
     doc = json.loads(data_file.read_text())
-    rows, scans = extract_topnotchers_pdf(top_pdf, slug)
+    rows: list[dict] = []
+    scans: list[str] = []
+    if top_pdf.exists():
+        rows, scans = extract_topnotchers_pdf(top_pdf, slug)
+    if not rows and html_text:
+        rows = parse_topnotchers_from_text(html_text)
     if rows:
         doc["meta"]["topnotchers"] = rows
     if scans:
