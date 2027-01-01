@@ -40,6 +40,7 @@ HEADERS = {
 }
 TIMEOUT = 25
 PHT = ZoneInfo("Asia/Manila")
+
 ALLOWED_HOSTS = {
     "sc.judiciary.gov.ph",
     "www.sc.judiciary.gov.ph",
@@ -123,11 +124,11 @@ def compile_rules(rules: dict[str, Any] | None = None) -> dict[str, Any]:
         "pass_list": _or_re(r["passers"]["list_roots"]),
         "pass_word": _or_re(r["passers"]["pass_roots"]),
         "pass_exam": _or_re(r["passers"]["exam_roots"]),
-        "pass_block": _or_re(r["passers"]["block_roots"]),
+        "pass_block": _or_re(list(r["passers"]["block_roots"]) + [r"advisor\w*"]),
         "rel_root": re.compile(r"\b(?:" + r["notice_release"]["release_root"] + r")\b", re.I),
         "rel_pair": _or_re(r["notice_release"]["release_pair_roots"]),
         "rel_standalone": _or_re(r["notice_release"]["standalone_roots"]),
-        "rel_notice": re.compile(r"\b(?:" + r["notice_release"]["notice_result_pair"][0] + r")\b", re.I),
+        "rel_notice": re.compile(r"\b(?:" + r["notice_release"]["notice_result_pair"][0] + r"|advisor\w*)\b", re.I),
         "rel_result": re.compile(r"\b(?:" + r["notice_release"]["notice_result_pair"][1] + r")\b", re.I),
         "hub_result": re.compile(r"\b(?:" + r["results_hub"]["result_root"] + r")\b", re.I),
         "hub_exam": _or_re(r["results_hub"]["exam_roots"]),
@@ -146,7 +147,7 @@ def norm_match_text(raw: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", clean_html_text(raw).lower()).strip()
 
 
-def clean_before_anchor(page_html: str, match_start: int, lookback: int = 900) -> str:
+def clean_before_anchor(page_html: str, match_start: int, lookback: int = 3000) -> str:
     raw = page_html[max(0, match_start - lookback) : match_start]
     raw = re.sub(r"^[^<]*>", "", raw)
     return clean_html_text(raw)[-140:]
@@ -213,8 +214,8 @@ RELEASE_SIGNAL_RE = re.compile(
     re.I,
 )
 TRAP_SIGNAL_RE = re.compile(
-    r"\b(?:deadline|filing|application|payment|held\s+on|conducted\s+on|"
-    r"examinations?\s+on|deferred|submitted\s+on)\b",
+    r"\b(?:deadline|filing|application|payment|(?:held|conducted)\s+on|"
+    r"deferred|submitted\s+on)\b",
     re.I,
 )
 WINDOW_RE = re.compile(
@@ -222,7 +223,20 @@ WINDOW_RE = re.compile(
     r"\d{1,2}:\d{2}\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:to|-|–)\s*\d{1,2}:\d{2}\s*(?:a\.?m\.?|p\.?m\.?))?)\b",
     re.I,
 )
-PDF_DATE_RE = re.compile(rf"({MONTHS_RE}\s+\d{{1,2}},\s+20\d\d)", re.I)
+PDF_DATE_RE = re.compile(
+    rf"((?:{MONTHS_RE})\s+\d{{1,2}},\s+20\d\d|\d{{1,2}}\s+(?:{MONTHS_RE})(?:,|\s)\s*20\d\d)",
+    re.I,
+)
+
+
+def _parse_date_iso(raw_date: str) -> str | None:
+    s = re.sub(r"\s+", " ", (raw_date or "").replace(",", " ")).strip()
+    for fmt in ("%B %d %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return None
 
 
 def validate_url(url: str) -> str:
@@ -244,11 +258,34 @@ def fetch_text(url: str, timeout: int = TIMEOUT) -> str:
     return fetch_bytes(url, timeout=timeout).decode("utf-8", errors="replace")
 
 
-def rank_notices_html(page_html: str, base_url: str) -> list[dict[str, Any]]:
+def _row_date_ordinal(page_html: str, link_start: int) -> int:
+    """Read row/post date near a notice link (MM-DD-YYYY, Month D YYYY, or D Month YYYY) so newer notices outrank older ones."""
+    window = clean_html_text(page_html[link_start : link_start + 500] + " " + page_html[max(0, link_start - 300) : link_start])
+    m_num = re.search(r"\b(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])-(20\d\d)\b", window)
+    if m_num:
+        return int(m_num.group(3)) * 10000 + int(m_num.group(1)) * 100 + int(m_num.group(2))
+    m_txt = PDF_DATE_RE.search(window)
+    if m_txt:
+        iso = _parse_date_iso(m_txt.group(1))
+        if iso:
+            return int(iso.replace("-", ""))
+    return 0
+
+
+def _score_notice_candidate(anchor: str, href: str) -> tuple[int, str]:
+    text = norm_match_text(f"{anchor} {href.split('/')[-1]}")
+    if re.search(r"\b(postpon\w*|new date|revis\w*)\b", text):
+        return 3, "primary_update"
+    if (re.search(r"\brelease\w*\b", text) or re.search(r"\badvisor\w*\b", text)) and re.search(r"\bresult\w*\b", text):
+        return 2, "primary"
+    return 1, "fallback"
+
+
+def rank_notices_html(page_html: str, base_url: str, *, inherited_date_ord: int = 0) -> list[dict[str, Any]]:
     compiled = compile_rules()
     candidates: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', page_html, re.I):
+    for dom_idx, m in enumerate(re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', page_html, re.I)):
         href = urllib.parse.urljoin(base_url, html.unescape(m.group(1).strip()))
         if not re.search(r"\.pdf(?:\?|$)", href, re.I) or href in seen:
             continue
@@ -257,16 +294,51 @@ def rank_notices_html(page_html: str, base_url: str) -> list[dict[str, Any]]:
         before = clean_before_anchor(page_html, m.start())
         if classify_link(anchor, before, href, compiled) != "notice_release":
             continue
-        text = norm_match_text(f"{anchor} {href.split('/')[-1]}")
-        if re.search(r"\b(postpon\w*|new date|revis\w*)\b", text):
-            priority, role = 3, "primary_update"
-        elif re.search(r"\brelease\w*\b", text) and re.search(r"\bresult\w*\b", text):
-            priority, role = 2, "primary"
-        else:
-            priority, role = 1, "fallback"
-        candidates.append({"priority": priority, "source_role": role, "title": anchor or before, "url": href})
-    candidates.sort(key=lambda item: item["priority"], reverse=True)
+        priority, role = _score_notice_candidate(anchor, href)
+        date_ord = max(_row_date_ordinal(page_html, m.start()), _row_date_ordinal(href, 0), inherited_date_ord)
+        candidates.append({
+            "priority": priority,
+            "date_ord": date_ord,
+            "dom_idx": dom_idx,
+            "source_role": role,
+            "title": anchor or before,
+            "url": href,
+        })
+    # SC adds newer notices at the bottom of Notices / Bar Bulletins tables; sort by (priority, row date, DOM order) desc.
+    candidates.sort(key=lambda item: (item["priority"], item["date_ord"], item["dom_idx"]), reverse=True)
     return candidates
+
+
+def rank_notice_subpages_html(page_html: str, base_url: str) -> list[dict[str, Any]]:
+    """Find HTML webpages under Notices or Bar Bulletins (e.g. No. 5, S. 2024: 2024 BAR EXAMINATION RESULTS) that embed a notice PDF."""
+    compiled = compile_rules()
+    base_norm = base_url.rstrip("/")
+    pages: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for dom_idx, m in enumerate(re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', page_html, re.I)):
+        raw_href = html.unescape(m.group(1).strip())
+        if not raw_href or raw_href.startswith(("#", "javascript:", "mailto:", "tel:")):
+            continue
+        href = urllib.parse.urljoin(base_url, raw_href)
+        if re.search(r"\.pdf(?:\?|$)", href, re.I) or href.rstrip("/") == base_norm or href in seen:
+            continue
+        try:
+            validate_url(href)
+        except ValueError:
+            continue
+        seen.add(href)
+        anchor = clean_html_text(m.group(2))
+        before = clean_before_anchor(page_html, m.start())
+        kind = classify_link(anchor, before, href, compiled)
+        if kind not in ("notice_release", "results_hub"):
+            continue
+        priority, _ = _score_notice_candidate(anchor, href)
+        if kind == "results_hub" and re.search(r"\bresult\w*\b", norm_match_text(f"{anchor} {href}")):
+            priority = max(priority, 2)
+        date_ord = max(_row_date_ordinal(page_html, m.start()), _row_date_ordinal(href, 0))
+        pages.append({"priority": priority, "date_ord": date_ord, "dom_idx": dom_idx, "title": anchor or before, "url": href})
+    pages.sort(key=lambda item: (item["priority"], item["date_ord"], item["dom_idx"]), reverse=True)
+    return pages
 
 
 def extract_pdf_text_fast(pdf_bytes: bytes) -> str:
@@ -335,6 +407,8 @@ def extract_release_date_auto(text: str) -> dict[str, Any]:
     cleaned = re.sub(r"\s+", " ", text or "").strip()
     if not cleaned:
         return {"expected_release_date": None, "date_confidence": "none", "matched_keyword": None, "evidence": None, "candidates": []}
+    first_header_match = PDF_DATE_RE.search(cleaned[:600])
+    header_iso = _parse_date_iso(first_header_match.group(1)) if first_header_match else None
     sentences = re.split(r"(?<=[.!?])\s+|\s+(?=(?:NOTE|REMINDER|VENUE|GUIDELINES):)", cleaned)
     scored: list[dict[str, Any]] = []
     for sent in sentences:
@@ -342,28 +416,37 @@ def extract_release_date_auto(text: str) -> dict[str, Any]:
         if not kw:
             continue
         for dm in PDF_DATE_RE.finditer(sent):
-            try:
-                iso_date = datetime.strptime(dm.group(1), "%B %d, %Y").strftime("%Y-%m-%d")
-            except ValueError:
+            iso_date = _parse_date_iso(dm.group(1))
+            if not iso_date:
                 continue
+            pre_ctx = sent[max(0, dm.start() - 65) : dm.start()]
+            post_ctx = sent[dm.end() : dm.end() + 40]
             score = 10
             if re.search(r"release\w*\s+(?:of\s+)?(?:the\s+)?results?", sent, re.I):
                 score += 6
-            if re.search(r"\b(?:afternoon|12:00|p\.?m\.?)\b", sent, re.I):
+            if re.search(r"\b(?:afternoon|12:00|p\.?m\.?)\b", pre_ctx + " " + post_ctx, re.I):
                 score += 3
-            if TRAP_SIGNAL_RE.search(sent):
+            if TRAP_SIGNAL_RE.search(pre_ctx):
                 score -= 8
             if re.search(r"\b(?:postpon\w*|new date|revis\w*)\b", sent, re.I):
+                score += 4
+            # Penalize header issue dates ("NOTICE December 9, 2026") and reward target release prepositions ("on the afternoon of January 8, 2027").
+            if re.search(r"\b(?:NOTICE|DATE[D]?|MANILA)\s*[,:-]?\s*$", pre_ctx, re.I):
+                score -= 12
+            if re.search(r"\b(?:on(?:\s+the\s+(?:morning|afternoon|evening)\s+of)?|by|until|to|scheduled\s+(?:for|on)|set\s+(?:for|on)|new\s+date(?:\s+of)?|(?:morning|afternoon|evening)\s+of)\s*$", pre_ctx, re.I):
+                score += 10
+            elif RELEASE_SIGNAL_RE.search(pre_ctx):
+                score += 4
+            if re.match(r"\s*\((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\)", post_ctx, re.I):
+                score += 2
+            if header_iso and iso_date > header_iso:
                 score += 4
             scored.append({"score": score, "date": iso_date, "keyword": kw.group(0), "evidence": sent[:180]})
     if not scored:
         fallback = PDF_DATE_RE.search(cleaned)
         if not fallback:
             return {"expected_release_date": None, "date_confidence": "none", "matched_keyword": None, "evidence": None, "candidates": []}
-        try:
-            iso = datetime.strptime(fallback.group(1), "%B %d, %Y").strftime("%Y-%m-%d")
-        except ValueError:
-            iso = None
+        iso = _parse_date_iso(fallback.group(1))
         return {"expected_release_date": iso, "date_confidence": "low" if iso else "none", "matched_keyword": None, "evidence": cleaned[:180], "candidates": []}
     scored.sort(key=lambda item: item["score"], reverse=True)
     best = scored[0]
@@ -388,6 +471,21 @@ def parse_notice_schedule(text: str) -> dict[str, Any]:
 def inspect_microsite_notices(microsite_url: str, allow_ocr: bool = True) -> dict[str, Any]:
     page_html = fetch_text(microsite_url)
     ranked = rank_notices_html(page_html, microsite_url)
+    # Also inspect up to 2 newest HTML notice/bulletin/results pages (e.g., Bar Bulletin No. 5 embedding BAR-RESULTS-ADVISORY.pdf).
+    seen_pdf_urls = {r["url"] for r in ranked}
+    for sub in rank_notice_subpages_html(page_html, microsite_url)[:2]:
+        try:
+            sub_html = fetch_text(sub["url"])
+            for cand in rank_notices_html(sub_html, sub["url"], inherited_date_ord=sub.get("date_ord", 0)):
+                if cand["url"] not in seen_pdf_urls:
+                    seen_pdf_urls.add(cand["url"])
+                    ranked.append(cand)
+        except Exception:
+            continue
+    ranked.sort(key=lambda item: (item["priority"], item["date_ord"], item["dom_idx"]), reverse=True)
+    for item in ranked:
+        item.pop("date_ord", None)
+        item.pop("dom_idx", None)
     if not ranked:
         return {"microsite_url": microsite_url, "matched": False, "reason": "No release notice PDF found on microsite."}
     chosen = ranked[0]
