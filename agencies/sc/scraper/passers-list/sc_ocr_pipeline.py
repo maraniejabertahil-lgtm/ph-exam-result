@@ -7,6 +7,7 @@ Commands:
   run               OCR fallback when sc_commando.py detects a scanned image PDF (mode=scanned)
   topnotchers       Attach late Top 20 / Top 10 PDF to the newest matching SC-BAR release
 """
+
 from __future__ import annotations
 
 import html as html_lib
@@ -30,6 +31,7 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "processor"))
+
 from agency_switch import is_enabled  # noqa: E402
 import common  # noqa: E402
 
@@ -105,11 +107,11 @@ def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
     gray = img.convert("L")
     w, h = gray.size
     px = gray.load()
-
     # Scan lower body (30%..85%) so Page 1 centered seals/titles do not hide the column gutter.
     y0, y1 = int(h * 0.30), int(h * 0.85)
     rows_sampled = max(1, (y1 - y0 + 2) // 3)
     speck_tol = max(2, int(rows_sampled * 0.015))
+
     col_ink = []
     for x in range(w):
         dark = 0
@@ -246,6 +248,7 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             continue
         if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
             continue
+
         m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
         has_punct = bool(m and re.search(r"[.):]", m.group(2)))
         if m and (re.search(r"\d", m.group(1)) or (has_punct and len(m.group(1)) >= 2)):
@@ -254,6 +257,7 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             if num_s.isdigit() and len(name) >= 5 and "," in name and not NON_NAME_RE.search(name):
                 seq.append([int(num_s), name])
                 continue
+
         # Handle OCR misreading "1." as "I." / "l." or an unnumbered line
         stripped = re.sub(r"^[lI|!]{1,3}[.)]\s+", "", s)
         cand = _sc_restore_comma(stripped)
@@ -443,7 +447,7 @@ _OCR_DIGIT_MAP = str.maketrans({
 _SCHOOL_WORD_RE = re.compile(
     r"\b(?:UNIVERSITY|COLLEGE|COLLEGES|LAW\s+SCHOOL|SCHOOL\s+OF|INSTITUTE|"
     r"EDUCATIONAL|FOUNDATION|ACADEMY|SEMINARY|PAMANTASAN|ATENEO|DE\s+LA\s+SALLE|"
-    r"SAN\s+BEDA|FAR\s+EASTERN|SAINT\s+LOUIS|SAN\s+SEBASTIAN|SAN\s+CARLOS|"
+    r"SAN\s+BEDA|FAR\s+EASTERN|SAINT\s+[A-Z]+|ST\.?\s+[A-Z]+|SAN\s+SEBASTIAN|SAN\s+CARLOS|AQUINAS|UST[-–\s]+LEGAZPI|"
     r"LYCEUM|POLYTECHNIC|POLYTECHNICAL|BUKIDNON\s+STATE|WEST\s+VISAYAS|"
     r"NORTH\s+EASTERN|EASTERN\s+VISAYAS|NOTRE\s+DAME|JOSE\s+MARIA|JOSE\s+RIZAL|"
     r"TOMAS\s+CLAUDIO|WESTERN\s+LEYTE|LEYTE\s+COLLEGES|FATHER\s+SATURNINO|"
@@ -458,7 +462,8 @@ _SCHOOL_WORD_RE = re.compile(
 
 _SCHOOL_START_RE = re.compile(
     r"\s+((?:UNIVERSITY\s+OF|ATENEO\s+DE|DE\s+LA\s+SALLE|SAN\s+BEDA|"
-    r"ARELLANO\s+UNIVERSITY|FAR\s+EASTERN|SAINT\s+[A-Z]|ST\.?\s+[A-Z]|"
+    r"ARELLANO\s+UNIVERSITY|FAR\s+EASTERN|SAINT\s+[A-Z]+|ST\.?\s+[A-Z]+|"
+    r"AQUINAS(?:[-–\s]+UST)?(?:[-–\s]+LEGAZPI)?|UST[-–\s]+LEGAZPI|"
     r"SAN\s+(?:CARLOS|JOSE|SEBASTIAN|AGUSTIN|PEDRO)|LYCEUM|PAMANTASAN|"
     r"POLYTECHNIC(?:AL)?|BUKIDNON\s+STATE|WEST\s+VISAYAS|NORTH\s+EASTERN|"
     r"EASTERN\s+VISAYAS|CENTRAL\s+PHILIPPINE|CENTRAL\s+MINDANAO|"
@@ -580,6 +585,7 @@ def _parse_topnotcher_table_rows(pdf_path: Path) -> list[dict]:
                             rest_cells = [mn.group(2).strip()] + rest_cells
                     if rank is None or not rest_cells:
                         continue
+
                     rating = ""
                     clean_cells = []
                     for c in rest_cells:
@@ -594,6 +600,7 @@ def _parse_topnotcher_table_rows(pdf_path: Path) -> list[dict]:
                                 clean_cells.append(c_no_rate)
                     if not clean_cells:
                         continue
+
                     name = clean_cells[0]
                     school = " ".join(clean_cells[1:]) if len(clean_cells) > 1 else ""
                     if not school:
@@ -688,8 +695,12 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
             rank = _parse_topnotcher_rank(mn.group(1), is_ordinal=False)
             rest = mn.group(2).strip()
         else:
-            # Candidate unranked line (e.g. OCR mangled single digit like "4" -> "A" / "©" / missing)
-            cand = re.sub(r"^\s*[A-Za-z0-9#=©•·*|\-—]{0,3}[.):,=\-—|©•·*]*\s*", "", line).strip()
+            # Candidate unranked line: tied examinee (no rank label) or OCR-mangled 1-char rank like "A." / "A MITRA," / "©"
+            cand = re.sub(
+                r"^\s*(?:[#=©•·*|\-—]+\s*|[A-Za-z0-9][.):,=\-—|©•·*]+\s*|[A-Za-z0-9]\s+(?=[A-ZÑ]{2,},))",
+                "",
+                line,
+            ).strip()
             name_c, school_c, rating_c = _extract_topnotcher_fields(cand)
             if _is_topnotcher_person(name_c):
                 seq.append({"rank": None, "name": name_c.upper(), "school": school_c, "rating": rating_c})
@@ -702,14 +713,24 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
             continue
         seq.append({"rank": rank, "name": name.upper(), "school": school, "rating": rating})
 
-    # Recover unranked lines cleanly when sandwiched between consecutive ranks (e.g. #3 -> [missing #4] -> #5)
+    # Recover unranked lines when:
+    #   - sandwiched between rank R and R+2 (OCR dropped R+1, e.g. #3 -> [missing #4] -> #5), OR
+    #   - tied at rank R between R and R+1 (SC lists tied examinees without repeating "8th Place" / "10th Place")
     for i, item in enumerate(seq):
         if item["rank"] is not None:
             continue
-        prev_r = next((seq[j]["rank"] for j in range(i - 1, -1, -1) if seq[j]["rank"] is not None), None)
-        next_r = next((seq[j]["rank"] for j in range(i + 1, len(seq)) if seq[j]["rank"] is not None), None)
-        if prev_r is not None and next_r is not None and next_r - prev_r == 2:
+        prev_item = next((seq[j] for j in range(i - 1, -1, -1) if seq[j]["rank"] is not None), None)
+        next_item = next((seq[j] for j in range(i + 1, len(seq)) if seq[j]["rank"] is not None), None)
+        if not prev_item:
+            continue
+        prev_r = prev_item["rank"]
+        next_r = next_item["rank"] if next_item else None
+        if next_r is not None and next_r - prev_r == 2:
             item["rank"] = prev_r + 1
+        elif (next_r is not None and next_r - prev_r == 1) or (
+            next_r is None and prev_item.get("rating") and item.get("rating") == prev_item.get("rating")
+        ):
+            item["rank"] = prev_r
 
     rows = []
     seen = set()
@@ -770,7 +791,6 @@ def _resolve_topnotchers_source(url: str) -> tuple[bytes | None, str, str]:
     host = (urlparse(safe_url).hostname or "").lower()
     if "google.com" in host:
         return download_pdf(safe_url), "", safe_url
-
     r = requests.get(safe_url, headers=BROWSER_HDR, timeout=90, allow_redirects=True)
     r.raise_for_status()
     if r.content[:5] == b"%PDF-":
@@ -819,8 +839,8 @@ def fetch_press_release_meta(url: str) -> dict:
     soup = BeautifulSoup(r.text, "html.parser")
     title = html_lib.unescape((soup.title.string or "").split("|")[0].split("– Supreme Court")[0].strip())
     body = re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
-
     out: dict = {"title": title}
+
     m = re.search(r"([\d,]+)\s+out\s+of\s+([\d,]+)\s+(?:examinees?\s+)?passed", body, re.I)
     if m:
         out["passed"] = int(m.group(1).replace(",", ""))
@@ -932,6 +952,7 @@ def finalize_release(passers: list[list], method: str, passers_pdf: Path | None)
     scans_dir = SCANS / slug
     if scans_dir.exists():
         shutil.rmtree(scans_dir)
+
     name_scans: list[str] = []
     if passers_pdf and passers_pdf.exists():
         name_scans = render_pdf_scans(passers_pdf, slug, "names", dpi=130)
