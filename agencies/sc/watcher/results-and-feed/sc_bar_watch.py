@@ -47,6 +47,7 @@ STATE_FILE = ROOT / "data" / "sc_bar_seen.json"
 TIMEOUT = 15
 BAR_MATTERS_URL = "https://sc.judiciary.gov.ph/bar-matters/"
 SC_FEED_URL = "https://sc.judiciary.gov.ph/feed/"
+MAX_HUB_HOPS = 6
 
 
 def norm_url(url: str) -> str:
@@ -58,6 +59,16 @@ def norm_url(url: str) -> str:
     keep = [(k, qs[k][0]) for k in ("p", "id", "page_id") if k in qs and qs[k]]
     path = re.sub(r"^/index\.php(?=/)", "", p.path, flags=re.I).rstrip("/") or "/"
     return urllib.parse.urlunsplit((p.scheme.lower() or "https", host, path, urllib.parse.urlencode(keep), ""))
+
+
+def _is_sc_html_hub(url: str) -> bool:
+    p = urllib.parse.urlsplit(url)
+    host = p.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    if host != "sc.judiciary.gov.ph":
+        return False
+    return not bool(re.search(r"\.pdf(?:\?|$)", url, re.I))
 
 
 def fetch(url: str) -> str:
@@ -113,6 +124,44 @@ def scan_page(url: str, compiled: dict) -> list[dict]:
         title = (anchor if anchor and anchor.lower() not in compiled["generic_buttons"] else before) or Path(urllib.parse.urlsplit(href).path).name
         items.append({"kind": kind, "title": title[:160], "url": u, "raw_url": href})
     return items
+
+
+def _follow_results_hubs(
+    label: str,
+    primary_url: str,
+    got: list[dict],
+    compiled: dict,
+    *,
+    dry_run: bool = False,
+) -> list[dict]:
+    """Follow HTML results_hub pages 1 hop to catch nested PDFs (e.g. Bar Bulletin -> Advisory/Top 20)."""
+    extra: list[dict] = []
+    visited: set[str] = {norm_url(primary_url)}
+    hub_count = 0
+    for g in got:
+        if g.get("kind") != "results_hub":
+            continue
+        if hub_count >= MAX_HUB_HOPS:
+            break
+        hub_url = g["raw_url"]
+        hub_norm = g["url"]
+        if hub_norm in visited or not _is_sc_html_hub(hub_url):
+            continue
+        visited.add(hub_norm)
+        hub_count += 1
+        try:
+            hub_got = [h for h in scan_page(hub_url, compiled) if h["kind"] != "results_hub"]
+            hub_by_kind: dict[str, int] = {}
+            for h in hub_got:
+                hub_by_kind[h["kind"]] = hub_by_kind.get(h["kind"], 0) + 1
+            print(f"[{label} hub] {len(hub_got)} item(s) from {hub_url}: {hub_by_kind}")
+            if dry_run:
+                for h in hub_got[:8]:
+                    print(f"      - [{h['kind']}] {h['title'][:75]} -> {h['raw_url']}")
+            extra.extend(hub_got)
+        except Exception as e:
+            print(f"[{label} hub] WARNING ({hub_url}): {e}")
+    return extra
 
 
 def parse_rss_fallback(compiled: dict) -> list[dict]:
@@ -179,7 +228,7 @@ def _run_single_pass(
     primary_failed = False
     has_passer_hit = False
 
-    # 1. PRIMARY sources first
+    # 1. PRIMARY sources first (with 1-hop results_hub follow-up)
     for label, url in microsites:
         try:
             notice = inspect_microsite_notices(url, allow_ocr=allow_notice_ocr)
@@ -208,6 +257,12 @@ def _run_single_pass(
                 for g in got[:8]:
                     print(f"   - [{g['kind']}] {g['title'][:75]} -> {g['raw_url']}")
             items.extend(got)
+
+            hub_extra = _follow_results_hubs(label, url, got, compiled, dry_run=dry_run)
+            for h in hub_extra:
+                if h["kind"] in ("passers_pdf", "passers_html"):
+                    has_passer_hit = True
+            items.extend(hub_extra)
         except Exception as e:
             primary_failed = True
             print(f"[{label}] WARNING: {e}")
@@ -302,7 +357,11 @@ def main() -> None:
             except Exception as e:
                 print(f"[{label} notice] WARNING: {e}")
             try:
-                for x in scan_page(url, compiled):
+                got = scan_page(url, compiled)
+                hub_extra = _follow_results_hubs(label, url, got, compiled, dry_run=dry_run)
+                for x in [*got, *hub_extra]:
+                    if x["url"] in baseline:
+                        continue
                     is_pdf = bool(re.search(r"\.pdf(?:\?|$)", x["url"], re.I))
                     head_sig = fetch_head_sig(x["raw_url"]) if is_pdf else None
                     sha = fetch_sha256(x["raw_url"]) if is_pdf else None
