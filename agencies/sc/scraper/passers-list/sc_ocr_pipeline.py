@@ -7,7 +7,6 @@ Commands:
   run               OCR fallback when sc_commando.py detects a scanned image PDF (mode=scanned)
   topnotchers       Attach late Top 20 / Top 10 PDF to the newest matching SC-BAR release
 """
-
 from __future__ import annotations
 
 import html as html_lib
@@ -106,6 +105,7 @@ def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
     gray = img.convert("L")
     w, h = gray.size
     px = gray.load()
+
     # Scan lower body (30%..85%) so Page 1 centered seals/titles do not hide the column gutter.
     y0, y1 = int(h * 0.30), int(h * 0.85)
     rows_sampled = max(1, (y1 - y0 + 2) // 3)
@@ -431,25 +431,231 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
     print(f"crop_index ({slug}): {len(rows)} rows indexed")
 
 
+_OCR_DIGIT_MAP = str.maketrans({
+    "l": "1", "I": "1", "|": "1",
+    "Z": "2", "z": "2",
+    "S": "5", "s": "5",
+    "G": "6",
+    "B": "8",
+    "O": "0", "o": "0",
+})
+
+_SCHOOL_WORD_RE = re.compile(
+    r"\b(?:UNIVERSITY|COLLEGE|COLLEGES|LAW\s+SCHOOL|SCHOOL\s+OF|INSTITUTE|"
+    r"EDUCATIONAL|FOUNDATION|ACADEMY|SEMINARY|PAMANTASAN|ATENEO|DE\s+LA\s+SALLE|"
+    r"SAN\s+BEDA|FAR\s+EASTERN|SAINT\s+LOUIS|SAN\s+SEBASTIAN|SAN\s+CARLOS|"
+    r"LYCEUM|POLYTECHNIC|POLYTECHNICAL|BUKIDNON\s+STATE|WEST\s+VISAYAS|"
+    r"NORTH\s+EASTERN|EASTERN\s+VISAYAS|NOTRE\s+DAME|JOSE\s+MARIA|JOSE\s+RIZAL|"
+    r"TOMAS\s+CLAUDIO|WESTERN\s+LEYTE|LEYTE\s+COLLEGES|FATHER\s+SATURNINO|"
+    r"DR\.?\s*V\.?\s*ORESTES|THE\s+COLLEGE|FERNANDEZ\s+COLLEGE|HARVARDIAN|"
+    r"SILLIMAN|XAVIER|MINDANAO\s+STATE|ARELLANO|ADAMSON|MAPUA|NEW\s+ERA|"
+    r"CENTRAL\s+PHILIPPINE|HOLY\s+ANGEL|OUR\s+LADY|SOUTHWESTERN|COR\s+JESU|"
+    r"ANGELES\s+UNIVERSITY|EMILIO\s+AGUINALDO|WESLEYAN|LICEO\s+DE|"
+    r"LA\s+CONSOLACION|DIVINE\s+WORD|SAN\s+JOSE|LA\s+SALETTE|UNIVERSITY\s+OF|"
+    r"INCORPORATED|INC\.)\b",
+    re.I,
+)
+
+_SCHOOL_START_RE = re.compile(
+    r"\s+((?:UNIVERSITY\s+OF|ATENEO\s+DE|DE\s+LA\s+SALLE|SAN\s+BEDA|"
+    r"ARELLANO\s+UNIVERSITY|FAR\s+EASTERN|SAINT\s+[A-Z]|ST\.?\s+[A-Z]|"
+    r"SAN\s+(?:CARLOS|JOSE|SEBASTIAN|AGUSTIN|PEDRO)|LYCEUM|PAMANTASAN|"
+    r"POLYTECHNIC(?:AL)?|BUKIDNON\s+STATE|WEST\s+VISAYAS|NORTH\s+EASTERN|"
+    r"EASTERN\s+VISAYAS|CENTRAL\s+PHILIPPINE|CENTRAL\s+MINDANAO|"
+    r"MINDANAO\s+STATE|WESTERN\s+MINDANAO|NOTRE\s+DAME|JOSE\s+(?:MARIA|RIZAL)|"
+    r"SILLIMAN|XAVIER|ADAMSON|MAPUA|NEW\s+ERA|HOLY\s+ANGEL|OUR\s+LADY|"
+    r"SOUTHWESTERN|COR\s+JESU|ANGELES\s+UNIVERSITY|EMILIO\s+AGUINALDO|"
+    r"WESLEYAN|LICEO\s+DE|LA\s+CONSOLACION|DIVINE\s+WORD|FOUNDATION\s+UNIVERSITY|"
+    r"DR\.?\s*V\.?\s*ORESTES|FATHER\s+SATURNINO|TARLAC\s+STATE|BULACAN\s+STATE|"
+    r"CAVITE\s+STATE|BATANGAS\s+STATE|BICOL\s+UNIVERSITY|PALAWAN\s+STATE|"
+    r"MARIANO\s+MARCOS|ISABELA\s+STATE|CAGAYAN\s+STATE|NUEVA\s+ECIJA|"
+    r"PANGASINAN\s+STATE|BENGUET\s+STATE|DON\s+(?:HONORIO|MARIANO)|"
+    r"CEBU\s+NORMAL|SAMAR\s+STATE|CAPIZ\s+STATE|AKLAN\s+STATE|BOHOL\s+ISLAND|"
+    r"CARAGA\s+STATE|NEGROS\s+ORIENTAL|PARTIDO\s+STATE|VISAYAS\s+STATE|"
+    r"WESTERN\s+LEYTE|SOUTHERN\s+LEYTE|LEYTE\s+COLLEGES|TOMAS\s+CLAUDIO|"
+    r"FERNANDEZ\s+COLLEGE|MANUEL\s+L\.?\s*QUEZON|SYSTEMS\s+PLUS|"
+    r"UNIVERSITY\s+COLLEGE)\b.*)$",
+    re.I,
+)
+
+_TOP_SECTION_RE = re.compile(
+    r"\b(?:TEN|TWENTY|10|20)\s+HIGHEST\s+RATINGS?\b|"
+    r"\bTOP\s*(?:TEN|TWENTY|10|20)\b(?!\s+PERFORMING)|"
+    r"\bHIGHEST\s+(?:RATINGS?|SCORES?|AVERAGES?)\b|"
+    r"\bTOPNOTCHERS?\b",
+    re.I,
+)
+
+_SCHOOL_SECTION_RE = re.compile(
+    r"\bTOP\s+PERFORMING\s+(?:LAW\s+)?SCHOOLS?\b|"
+    r"\bPERFORMANCE\s+OF\s+(?:LAW\s+)?SCHOOLS?\b|"
+    r"\bLAW\s+SCHOOLS?\s+WITH\b|"
+    r"\bSCHOOLS?\s+WITH\s+(?:\d+|MORE|AT\s+LEAST|FIRST[-\s]TIME)|"
+    r"\bRANKING\s+OF\s+(?:LAW\s+)?SCHOOLS?\b",
+    re.I,
+)
+
+_RATING_RE = re.compile(r"\b(\d{2}\.\d{1,4})\s*%")
+
+
+def _parse_topnotcher_rank(token: str, is_ordinal: bool) -> int | None:
+    s = str(token or "").strip()
+    if is_ordinal:
+        s = s.translate(_OCR_DIGIT_MAP)
+    if not s.isdigit():
+        return None
+    rank = int(s)
+    return rank if 1 <= rank <= 20 else None
+
+
+def _is_topnotcher_person(name: str) -> bool:
+    n = re.sub(r"\s+", " ", str(name or "")).strip(" -–|,")
+    if len(n) < 5 or NON_NAME_RE.search(n):
+        return False
+    # Reject bare percentages or school-only rows (e.g., "UNIVERSITY OF MAKATI 100%")
+    if "%" in n or "," not in n:
+        return False
+    before_comma, after_comma = n.split(",", 1)
+    before_comma = before_comma.strip()
+    after_comma = after_comma.strip(" .")
+    if len(before_comma) < 2 or len(after_comma) < 2:
+        return False
+    if after_comma.upper() in ("INC", "CORP", "LTD", "LLC", "PH", "PHILIPPINES"):
+        return False
+    if _SCHOOL_WORD_RE.search(before_comma):
+        return False
+    return True
+
+
+def _split_name_and_school(rest: str) -> tuple[str, str]:
+    rest = re.sub(r"\s+", " ", str(rest or "")).strip()
+    paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
+    if paren:
+        return paren.group(1), paren.group(2)
+    if re.search(r"\s[-–|]\s", rest):
+        parts = re.split(r"\s[-–|]\s", rest, maxsplit=1)
+        return parts[0], parts[1]
+    sm = _SCHOOL_START_RE.search(rest)
+    if sm and "," in rest[: sm.start()]:
+        return rest[: sm.start()], sm.group(1)
+    return rest, ""
+
+
+def _parse_topnotcher_table_rows(pdf_path: Path) -> list[dict]:
+    rows: list[dict] = []
+    seen: set[tuple[int, str]] = set()
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        for page in pdf.pages:
+            try:
+                tables = page.extract_tables() or []
+            except Exception:
+                continue
+            for tbl in tables:
+                for raw_row in tbl:
+                    cells = [re.sub(r"\s+", " ", str(c or "")).strip() for c in raw_row]
+                    cells = [c for c in cells if c]
+                    if len(cells) < 2:
+                        continue
+                    joined = " ".join(cells)
+                    if _SCHOOL_SECTION_RE.search(joined):
+                        break
+                    rank = None
+                    c0 = cells[0]
+                    mo = re.match(r"^([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,-]?\s*(.*)$", c0, re.I)
+                    mn = re.match(r"^(?:#|Top\s*)?(\d{1,2})[.):]?\s*(.*)$", c0, re.I)
+                    rest_cells = cells[1:]
+                    if mo:
+                        rank = _parse_topnotcher_rank(mo.group(1), is_ordinal=True)
+                        if mo.group(2).strip():
+                            rest_cells = [mo.group(2).strip()] + rest_cells
+                    elif mn:
+                        rank = _parse_topnotcher_rank(mn.group(1), is_ordinal=False)
+                        if mn.group(2).strip():
+                            rest_cells = [mn.group(2).strip()] + rest_cells
+                    if rank is None or not rest_cells:
+                        continue
+                    rating = ""
+                    clean_cells = []
+                    for c in rest_cells:
+                        rm = _RATING_RE.search(c)
+                        if rm and re.fullmatch(r"\d{2}\.\d{1,4}\s*%?", c.strip()):
+                            rating = f"{rm.group(1)}%"
+                        else:
+                            c_no_rate = re.sub(r"\s*\d{2}\.\d{1,4}\s*%\s*$", "", c).strip()
+                            if rm and not rating:
+                                rating = f"{rm.group(1)}%"
+                            if c_no_rate:
+                                clean_cells.append(c_no_rate)
+                    if not clean_cells:
+                        continue
+                    name = clean_cells[0]
+                    school = " ".join(clean_cells[1:]) if len(clean_cells) > 1 else ""
+                    if not school:
+                        name, school = _split_name_and_school(name)
+                    name = re.sub(r"\s+", " ", name.strip(" -–|,"))
+                    school = re.sub(r"\s+", " ", school.strip(" -–|(),"))
+                    if not _is_topnotcher_person(name):
+                        continue
+                    if school and not _SCHOOL_WORD_RE.search(school) and re.fullmatch(r"[\d.,%\s]+", school):
+                        school = ""
+                    key = (rank, name.upper())
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    item = {"rank": rank, "name": name.upper(), "school": school}
+                    if rating:
+                        item["rating"] = rating
+                    rows.append(item)
+    rows.sort(key=lambda r: r["rank"])
+    return rows
+
+
 def parse_topnotchers_from_text(text: str) -> list[dict]:
     rows = []
     seen = set()
+    has_top_heading = bool(_TOP_SECTION_RE.search(text))
+    in_top_section = not has_top_heading
+    in_school_section = False
     for raw in text.splitlines():
         line = raw.strip()
         if not line:
             continue
-        m = re.match(r"^\s*(?:#|Top\s*)?(\d{1,2})[.)]?\s+(.+)$", line, re.I)
-        if not m:
+        if _TOP_SECTION_RE.search(line):
+            in_top_section = True
+            in_school_section = False
             continue
-        rank = int(m.group(1))
-        if not (1 <= rank <= 20):
+        if _SCHOOL_SECTION_RE.search(line):
+            in_school_section = True
+            if has_top_heading:
+                in_top_section = False
             continue
-        rest = m.group(2).strip()
-        rest = re.sub(r"\s*[-–|:]?\s*\d{2}\.\d{1,4}\s*%?\s*$", "", rest).strip()
+        if in_school_section or not in_top_section:
+            continue
+
+        mo = re.match(r"^\s*(?:#|Top\s*)?([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,-]?\s+(.+)$", line, re.I)
+        mn = re.match(r"^\s*(?:#|Top\s*)?(\d{1,2})[.):]?\s+(.+)$", line, re.I)
+        if mo:
+            rank = _parse_topnotcher_rank(mo.group(1), is_ordinal=True)
+            rest = mo.group(2).strip()
+        elif mn:
+            rank = _parse_topnotcher_rank(mn.group(1), is_ordinal=False)
+            rest = mn.group(2).strip()
+        else:
+            continue
+        if rank is None:
+            continue
+
+        rating = ""
+        rm = re.search(r"\s*[-–|:]?\s*(\d{2}\.\d{1,4})\s*%\s*$", rest)
+        if rm:
+            rating = f"{rm.group(1)}%"
+            rest = rest[: rm.start()].strip()
+        else:
+            rest = re.sub(r"\s*[-–|:]?\s*\d{2}\.\d{1,4}\s*%?\s*$", "", rest).strip()
 
         name = ""
         school = ""
-        paren = re.match(r"^(.+?)\s*\(([^()]{3,90})\)\s*$", rest)
+        paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
         if paren:
             name, school = paren.group(1), paren.group(2)
         elif re.search(r"\s[-–|]\s", rest):
@@ -460,17 +666,20 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
             name = parts[0]
             school = " ".join(parts[1:]) if len(parts) > 1 else ""
         else:
-            name = rest
+            name, school = _split_name_and_school(rest)
 
         name = re.sub(r"\s+", " ", name.strip(" -–|,"))
         school = re.sub(r"\s+", " ", school.strip(" -–|(),"))
-        if len(name) < 4 or NON_NAME_RE.search(name):
+        if not _is_topnotcher_person(name):
             continue
         key = (rank, name.upper())
         if key in seen:
             continue
         seen.add(key)
-        rows.append({"rank": rank, "name": name.upper(), "school": school})
+        item = {"rank": rank, "name": name.upper(), "school": school}
+        if rating:
+            item["rating"] = rating
+        rows.append(item)
     rows.sort(key=lambda r: r["rank"])
     return rows
 
@@ -495,10 +704,22 @@ def _read_topnotchers_text(pdf_path: Path) -> str:
     return joined
 
 
+def _parse_topnotchers_pdf(pdf_path: Path) -> tuple[list[dict], str, str]:
+    """Return (rows, method, raw_text)."""
+    table_rows = _parse_topnotcher_table_rows(pdf_path)
+    if len(table_rows) >= 5:
+        return table_rows, "tables", ""
+    raw_text = _read_topnotchers_text(pdf_path)
+    text_rows = parse_topnotchers_from_text(raw_text)
+    if len(text_rows) >= len(table_rows):
+        return text_rows, "text", raw_text
+    return table_rows, "tables", raw_text
+
+
 def extract_topnotchers_pdf(pdf_path: Path, slug: str, render_scans: bool = True) -> tuple[list[dict], list[str]]:
     scans = render_pdf_scans(pdf_path, slug, "topnotchers", dpi=150) if render_scans else []
-    joined = _read_topnotchers_text(pdf_path)
-    return parse_topnotchers_from_text(joined), scans
+    rows, _, _ = _parse_topnotchers_pdf(pdf_path)
+    return rows, scans
 
 
 def fetch_press_release_meta(url: str) -> dict:
@@ -727,17 +948,17 @@ def cmd_topnotchers() -> None:
     top_pdf = WORK / "sc_topnotchers_late.pdf"
     top_pdf.write_bytes(download_pdf(topnotchers_url))
     if DRY_RUN:
-        raw_text = _read_topnotchers_text(top_pdf)
-        rows = parse_topnotchers_from_text(raw_text)
+        rows, method, raw_text = _parse_topnotchers_pdf(top_pdf)
         target_note = slug if slug else "no matching SC-BAR release in data/ yet (preview only)"
         print(f"DRY RUN topnotchers -> target: {target_note}")
-        print(f"Extracted {len(rows)} topnotcher(s)")
+        print(f"Extracted {len(rows)} topnotcher(s) via {method}")
         for r in rows:
             school = f" ({r['school']})" if r.get("school") else ""
-            print(f"  #{r['rank']} {r['name']}{school}")
+            rating = f" — {r['rating']}" if r.get("rating") else ""
+            print(f"  #{r['rank']} {r['name']}{school}{rating}")
         if not rows:
-            print("RAW TEXT PREVIEW (first 800 chars):")
-            print(raw_text[:800])
+            print("RAW TEXT PREVIEW (first 1600 chars):")
+            print(raw_text[:1600])
         common.out(slug=slug)
         return
 
