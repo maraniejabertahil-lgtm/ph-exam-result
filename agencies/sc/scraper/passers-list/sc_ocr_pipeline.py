@@ -1,6 +1,7 @@
 """Standalone SC Bar & Shari'ah Finalizer + Scanned-PDF OCR Fallback.
 
 Lives strictly inside agencies/sc/scraper/passers-list/ (zero mixing with agencies/prc/).
+
 Commands:
   finish-commando   Package rows already extracted by sc_commando.py into data/<slug>.json + scans
   run               OCR fallback when sc_commando.py detects a scanned image PDF (mode=scanned)
@@ -30,7 +31,6 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "processor"))
-
 from agency_switch import is_enabled  # noqa: E402
 import common  # noqa: E402
 
@@ -88,7 +88,6 @@ def download_pdf(url: str) -> bytes:
         if raw and raw[:5] == b"%PDF-":
             return raw
         raise RuntimeError(f"Could not download Google Drive PDF: {url}")
-
     r = requests.get(url, headers=BROWSER_HDR, timeout=90, allow_redirects=True)
     r.raise_for_status()
     if r.content[:5] != b"%PDF-":
@@ -107,12 +106,10 @@ def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
     gray = img.convert("L")
     w, h = gray.size
     px = gray.load()
-
     # Scan lower body (30%..85%) so Page 1 centered seals/titles do not hide the column gutter.
     y0, y1 = int(h * 0.30), int(h * 0.85)
     rows_sampled = max(1, (y1 - y0 + 2) // 3)
     speck_tol = max(2, int(rows_sampled * 0.015))
-
     col_ink = []
     for x in range(w):
         dark = 0
@@ -249,7 +246,6 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             continue
         if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
             continue
-
         m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
         has_punct = bool(m and re.search(r"[.):]", m.group(2)))
         if m and (re.search(r"\d", m.group(1)) or (has_punct and len(m.group(1)) >= 2)):
@@ -258,7 +254,6 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             if num_s.isdigit() and len(name) >= 5 and "," in name and not NON_NAME_RE.search(name):
                 seq.append([int(num_s), name])
                 continue
-
         # Handle OCR misreading "1." as "I." / "l." or an unnumbered line
         stripped = re.sub(r"^[lI|!]{1,3}[.)]\s+", "", s)
         cand = _sc_restore_comma(stripped)
@@ -331,7 +326,6 @@ def ocr_pdf_pages(pdf_path: Path, announced: int | None = None) -> tuple[list[li
     num_pages = len(doc)
     w_pt = float(doc[0].get_size()[0]) if num_pages else 612.0
     doc.close()
-
     dpi = max(140, min(200, int(2200 * 72.0 / max(1.0, w_pt))))
     tasks = [(str(pdf_path), idx, dpi) for idx in range(num_pages)]
     workers = min(os.cpu_count() or 2, 4, max(1, num_pages))
@@ -359,14 +353,12 @@ def render_pdf_scans(pdf_path: Path, slug: str, prefix: str, dpi: int = 130) -> 
     doc = pdfium.PdfDocument(str(pdf_path))
     n_pages = len(doc)
     doc.close()
-
     tasks = []
     rel_paths = []
     for i in range(n_pages):
         fname = f"{prefix}-{i + 1:04d}.webp"
         tasks.append((str(pdf_path), i, str(out_dir / fname), dpi))
         rel_paths.append(f"/scans/{slug}/{fname}")
-
     workers = min(os.cpu_count() or 2, 4, max(1, n_pages))
     with Pool(processes=workers) as pool:
         pool.map(_render_webp_worker, tasks)
@@ -430,7 +422,6 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
     except Exception as e:
         print(f"crop_index skipped ({slug}): {e}")
         return
-
     if not rows:
         return
     (folder / "crop_index.json").write_text(
@@ -484,12 +475,11 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
     return rows
 
 
-def extract_topnotchers_pdf(pdf_path: Path, slug: str) -> tuple[list[dict], list[str]]:
-    scans = render_pdf_scans(pdf_path, slug, "topnotchers", dpi=150)
+def _read_topnotchers_text(pdf_path: Path) -> str:
     text_chunks = []
     with pdfplumber.open(str(pdf_path)) as pdf:
-        for p in pdf.pages:
-            text_chunks.append(p.extract_text() or "")
+        for page in pdf.pages:
+            text_chunks.append(page.extract_text() or "")
     joined = "\n".join(text_chunks).strip()
     if len(joined) < 80:
         _find_tesseract()
@@ -501,7 +491,13 @@ def extract_topnotchers_pdf(pdf_path: Path, slug: str) -> tuple[list[dict], list
                 ocr_parts.append(_ocr_image(pil_img, dpi=200))
         finally:
             doc.close()
-        joined = "\n".join(ocr_parts)
+        joined = "\n".join(ocr_parts).strip()
+    return joined
+
+
+def extract_topnotchers_pdf(pdf_path: Path, slug: str, render_scans: bool = True) -> tuple[list[dict], list[str]]:
+    scans = render_pdf_scans(pdf_path, slug, "topnotchers", dpi=150) if render_scans else []
+    joined = _read_topnotchers_text(pdf_path)
     return parse_topnotchers_from_text(joined), scans
 
 
@@ -563,7 +559,6 @@ def finalize_release(passers: list[list], method: str, passers_pdf: Path | None)
     exam_type = os.environ.get("EXAM_TYPE", "bar").strip().lower()
     if exam_type not in ("bar", "shariah"):
         exam_type = "shariah" if "shari" in exam_type else "bar"
-
     list_url = os.environ.get("LIST_URL", "").strip()
     topnotchers_url = os.environ.get("TOPNOTCHERS_URL", "").strip()
     article_url = os.environ.get("ARTICLE_URL", "").strip()
@@ -654,7 +649,6 @@ def finalize_release(passers: list[list], method: str, passers_pdf: Path | None)
         "topnotchers": topnotchers_rows,
         "topnotchers_scans": topnotchers_scans,
     }
-
     out_file = DATA / f"{slug}.json"
     out_file.write_text(json.dumps({"meta": meta, "passers": passers}, ensure_ascii=False, separators=(",", ":")))
     print(f"Saved {out_file} ({len(passers):,} passers, {len(name_scans)} scan(s), {len(topnotchers_scans)} topnotcher scan(s))")
@@ -672,7 +666,6 @@ def cmd_finish_commando() -> None:
     passers = [[int(k), common.fix_comma(common.clean(v))] for k, v in sorted(row_map.items(), key=lambda x: int(x[0]))]
     if not passers:
         raise RuntimeError("Commando JSON contained 0 passers.")
-
     pdf_file = Path(os.environ.get("SAVE_PDF", "work/sc_passers.pdf"))
     if not pdf_file.exists() and os.environ.get("LIST_URL"):
         try:
@@ -691,7 +684,6 @@ def cmd_run_ocr() -> None:
         raise SystemExit("LIST_URL is required.")
     passed_env = os.environ.get("PASSED", "").strip()
     announced = int(passed_env) if passed_env.isdigit() else None
-
     WORK.mkdir(parents=True, exist_ok=True)
     passers_pdf = WORK / "sc_passers.pdf"
     passers_pdf.write_bytes(download_pdf(list_url))
@@ -703,7 +695,7 @@ def cmd_run_ocr() -> None:
 
 
 def cmd_topnotchers() -> None:
-    if not is_enabled("sc_bar"):
+    if not DRY_RUN and not is_enabled("sc_bar"):
         return
     topnotchers_url = os.environ.get("TOPNOTCHERS_URL", "").strip()
     exam_type = os.environ.get("EXAM_TYPE", "bar").strip().lower()
@@ -725,20 +717,31 @@ def cmd_topnotchers() -> None:
                         candidates.append((m.get("built_at", 0), m["slug"]))
             except Exception:
                 continue
-        if not candidates:
+        if candidates:
+            candidates.sort(reverse=True)
+            slug = candidates[0][1]
+        elif not DRY_RUN:
             raise SystemExit("No matching SC-BAR release in data/ to attach topnotchers.")
-        candidates.sort(reverse=True)
-        slug = candidates[0][1]
 
-    data_file = DATA / f"{slug}.json"
     WORK.mkdir(parents=True, exist_ok=True)
     top_pdf = WORK / "sc_topnotchers_late.pdf"
     top_pdf.write_bytes(download_pdf(topnotchers_url))
     if DRY_RUN:
-        print(f"DRY RUN topnotchers -> would update {slug}")
+        raw_text = _read_topnotchers_text(top_pdf)
+        rows = parse_topnotchers_from_text(raw_text)
+        target_note = slug if slug else "no matching SC-BAR release in data/ yet (preview only)"
+        print(f"DRY RUN topnotchers -> target: {target_note}")
+        print(f"Extracted {len(rows)} topnotcher(s)")
+        for r in rows:
+            school = f" ({r['school']})" if r.get("school") else ""
+            print(f"  #{r['rank']} {r['name']}{school}")
+        if not rows:
+            print("RAW TEXT PREVIEW (first 800 chars):")
+            print(raw_text[:800])
         common.out(slug=slug)
         return
 
+    data_file = DATA / f"{slug}.json"
     doc = json.loads(data_file.read_text())
     rows, scans = extract_topnotchers_pdf(top_pdf, slug)
     if rows:
