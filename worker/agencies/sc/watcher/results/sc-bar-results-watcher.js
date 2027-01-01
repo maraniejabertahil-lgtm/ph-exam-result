@@ -118,6 +118,7 @@ const DEFAULT_SC_RULES = {
       "further notice",
       "revised",
       "procedure\\w*",
+      "advisor\\w*",
     ],
   },
   notice_release: {
@@ -151,7 +152,7 @@ const MON_RE = MONTHS.join("|");
 
 const RELEASED_SIGNAL_RE = /\b(?:results?\s+(?:are|is)\s+(?:now\s+)?out|passers\s+announced|list\s+of\s+successful\s+(?:bar\s+|shari['’]?ah\s+)?examinees|roll\s+of\s+successful|pass(?:ed)?\s+the\s+20\d\d)\b/i;
 const EXPECTED_RELEASE_RE = new RegExp(
-  `(?:release(?:d)?|scheduled\\s+(?:for\\s+)?release|target\\s+release|results?\\s+(?:will|shall)\\s+be\\s+released)\\s+(?:on|by)?\\s*(${MON_RE})\\s+(\\d{1,2})(?:\\s*,\\s*|\\s+)(20\\d\\d)`,
+  `(?:release(?:d)?|scheduled\\s+(?:for\\s+)?release|target\\s+release|results?\\s+(?:will|shall)\\s+(?:publicly\\s+)?be\\s+released|officially\\s+announced)[^.]{0,90}?(?:(${MON_RE})\\s+(\\d{1,2})(?:\\s*,\\s*|\\s+)(20\\d\\d)|(\\d{1,2})\\s+(${MON_RE})(?:\\s*,\\s*|\\s+)(20\\d\\d))`,
   "i"
 );
 const STATS_RE = /([\d,]+)\s+(?:out\s+of\s+([\d,]+)\s+)?(?:examinees?\s+)?passed\b/i;
@@ -202,11 +203,11 @@ function compileRules(raw) {
     passListRe: orWord(p.list_roots),
     passPassRe: orWord(p.pass_roots),
     passExamRe: orWord(p.exam_roots),
-    passBlockRe: orWord(p.block_roots),
+    passBlockRe: orWord([...(p.block_roots || []), "advisor\\w*"]),
     nrReleaseRe: orWord([nr.release_root]),
     nrPairRe: orWord(nr.release_pair_roots),
     nrStandaloneRe: orWord(nr.standalone_roots),
-    nrNoticeRe: orWord([nr.notice_result_pair[0]]),
+    nrNoticeRe: orWord([nr.notice_result_pair[0], "advisor\\w*"]),
     nrResultRe: orWord([nr.notice_result_pair[1]]),
     hubResultRe: orWord([rh.result_root]),
     hubExamRe: orWord(rh.exam_roots),
@@ -433,13 +434,51 @@ async function loadCompiledRules(env) {
   return compileRules(rules);
 }
 
+// Sync notice PDF schedule dates discovered by sc_bar_watch.py (data/sc_bar_seen.json -> _meta.schedules).
+async function syncSchedulesFromRepo(env, state, nowMs) {
+  const repo = repoOf(env.GITHUB_REPO);
+  if (!repo) return false;
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/sc_bar_seen.json`, {
+      headers: { "User-Agent": "ph-exam-result-worker" },
+    });
+    if (!r.ok) return false;
+    const seenDoc = await r.json();
+    const repoSchedules = seenDoc?._meta?.schedules;
+    if (!repoSchedules || typeof repoSchedules !== "object") return false;
+    let dirty = false;
+    state.expected_dates = state.expected_dates || {};
+    for (const [srcUrl, info] of Object.entries(repoSchedules)) {
+      if (!info || !info.expected_release_date) continue;
+      if (!["high", "medium"].includes(String(info.date_confidence || "").toLowerCase())) continue;
+      const examType = detectExamType(srcUrl, srcUrl);
+      const year = detectYear(srcUrl, srcUrl);
+      const cycleKey = `${examType}-${year}`;
+      if (state.released_cycles?.[cycleKey]) continue;
+      const cur = state.expected_dates[examType];
+      if (!cur || cur.date !== info.expected_release_date || cur.year !== year) {
+        state.expected_dates[examType] = {
+          date: info.expected_release_date,
+          year,
+          source: info.pdf_url || srcUrl,
+          updated_at: nowMs,
+        };
+        dirty = true;
+      }
+    }
+    return dirty;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchSc(url) {
   const r = await fetch(url, { headers: SC_HEADERS });
   if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
   return await r.text();
 }
 
-// Extract anchors together with ~900 chars of clean preceding context (handles generic "CLICK HERE" buttons).
+// Extract anchors together with ~3000 chars of clean preceding context (handles Elementor "CLICK HERE" buttons).
 function extractClassifiedLinks(html, baseUrl, compiled) {
   const items = [];
   const seen = new Set();
@@ -468,7 +507,7 @@ function extractClassifiedLinks(html, baseUrl, compiled) {
     if (norm === baseNorm || seen.has(norm)) continue;
 
     const anchorText = cleanText(m[2] || "");
-    const beforeSlice = html.slice(Math.max(0, m.index - 900), m.index);
+    const beforeSlice = html.slice(Math.max(0, m.index - 3000), m.index);
     const beforeText = cleanBeforeAnchor(beforeSlice);
     const cls = classifyLink(anchorText, beforeText, abs, compiled);
     if (!cls) continue;
@@ -548,7 +587,9 @@ function parseScPageDetails(html, pageUrl, compiled = compileRules(DEFAULT_SC_RU
   let expectedDate = null;
   const expMatch = bodyText.match(EXPECTED_RELEASE_RE);
   if (expMatch) {
-    expectedDate = toIsoDate(expMatch[1], expMatch[2], expMatch[3]);
+    expectedDate = expMatch[1]
+      ? toIsoDate(expMatch[1], expMatch[2], expMatch[3])
+      : toIsoDate(expMatch[5], expMatch[4], expMatch[6]);
   }
 
   let passed = null;
@@ -703,6 +744,26 @@ async function runPass(env, state, seen, isPassB, localEvents, compiled) {
   }
 
   const discoveredFollowups = [];
+  // Re-check any already-seen results_hub pages where Passers arrived before Topnotchers (step 4 -> 5 gap).
+  if (!isFirstBoot && !isPassB && state.pending_hubs && typeof state.pending_hubs === "object") {
+    for (const [cKey, hub] of Object.entries(state.pending_hubs)) {
+      if (!hub || !hub.url) continue;
+      if (nowMs - (hub.since || 0) > 14 * 86400 * 1000) {
+        delete state.pending_hubs[cKey];
+        stateDirty = true;
+        continue;
+      }
+      discoveredFollowups.push({
+        kind: "results_hub",
+        title: hub.title || "SC Results Hub",
+        href: hub.url,
+        norm: normUrl(hub.url),
+        isPdf: false,
+        fromPendingHub: true,
+        cycleKey: cKey,
+      });
+    }
+  }
   for (const page of pagesToInspect) {
     const info = parseScPageDetails(page.html, page.url, compiled);
     const cycleKey = `${info.examType}-${info.year}`;
@@ -843,7 +904,7 @@ async function runPass(env, state, seen, isPassB, localEvents, compiled) {
 
   let checkedFollowups = 0;
   for (const n of deduped) {
-    if (seen[n.norm]) continue;
+    if (seen[n.norm] && !n.fromPendingHub) continue;
     if (isFirstBoot) {
       seen[n.norm] = { title: n.title.slice(0, 140), kind: n.kind, first_seen: nowMs };
       seenDirty = true;
@@ -908,12 +969,37 @@ async function runPass(env, state, seen, isPassB, localEvents, compiled) {
           seen[normUrl(det.passersUrl)] = { title: `${det.title} Passers List`, kind: det.passersKind, first_seen: nowMs };
           if (det.topnotchersUrl) {
             seen[normUrl(det.topnotchersUrl)] = { title: `${det.title} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
+            if (state.pending_hubs?.[cycleKey]) delete state.pending_hubs[cycleKey];
+          } else if (n.kind === "results_hub") {
+            state.pending_hubs = state.pending_hubs || {};
+            state.pending_hubs[cycleKey] = { url: n.href, title: det.title.slice(0, 140), since: nowMs };
           }
           state.released_cycles[cycleKey] = true;
           delete state.waiting[det.examType];
           seenDirty = true;
           stateDirty = true;
         }
+      } else if (n.fromPendingHub && det.topnotchersUrl && !seen[normUrl(det.topnotchersUrl)]) {
+        const okDispatched = await dispatchGitHub(env, "sc-bar-topnotchers", {
+          exam_type: det.examType,
+          year: det.year,
+          topnotchers_url: det.topnotchersUrl,
+          article_url: n.href,
+          detected_at: nowMs,
+        });
+        const okTg = await sendTelegramChunks(env, "🏆 SC TOPNOTCHERS DETECTED", [
+          `Exam: ${det.examType === "shariah" ? "Shari'ah Special Bar" : "Philippine Bar"} ${det.year}`,
+          `Topnotchers: ${det.topnotchersUrl}`,
+          `Pipeline triggered: ${okDispatched ? "yes" : "FAILED"}`,
+        ]);
+        if (okDispatched && okTg) {
+          seen[normUrl(det.topnotchersUrl)] = { title: `${det.title} Topnotchers`, kind: "topnotchers", first_seen: nowMs };
+          if (state.pending_hubs?.[cycleKey]) delete state.pending_hubs[cycleKey];
+          seenDirty = true;
+          stateDirty = true;
+        }
+      } else if (n.fromPendingHub) {
+        // Still waiting for Topnotchers on this hub; keep silent until it appears or times out.
       } else {
         if (det.mentionsReleased && !state.released_cycles?.[cycleKey] && !state.waiting?.[det.examType]) {
           state.waiting[det.examType] = { since: nowMs, notice_url: n.href, year: det.year };
@@ -963,8 +1049,10 @@ async function maybeWatchScBar(env) {
   ]);
   const localEvents = [];
 
+  let syncedSchedules = false;
   if (plan.recordSlowTick) {
     state.last_15m_run = nowMs;
+    syncedSchedules = await syncSchedulesFromRepo(env, state, nowMs);
   }
 
   const resA = await runPass(env, state, seen, false, localEvents, compiled);
@@ -975,7 +1063,7 @@ async function maybeWatchScBar(env) {
     );
     await env.KV.put(SEEN_KEY, JSON.stringify(trimmed));
   }
-  if (plan.recordSlowTick || resA.stateDirty) {
+  if (plan.recordSlowTick || syncedSchedules || resA.stateDirty) {
     await env.KV.put(STATE_KEY, JSON.stringify(state));
   }
   if (localEvents.length) {
