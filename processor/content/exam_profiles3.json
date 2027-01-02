@@ -116,4 +116,50 @@
       }
     ],
     "special_note_heading": "Physical Agility Test (PAT) & Medical/Neuro Screening Standards",
-    "special_note_body": "Qualifiers advancing to the Physical Agility Test should train specifically toward official PNPA benchmarks: typically 3 pull-ups (male) or 45-second full-arm hang
+    "special_note_body": "Qualifiers advancing to the Physical Agility Test should train specifically toward official PNPA benchmarks: typically 3 pull-ups (male) or 45-second full-arm hang (female), 25 push-ups in 2 minutes, 40 sit-ups in 2 minutes, 100-meter dash (18s male / 20s female), and a 3-kilometer run (24 min male / 27 min female). Candidates must also satisfy height (minimum 5'2\" male / 5'0\" female unless holding an authorized waiver), healthy Body Mass Index, vision, dental, cardiovascular, and clean neuro-psychiatric screening requirements published strictly on pnpa.edu.ph.",
+    "next_steps": [
+      "Verify your application number and full name on the official pnpa.edu.ph passer advisory, saving your screening-batch schedule and regional venue details.",
+      "Begin structured endurance, pull-up, push-up, sit-up, sprint, and 3-kilometer run conditioning immediately—do not wait until the week before your PAT date.",
+      "Gather complete medical, dental, PSA birth certificate, transcript, NBI/police/barangay clearances, and laboratory requirements listed in your official cadet-screening packet.",
+      "Prepare for the Neuro-Psychiatric evaluation and Panel Interview by practicing honest, composed answers covering motivation for public safety, integrity, and stress resilience.",
+      "Check official pnpa.edu.ph bulletins regularly for venue changes, dress-code rules, prohibited items, and exact reporting times to prevent administrative disqualification."
+    ],
+    "career_paths": [
+      "Commissioned Officer — Philippine National Police (PNP) — entering permanent active service as a Police Lieutenant leading stations, investigations, or tactical units.",
+      "Commissioned Officer — Bureau of Fire Protection (BFP) — commanding municipal fire stations, rescue operations, fire-safety enforcement, and disaster response teams.",
+      "Commissioned Officer — Bureau of Jail Management and Penology (BJMP) — supervising correctional facilities, inmate welfare programs, and custodial security management.",
+      "Public-Safety Specialist & Senior Command Leader — advancing into specialized intelligence, cybercrime, crisis-negotiation, legal-policy, or executive academy roles."
+    ],
+    "retake_advice": "Applicants who miss this written cycle or are deferred during agility or medical screening should verify age, citizenship, and marital-status cutoffs on pnpa.edu.ph right away for the next annual intake. Pinpoint which written cluster—frequently timed Mathematics or abstract reasoning—slowed your finish, and pair daily mock drills with consistent aerobic and bodyweight strength training all year so you enter the next batch ready for both the exam room and Camp General Mariano N. Castañeda.",
+    "faqs": [
+      {
+        "q": "Where can I verify official PNPACAT results and screening schedules?",
+        "a": "Always confirm against official announcements and batch advisories released directly on pnpa.edu.ph rather than unverified social-media posts."
+      },
+      {
+        "q": "Does passing the written PNPACAT guarantee admission as a PNPA cadet?",
+        "a": "No. Written passers must still clear the Physical Agility Test, Medical and Dental Examination, Neuro-Psychiatric screening, background check, and Panel Interview."
+      },
+      {
+        "q": "What degree and rank do PNPA graduates earn?",
+        "a": "Cadets complete a four-year subsidized Bachelor of Science in Public Safety (BSPS) and graduate into permanent Lieutenant officer ranks in the PNP, BFP, or BJMP."
+      },
+      {
+        "q": "What physical exercises are tested in the PNPA Physical Agility Test?",
+        "a": "Standard events typically include pull-ups (male) or full-arm hang (female), 2-minute push-ups, 2-minute sit-ups, 100-meter dash, and a 3-kilometer run—verify exact cycle figures on pnpa.edu.ph."
+      },
+      {
+        "q": "How many items are usually included on the written PNPACAT?",
+        "a": "The written examination typically features 200 items spanning Communication Skills, Logical/Analytical Reasoning, Math & Sciences, General Information, and Values/Service Aptitude."
+      },
+      {
+        "q": "Do PNPA cadets pay tuition during the four-year program?",
+        "a": "No. Admitted cadets are full government scholars receiving tuition coverage, quarters, uniforms, subsistence, and a monthly cadet allowance during academy training."
+      },
+      {
+        "q": "What should I do if my name or birthdate appears incorrectly on the passer list?",
+        "a": "Coordinate directly with the PNPA Admission Committee using your official contact channels on pnpa.edu.ph, bringing your PSA birth certificate and application confirmation."
+      }
+    ]
+  }
+}
