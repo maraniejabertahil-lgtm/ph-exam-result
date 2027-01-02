@@ -549,7 +549,7 @@ def main():
         # List pages: all names (200 per page), one page set per letter, frame on the first all-names page.
         # Only the canonical first page (/<slug>/) goes into sitemap.xml; letter/paginated slices carry noindex, follow.
         scans = m.get("scans") or None
-        for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans, force_noindex=not RESULTS_LIVE):
+        for u in exam_page.write_list_pages(write, head, FOOT, m, rows, scans, force_noindex=not RESULTS_LIVE, all_exams=exams):
             if RESULTS_LIVE and u.count("/") == 2:
                 urls.append(u)
 
@@ -568,7 +568,7 @@ def main():
         write(rpath + "index.html", doc)
         if RESULTS_LIVE and '<meta name="robots" content="noindex' not in doc:
             urls.append("/" + rpath)
-    write("index.html", landing_page(head, FOOT, CFG, exams))
+    write("index.html", landing_page(head, FOOT, CFG, exams, results_live=RESULTS_LIVE))
 
     write("upcoming/index.html", upcoming_page(head, FOOT, INDEX_JS, exams_json, status))
     urls.append("/upcoming/")
