@@ -1,0 +1,272 @@
+{
+  "radiologic-technologists": {
+    "display_name": "Radiologic Technologists",
+    "short_name": "RadTech",
+    "board_name": "Board of Radiologic Technology",
+    "governing_law": "Republic Act No. 7431 (Radiologic Technology Act of 1992)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any subject.",
+    "overview": "Licensed radiologic technologists operate X-ray, computed tomography (CT), magnetic resonance imaging (MRI), fluoroscopy, and related diagnostic imaging equipment under medical supervision. Because imaging safety directly protects patients and staff from unnecessary radiation exposure, PRC administers the Radiologic Technologists Licensure Examination (RTLE) across five core clinical and physics clusters.",
+    "subjects": [
+      {
+        "name": "Radiologic Physics, Equipment & Maintenance",
+        "weight": "20%",
+        "focus": "X-ray production, electricity and magnetism, tube components, preventive maintenance, and quality assurance."
+      },
+      {
+        "name": "Radiation Production, Characteristics & Biological Effects",
+        "weight": "20%",
+        "focus": "Radiation interaction with matter, dosimetry, ALARA principles, shielding, and radiation protection regulations."
+      },
+      {
+        "name": "Radiographic Positioning & Special Procedures",
+        "weight": "20%",
+        "focus": "Routine anatomical projections, contrast media protocols, fluoroscopy, angiography, and portable radiography."
+      },
+      {
+        "name": "Image Processing & Image Quality Evaluation",
+        "weight": "20%",
+        "focus": "Digital radiography (CR/DR), PACS, exposure factors, contrast/sharpness optimization, and troubleshooting artifacts."
+      },
+      {
+        "name": "Radiologic Pathology, Anatomy, Physiology & Ethics",
+        "weight": "20%",
+        "focus": "Cross-sectional anatomy, common pathological findings seen on film, patient care, and R.A. 7431 professional ethics."
+      }
+    ],
+    "next_steps": [
+      "Wait for the PRC online registration schedule announcement before booking an initial registration appointment on LERIS (online.prc.gov.ph).",
+      "Prepare your printed Oath Form, duly accomplished Notice of Admission (if requested), two recent passport-size colored photos with plain white background and name tag, and documentary stamps.",
+      "Attend the scheduled mass oathtaking ceremony (face-to-face or online virtual oathtaking as announced by the Board of Radiologic Technology) prior to receiving your Professional Identification Card (PIC).",
+      "After oathtaking, claim your PRC License ID and Certificate of Registration at your chosen PRC Regional Office.",
+      "Use the PRC Verification of Rating portal (online.prc.gov.ph/Verification) a few days after release to check your individual subject breakdown."
+    ],
+    "career_paths": [
+      "Hospital diagnostic imaging departments (X-ray, CT scan, MRI, mammography, and fluoroscopy units)",
+      "Outpatient diagnostic clinics and industrial health screening centers",
+      "Radiation safety and quality assurance support roles",
+      "Radiologic technology education, clinical supervision, and specialized modality training"
+    ],
+    "faqs": [
+      {
+        "q": "When is the Verification of Rating available after the RadTech results release?",
+        "a": "PRC normally activates online Verification of Rating a few days after releasing the list of passers. You will need the exam name, exam date, application number, full name, and birthdate to view your scores on online.prc.gov.ph."
+      },
+      {
+        "q": "What is the passing score requirement for the Radiologic Technologists board exam?",
+        "a": "Under standard Board of Radiologic Technology rules, an examinee must achieve a general average of at least 75.00% with no single subject rating below 60.00%. Always confirm the latest PRC resolution for any updated guidelines."
+      },
+      {
+        "q": "Can newly licensed RadTech passers work immediately before taking their oath?",
+        "a": "No. Under R.A. 7431 and PRC rules, you must complete your professional oathtaking and register with PRC before lawfully practicing as a Registered Radiologic Technologist (RRT)."
+      },
+      {
+        "q": "What should I bring during initial PRC registration?",
+        "a": "Bring a printed copy of your Oath Form downloaded from LERIS, valid government ID, passport-size colored photos with white background and full name tag, documentary stamps, and the applicable registration fee receipt."
+      },
+      {
+        "q": "Does PRC charge extra to check your name on this page?",
+        "a": "No. Checking results here is completely free. Official issuance of your rating certificate, ID card, and authentication certificates is handled directly by PRC through LERIS."
+      }
+    ]
+  },
+  "nurses": {
+    "display_name": "Nurses",
+    "short_name": "PNLE",
+    "board_name": "Board of Nursing",
+    "governing_law": "Republic Act No. 9173 (Philippine Nursing Act of 2002)",
+    "passing_rule": "General average of 75.00% with no rating below 60.00% in any of the five Nursing Practice tests.",
+    "overview": "Registered Nurses (RNs) form the backbone of Philippine hospitals, rural health units, clinics, and international healthcare staffing. The Philippine Nurses Licensure Examination (PNLE) evaluates clinical judgment, maternal and child health, community nursing, medical-surgical care, and psychiatric nursing across five equal-weight Nursing Practice modules.",
+    "subjects": [
+      {
+        "name": "Nursing Practice I — Community Health Nursing",
+        "weight": "20%",
+        "focus": "Primary health care, epidemiology, public health programs, family nursing, and DOH disease prevention protocols."
+      },
+      {
+        "name": "Nursing Practice II — Care of Healthy/At-Risk Mother and Child",
+        "weight": "20%",
+        "focus": "Obstetrics, prenatal and postpartum care, newborn care, pediatric growth, and high-risk maternal conditions."
+      },
+      {
+        "name": "Nursing Practice III — Care of Clients with Physiologic & Psychosocial Alterations (Part A)",
+        "weight": "20%",
+        "focus": "Medical-surgical nursing, perioperative care, fluid and electrolyte balance, and ethical-legal nursing responsibilities."
+      },
+      {
+        "name": "Nursing Practice IV — Care of Clients with Physiologic & Psychosocial Alterations (Part B)",
+        "weight": "20%",
+        "focus": "Cardiopulmonary, endocrine, renal, oncology, and emergency nursing interventions."
+      },
+      {
+        "name": "Nursing Practice V — Care of Clients with Physiologic & Psychosocial Alterations (Part C)",
+        "weight": "20%",
+        "focus": "Psychiatric and mental health nursing, therapeutic communication, crisis intervention, and neuro-sensory care."
+      }
+    ],
+    "next_steps": [
+      "Check the official PRC announcement for initial registration dates and LERIS slot availability.",
+      "Prepare your printed Oath Form, valid ID, two passport-size colored photos with plain white background and name tag, documentary stamps, and community tax certificate (cedula) if required.",
+      "Complete your mandatory oathtaking ceremony scheduled by the Professional Regulatory Board of Nursing.",
+      "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your assigned PRC office.",
+      "Verify your individual Nursing Practice I–V scores on online.prc.gov.ph/Verification once PRC activates the portal."
+    ],
+    "career_paths": [
+      "Ward, emergency, ICU, operating room, and labor/delivery nursing in DOH or private hospitals",
+      "Public health and barangay/rural health unit (RHU) nursing under local government units",
+      "Company/occupational health nursing, school clinics, and telehealth triage",
+      "Clinical instruction, nursing informatics, and advanced specialty training"
+    ],
+    "faqs": [
+      {
+        "q": "What is the required passing rate for the PNLE?",
+        "a": "Examinees need a general weighted average of at least 75.00% with no single Nursing Practice area falling below 60.00%."
+      },
+      {
+        "q": "How do I view my scores for Nursing Practice I to V?",
+        "a": "Log in to the PRC Verification of Rating page at online.prc.gov.ph/Verification a few days after results are announced using your application number and personal details."
+      },
+      {
+        "q": "How long after oathtaking do I get my PRC nursing license ID?",
+        "a": "Release timing depends on your regional PRC office schedule, but initial PIC claiming typically opens right after your oathtaking attendance is recorded in LERIS."
+      },
+      {
+        "q": "What happens if an examinee scores 76% overall but 58% in one Nursing Practice test?",
+        "a": "Because every Nursing Practice subject has a 60.00% minimum floor, scoring below 60% in even one test prevents passing under standard R.A. 9173 rules."
+      },
+      {
+        "q": "Where can I check if an employer asks for my license number?",
+        "a": "Anyone can confirm an active nursing license through PRC's online verification tool at online.prc.gov.ph once registration is completed."
+      }
+    ]
+  },
+  "professional-teachers": {
+    "display_name": "Professional Teachers",
+    "short_name": "LEPT",
+    "board_name": "Board for Professional Teachers",
+    "governing_law": "Republic Act No. 7836 (Philippine Teachers Professionalization Act of 1994)",
+    "passing_rule": "General average of 75.00% with no rating below 50.00% in any subject area.",
+    "overview": "The Licensure Examination for Professional Teachers (LEPT) certifies both Elementary and Secondary teachers across the Philippines. Because PRC releases separate Elementary and Secondary passer lists, examinees should carefully double-check the correct level when searching their names and checking their subject weights.",
+    "subjects": [
+      {
+        "name": "General Education (Elementary)",
+        "weight": "40%",
+        "focus": "English, Filipino, Mathematics, Science, and Social Sciences fundamentals."
+      },
+      {
+        "name": "Professional Education (Elementary)",
+        "weight": "60%",
+        "focus": "Child and adolescent development, facilitating learning, curriculum, assessment, and teaching ethics."
+      },
+      {
+        "name": "General Education (Secondary)",
+        "weight": "20%",
+        "focus": "Core communication, quantitative reasoning, natural science, and Philippine society."
+      },
+      {
+        "name": "Professional Education (Secondary)",
+        "weight": "40%",
+        "focus": "Principles of teaching, educational technology, classroom management, and assessment of learning."
+      },
+      {
+        "name": "Area of Specialization / Major (Secondary)",
+        "weight": "40%",
+        "focus": "Subject-matter mastery in the candidate's declared major (e.g., English, Math, Science, Social Studies, MAPEH, TLE, Filipino)."
+      }
+    ],
+    "next_steps": [
+      "Confirm whether your name appears under the correct Elementary or Secondary level list.",
+      "Monitor PRC's official initial registration window and schedule an appointment through LERIS (online.prc.gov.ph).",
+      "Download and print your Oath Form and prepare passport-size photos with white background and name tag plus documentary stamps.",
+      "Attend the official oathtaking ceremony administered by the Board for Professional Teachers.",
+      "Claim your PRC Teacher ID card (LPT) and prepare authenticated copies (PRC board rating & passing certificate) if applying for DepEd ranking."
+    ],
+    "career_paths": [
+      "Public elementary and high school teaching positions through DepEd ranking",
+      "Private K–12 academies, international schools, and review centers",
+      "Instructional design, curriculum writing, and educational publishing",
+      "Academic tutoring, ESL instruction, and school administration pathways"
+    ],
+    "faqs": [
+      {
+        "q": "What is the minimum passing grade for the LEPT?",
+        "a": "You must earn a general average of 75.00% with no single test component below 50.00%."
+      },
+      {
+        "q": "Why are Elementary and Secondary score weights different?",
+        "a": "Elementary teachers teach across multiple general subjects (40% GenEd, 60% ProfEd), while Secondary teachers teach a declared major field (20% GenEd, 40% ProfEd, 40% Specialization)."
+      },
+      {
+        "q": "When should I request my Certificate of Passing and Board Rating for DepEd?",
+        "a": "Wait until after initial registration and oathtaking are completed, then book a Certification/Authentication slot on LERIS so your PRC records are active."
+      },
+      {
+        "q": "How can I check my individual LEPT scores online?",
+        "a": "Use PRC's online Verification of Rating service at online.prc.gov.ph/Verification a few days after release using your application number."
+      },
+      {
+        "q": "Can I use my rating immediately to apply for private schools?",
+        "a": "Many private schools accept proof of passing pending oathtaking, but public school permanent appointments and lawful practice require full PRC registration and an active LPT license."
+      }
+    ]
+  },
+  "civil-engineers": {
+    "display_name": "Civil Engineers",
+    "short_name": "CELE",
+    "board_name": "Board of Civil Engineering",
+    "governing_law": "Republic Act No. 544 (Civil Engineering Law, as amended)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three subjects.",
+    "overview": "The Civil Engineers Licensure Examination (CELE) evaluates foundational engineering mathematics, hydraulics and geotechnical analysis, and structural design required to plan, construct, and maintain safe roads, bridges, water systems, and buildings across the Philippines.",
+    "subjects": [
+      {
+        "name": "Mathematics, Surveying & Transportation Engineering",
+        "weight": "35%",
+        "focus": "Algebra, calculus, engineering economics, surveying principles, highway geometry, and traffic engineering."
+      },
+      {
+        "name": "Hydraulics & Geotechnical Engineering",
+        "weight": "30%",
+        "focus": "Fluid mechanics, pipe flow, hydrology, soil mechanics, bearing capacity, and foundation fundamentals."
+      },
+      {
+        "name": "Structural Engineering & Construction",
+        "weight": "35%",
+        "focus": "Statics, mechanics of deformable bodies, reinforced concrete, steel design, timber, and construction management."
+      }
+    ],
+    "next_steps": [
+      "Wait for PRC's official initial registration schedule and book your slot on LERIS (online.prc.gov.ph).",
+      "Prepare your printed Oath Form, valid ID, passport-size colored photos with plain white background and name tag, documentary stamps, and fee receipt.",
+      "Attend the official oathtaking ceremony administered by the Board of Civil Engineering.",
+      "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your selected PRC office.",
+      "Check your three-subject breakdown using online.prc.gov.ph/Verification once PRC opens rating lookup."
+    ],
+    "career_paths": [
+      "Structural design, detailing, and engineering consultancy firms",
+      "Construction project management, site engineering, and quantity surveying",
+      "Public infrastructure offices (DPWH, local engineering offices, and water districts)",
+      "Geotechnical testing, transportation planning, and graduate engineering research"
+    ],
+    "faqs": [
+      {
+        "q": "What is the passing requirement for the Civil Engineers board exam?",
+        "a": "Under standard Board of Civil Engineering guidelines, examinees must achieve a general weighted average of at least 70.00% with no single subject below 50.00%."
+      },
+      {
+        "q": "Which subject carries the largest weight in the CELE?",
+        "a": "Mathematics, Surveying & Transportation Engineering (35%) and Structural Engineering & Construction (35%) carry equal top weight, while Hydraulics & Geotechnical Engineering accounts for 30%."
+      },
+      {
+        "q": "When can I view my exact ratings per subject?",
+        "a": "Subject ratings normally appear on online.prc.gov.ph/Verification several days after the list of passers is published."
+      },
+      {
+        "q": "Are calculator rules strict during the exam?",
+        "a": "Yes. PRC enforces an updated list of allowed non-programmable scientific calculators; always check the current Board of Civil Engineering advisory before exam day."
+      },
+      {
+        "q": "Do I need to complete oathtaking before signing civil engineering plans?",
+        "a": "Yes. Only registered Civil Engineers who have completed oathtaking and hold a valid PRC ID may legally practice and sign engineering documents."
+      }
+    ]
+  }
+}
