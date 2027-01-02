@@ -379,8 +379,331 @@
       },
       {
         "q": "What should I do if my name or birthdate has a typo on the official PNLE list?",
-        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration and RN license card."
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration and RN license },
+  "criminologists": {
+    "agency": "PRC",
+    "aliases": ["cle", "board of criminology", "criminology"],
+    "display_name": "Criminologists (CLE)",
+    "short_name": "CLE",
+    "board_name": "Board of Criminology",
+    "governing_law": "Republic Act No. 11131 (Philippine Criminology Profession Act of 2018)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the six core examination areas.",
+    "overview": "The Criminologists Licensure Examination (CLE) ranks among the largest PRC board exams nationwide every year, certifying graduates as Registered Criminologists (RCrim). Under R.A. 11131, the exam evaluates six core pillars spanning criminal jurisprudence, law enforcement administration, crime detection, forensic science, sociology of crimes, and correctional administration.",
+    "context_note": "Be mindful of the 60.00% per-subject minimum floor enforced under R.A. 11131. Unlike older pre-2018 guidelines that allowed wider compensation across clusters, scoring below 60.00% in even one of the six major areas now prevents passing regardless of your overall average. Checking all six subjects thoroughly ensures high scores in familiar areas are not undone by a weak forensic or legal subtest.",
+    "subjects": [
+      {
+        "name": "Criminal Jurisprudence, Procedure & Evidence",
+        "weight": "20%",
+        "focus": "Revised Penal Code, special penal laws, criminal procedure, rules on evidence, and court testimony."
+      },
+      {
+        "name": "Law Enforcement Administration",
+        "weight": "15%",
+        "focus": "Police organization (PNP), operational planning, industrial security, comparative policing, and character formation."
+      },
+      {
+        "name": "Crime Detection & Investigation",
+        "weight": "15%",
+        "focus": "Criminal investigation fundamentals, traffic accident inquiry, fire technology/arson, and cybercrime/special crime investigation."
+      },
+      {
+        "name": "Forensic Science (Criminalistics)",
+        "weight": "20%",
+        "focus": "Personal identification (dactyloscopy), forensic photography, ballistics, questioned documents, polygraphy, and toxicology."
+      },
+      {
+        "name": "Criminology / Sociology of Crimes & Ethics",
+        "weight": "15%",
+        "focus": "Criminological theories, human behavior, victimology, juvenile justice, dispute resolution, and professional ethics."
+      },
+      {
+        "name": "Correctional Administration",
+        "weight": "15%",
+        "focus": "Institutional corrections (BuCor/BJMP), non-institutional corrections (probation, parole), and therapeutic modality frameworks."
       }
+    ],
+    "special_note_heading": "Applying Your RCrim License to Tri-Bureau Careers",
+    "special_note_body": "Registered Criminologists applying to the PNP, BJMP, BFP, NBI, or PDEA gain strong eligibility advantages under R.A. 1080 and R.A. 11131, alongside height/age/medical screening requirements set by each agency. Prepare authenticated copies of your PRC Board Rating, Certificate of Passing, active RCrim license ID, NBI clearance, and diploma early so your folder is complete whenever regional recruitment quotas open.",
+    "next_steps": [
+      "Wait for the official PRC initial registration window and schedule your appointment online at online.prc.gov.ph (PRC LERIS).",
+      "Prepare your printed Oath Form, valid ID, passport-size colored photos with plain white background and full name tag, documentary stamps, and fee receipt.",
+      "Attend the Board of Criminology oathtaking ceremony (face-to-face or e-Oath per official schedule).",
+      "Claim your PRC Registered Criminologist ID card and Certificate of Registration at your chosen PRC office.",
+      "Verify your six-area breakdown at online.prc.gov.ph/Verification once PRC activates rating lookup."
+    ],
+    "career_paths": [
+      "Uniformed service pathways in the PNP, BJMP, BFP, and Philippine Coast Guard",
+      "Investigative, forensic, and intelligence roles in NBI, PDEA, and private security/corporate investigation firms",
+      "Correctional administration, parole/probation offices, and juvenile justice rehabilitation programs",
+      "Criminology instruction, forensic laboratory support, and campus/industrial security management"
+    ],
+    "retake_advice": "Once PRC posts individual ratings, examine the two heaviest 20% pillars first: Criminal Jurisprudence, Procedure & Evidence and Forensic Science (Criminalistics). Candidates preparing for a repeat attempt frequently confuse closely worded legal doctrines (such as aggravating versus qualifying circumstances, or warrantless arrest exceptions) and technical forensic classifications (ballistics, questioned documents, and fingerprint patterns). Practice scenario-based drills daily instead of memorizing static definition lists.",
+    "faqs": [
+      {
+        "q": "What is the required passing grade under R.A. 11131?",
+        "a": "You must earn a general weighted average of at least 75.00% with no rating below 60.00% in any of the six core areas."
+      },
+      {
+        "q": "Which areas carry the highest weight in the CLE?",
+        "a": "Criminal Jurisprudence, Procedure & Evidence (20%) and Forensic Science / Criminalistics (20%) carry the largest weights; the remaining four areas are 15% each."
+      },
+      {
+        "q": "When can I view my exact ratings per subject?",
+        "a": "PRC typically opens online.prc.gov.ph/Verification a few days after releasing the list of passers."
+      },
+      {
+        "q": "Does RCrim qualify for government jobs without taking CSC?",
+        "a": "Yes. Registered Criminologists receive equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration."
+      },
+      {
+        "q": "Can I start claiming agency eligibility before oathtaking?",
+        "a": "No. Recruitment offices require your completed oathtaking and active PRC registration card or official PRC Certification."
+      },
+      {
+        "q": "What valid IDs and documents are typically needed on PRC registration day?",
+        "a": "Bring your printed LERIS Oath Form, valid government-issued ID, passport-size colored photos with plain white background and full name tag, documentary stamps, and official payment receipt."
+      }
+    ]
+  },
+  "civil-engineers": {
+    "agency": "PRC",
+    "aliases": ["cele", "board of civil engineering", "civil engineering"],
+    "display_name": "Civil Engineers (CELE)",
+    "short_name": "CELE",
+    "board_name": "Board of Civil Engineering",
+    "governing_law": "Republic Act No. 544 (Civil Engineering Law, as amended)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three subjects.",
+    "overview": "The Civil Engineers Licensure Examination (CELE) evaluates foundational engineering mathematics, hydraulics and geotechnical analysis, and structural design required to plan, construct, and maintain safe roads, bridges, water systems, and buildings across the Philippines. Because infrastructure errors directly risk public safety, CELE tests multi-step numerical problem solving under strict calculator rules. Many successful passers also begin building early AutoCAD, STAAD, or construction-site supervision skills while awaiting their official oathtaking session.",
+    "context_note": "Note the distinctive CELE threshold: a 70.00% general weighted average with a 50.00% minimum per subject — different from the 75.00% mark used by nursing, teaching, and criminology boards. Even so, the breadth of multi-step computations across Algebra, Surveying, Fluid Mechanics, Soil Mechanics, Steel, and Reinforced Concrete makes time management on your approved scientific calculator decisive.",
+    "subjects": [
+      {
+        "name": "Mathematics, Surveying & Transportation Engineering",
+        "weight": "35%",
+        "focus": "Algebra, calculus, engineering economics, surveying principles, highway geometry, and traffic engineering."
+      },
+      {
+        "name": "Hydraulics & Geotechnical Engineering",
+        "weight": "30%",
+        "focus": "Fluid mechanics, pipe flow, hydrology, soil mechanics, bearing capacity, and foundation fundamentals."
+      },
+      {
+        "name": "Structural Engineering & Construction",
+        "weight": "35%",
+        "focus": "Statics, mechanics of deformable bodies, reinforced concrete, steel design, timber, and construction management."
+      }
+    ],
+    "special_note_heading": "Calculator Rules & NSCP Code Updates",
+    "special_note_body": "The Board of Civil Engineering strictly enforces an approved list of non-programmable scientific calculators and aligns design items with current Philippine structural code updates (NSCP) and DPWH reference standards. Verify the latest PRC resolution on allowed calculator models weeks before exam day, bring a spare approved unit if permitted, and confirm your room assignment early so exam-morning checks go smoothly.",
+    "next_steps": [
+      "Wait for PRC's official initial registration schedule and book your appointment through online.prc.gov.ph (PRC LERIS).",
+      "Prepare your printed Oath Form, valid ID, passport-size colored photos with plain white background and name tag, documentary stamps, and fee receipt.",
+      "Attend the official oathtaking ceremony administered by the Board of Civil Engineering.",
+      "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your chosen PRC Regional Office.",
+      "Review your three-subject ratings at online.prc.gov.ph/Verification once PRC activates rating lookup."
+    ],
+    "career_paths": [
+      "Structural design, detailing, and engineering consultancy firms",
+      "Construction project management, site engineering, and quantity surveying",
+      "Public infrastructure agencies (DPWH, local engineering offices, and water districts)",
+      "Geotechnical testing laboratories, transportation planning, and graduate engineering research"
+    ],
+    "retake_advice": "As soon as individual subject ratings open, focus immediately on whichever 35% subject (Mathematics, Surveying & Transportation Engineering or Structural Engineering & Construction) dragged down your average. Solve multi-step problems under strict clock pressure using only your approved calculator, writing explicit unit conversions (kN, N, MPa, mm, m, liters/sec) on every line — careless factor-of-ten slips cost more passes than forgetting obscure textbook derivations.",
+    "faqs": [
+      {
+        "q": "What is the passing requirement for the Civil Engineers board exam?",
+        "a": "Standard Board of Civil Engineering rules require a 70.00% general weighted average with no rating below 50.00% in any of the three subjects."
+      },
+      {
+        "q": "Which subjects carry the top weight in CELE?",
+        "a": "Mathematics, Surveying & Transportation Engineering (35%) and Structural Engineering & Construction (35%) tie for top weight, followed by Hydraulics & Geotechnical Engineering (30%)."
+      },
+      {
+        "q": "When can I view my exact ratings per subject?",
+        "a": "Individual subject ratings usually become available at online.prc.gov.ph/Verification several days after release."
+      },
+      {
+        "q": "Do I need oathtaking before signing civil engineering plans?",
+        "a": "Yes. Only registered Civil Engineers who completed oathtaking and hold an active PRC ID may legally sign and seal civil engineering plans."
+      },
+      {
+        "q": "Does a Civil Engineer license give Civil Service eligibility?",
+        "a": "Yes. Registered Civil Engineers earn equivalent second-level Civil Service eligibility under R.A. 1080 upon registration."
+      },
+      {
+        "q": "Are all scientific calculators allowed during the Civil Engineers board exam?",
+        "a": "No. PRC enforces a published list of permitted non-programmable calculators; always confirm your exact model against the latest Board of Civil Engineering advisory before exam day."
+      },
+      {
+        "q": "How do I prepare documents for private construction vs. DPWH jobs after passing?",
+        "a": "Keep authenticated copies of your PRC Board Rating, Certificate of Passing, active CE ID card, and seminar/CAD portfolio ready; public engineering offices also check civil service equivalence under R.A. 1080."
+      }
+    ]
+  },
+  "electronics-engineers": {
+    "agency": "PRC",
+    "aliases": ["ecele", "ectle", "electronics technicians", "electronics engineers and electronics technicians", "board of electronics engineering"],
+    "display_name": "Electronics Engineers & Technicians (ECE / ECT)",
+    "short_name": "ECE / ECT",
+    "board_name": "Board of Electronics Engineering",
+    "governing_law": "Republic Act No. 9292 (Electronics Engineering Law of 2004)",
+    "passing_rule": "ECE requires a 70.00% general weighted average with no subject below 60.00% (remove/conditional rules apply for a single subject between 60%–69% when overall rules allow). ECT requires a 70.00% rating.",
+    "overview": "Administered under R.A. 9292, the Electronics Engineers (ECE) and Electronics Technicians (ECT) licensure examinations qualify professionals across telecommunications, broadcasting, semiconductor manufacturing, embedded systems, RF design, and network infrastructure. Because PRC often announces ECE and ECT results on the same release notice, examinees should confirm they are checking the matching roll.",
+    "context_note": "Remember that ECE covers four equal-weight 25% core subjects (Mathematics, GEAS, Electronics Engineering, and Electronic Systems & Technologies) while ECT concentrates on core electronics fundamentals, troubleshooting, and Philippine electronics laws. Because PRC frequently releases ECE and ECT passer lists together, always confirm which exact roll you are viewing before searching your surname or checking ratings.",
+    "subjects": [
+      {
+        "name": "Mathematics (ECE)",
+        "weight": "25%",
+        "focus": "Differential and integral calculus, differential equations, linear algebra, probability, and engineering math."
+      },
+      {
+        "name": "General Engineering & Applied Sciences — GEAS (ECE)",
+        "weight": "25%",
+        "focus": "Physics, chemistry, thermodynamics, engineering mechanics, economics, ethics, and R.A. 9292 laws."
+      },
+      {
+        "name": "Electronics Engineering (ECE)",
+        "weight": "25%",
+        "focus": "Semiconductor devices, diodes, transistors, op-amps, power electronics, digital logic, and circuit analysis."
+      },
+      {
+        "name": "Electronic Systems & Technologies (ECE)",
+        "weight": "25%",
+        "focus": "Communications systems, RF/antennas, fiber optics, satellite, modulation, broadcast systems, and networking."
+      },
+      {
+        "name": "ECT Core Technical Subjects (ECT)",
+        "weight": "100%",
+        "focus": "Basic electrical/electronics principles, troubleshooting, safety standards, and Philippine electronics technician regulations."
+      }
+    ],
+    "special_note_heading": "Checking Conditional / Removal Rules Carefully",
+    "special_note_body": "Under R.A. 9292 provisions, ECE examinees who score 70.00% or higher in three subjects but fall below the passing mark in one remaining subject (within the allowed conditional floor) may qualify for a removal examination on that single subject rather than retaking all four. Always double-check your official PRC Verification of Rating breakdown and current Board of Electronics Engineering resolution before filing for removal or full examination.",
+    "next_steps": [
+      "Confirm whether you are checking the Electronics Engineer (ECE) or Electronics Technician (ECT) roll inside the PRC release.",
+      "Book your initial registration appointment online at online.prc.gov.ph (PRC LERIS) once PRC posts the schedule.",
+      "Prepare your printed Oath Form, valid ID, passport-size colored photos with plain white background and full name tag, documentary stamps, and fee receipt.",
+      "Attend the Board of Electronics Engineering oathtaking ceremony (face-to-face or e-Oath per official schedule).",
+      "Claim your PRC PIC license card and verify individual ratings on online.prc.gov.ph/Verification."
+    ],
+    "career_paths": [
+      "Telecommunications, fiber network engineering, RF optimization, and data center operations",
+      "Semiconductor testing, hardware design, embedded firmware, and manufacturing QA roles",
+      "Broadcasting, avionics electronics maintenance, cybersecurity, and industrial automation",
+      "Government regulatory positions (NTC, DICT, DOST) and engineering university instruction"
+    ],
+    "retake_advice": "Inspect all four ECE cluster ratings carefully when Verification of Rating opens. Because GEAS and Electronic Systems span broad topic lists, build concise one-page formula sheets covering high-yield calculations (decibels, link budgets, modulation bandwidth, Nyquist limits, RC/RLC transients, and op-amp gain ratios) and drill calculator shortcuts on approved non-programmable models so you save minutes for multi-step items.",
+    "faqs": [
+      {
+        "q": "What is the passing score for Electronics Engineers (ECE)?",
+        "a": "Under standard R.A. 9292 rules, examinees need a 70.00% general average across four 25%-weight subjects with no disqualifying low score; check your official rating sheet for removal-exam eligibility if you missed only one subject."
+      },
+      {
+        "q": "Can I take ECT on the same exam window as ECE?",
+        "a": "Yes, many engineering graduates apply for both ECE and ECT depending on PRC filing schedules and separate application requirements."
+      },
+      {
+        "q": "When will my subject grades appear online?",
+        "a": "Subject ratings normally unlock on online.prc.gov.ph/Verification several days after PRC releases the official list of passers."
+      },
+      {
+        "q": "Do ECE license holders qualify under R.A. 1080?",
+        "a": "Yes. Registered Electronics Engineers hold equivalent second-level Civil Service eligibility upon registration."
+      },
+      {
+        "q": "Do I need to complete oathtaking before practicing as an ECE?",
+        "a": "Yes. Lawful practice and signing technical electronics documents require completed oathtaking and an active PRC ID."
+      },
+      {
+        "q": "What should I bring to claim my PRC ECE or ECT license after oathtaking?",
+        "a": "Bring your printed Oath Form from LERIS, valid government ID, passport-size colored photos with plain white background and name tag, documentary stamps, and official registration receipt."
+      }
+    ]
+  },
+  "radiologic-technologists": {
+    "agency": "PRC",
+    "aliases": ["rtle", "radtech", "board of radiologic technology"],
+    "display_name": "Radiologic Technologists (RTLE)",
+    "short_name": "RadTech",
+    "board_name": "Board of Radiologic Technology",
+    "governing_law": "Republic Act No. 7431 (Radiologic Technology Act of 1992)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the five clusters.",
+    "overview": "Licensed radiologic technologists operate X-ray, computed tomography (CT), magnetic resonance imaging (MRI), fluoroscopy, and related diagnostic imaging equipment under medical supervision. Because imaging safety protects patients and hospital staff from unnecessary radiation exposure, PRC administers the Radiologic Technologists Licensure Examination (RTLE) across five equal-weight clinical and radiation physics clusters.",
+    "context_note": "Because RTLE enforces a 60.00% per-subject minimum across all five clusters under R.A. 7431, clearing 75.00% overall still requires reaching at least 60.00% inside every individual subject area. Balanced preparation across physics calculations, positioning anatomy, digital imaging quality, and radiation safety protocols protects your passing margin from an unexpectedly technical cluster.",
+    "subjects": [
+      {
+        "name": "Radiologic Physics, Equipment & Maintenance",
+        "weight": "20%",
+        "focus": "X-ray production, electricity and magnetism, tube components, preventive maintenance, and quality assurance."
+      },
+      {
+        "name": "Radiation Production, Characteristics & Biological Effects",
+        "weight": "20%",
+        "focus": "Radiation interaction with matter, dosimetry, ALARA principles, shielding, and radiation protection regulations."
+      },
+      {
+        "name": "Radiographic Positioning & Special Procedures",
+        "weight": "20%",
+        "focus": "Routine anatomical projections, contrast media protocols, fluoroscopy, angiography, and portable radiography."
+      },
+      {
+        "name": "Image Processing & Image Quality Evaluation",
+        "weight": "20%",
+        "focus": "Digital radiography (CR/DR), PACS, exposure factors, contrast/sharpness optimization, and artifact troubleshooting."
+      },
+      {
+        "name": "Radiologic Pathology, Anatomy, Physiology & Ethics",
+        "weight": "20%",
+        "focus": "Cross-sectional anatomy, common pathological findings on imaging, patient care, and R.A. 7431 professional ethics."
+      }
+    ],
+    "special_note_heading": "Hospital Credentialing & Radiation Safety Duties",
+    "special_note_body": "After oathtaking and initial registration, hospitals and diagnostic clinics commonly ask newly licensed RRTs for up-to-date Basic Life Support (BLS) certification, radiation protection orientation, and internship modality logs covering X-ray, CT scan, MRI, or mammography. Keeping scanned PDFs of your PRC license, Board Rating, Certificate of Passing, and clinical clearances organized speeds up HR onboarding and DOH facility licensing checks.",
+    "next_steps": [
+      "Wait for the PRC online registration schedule announcement before booking an initial registration appointment on online.prc.gov.ph (PRC LERIS).",
+      "Prepare your printed Oath Form, valid ID, two recent passport-size colored photos with plain white background and full name tag, and documentary stamps.",
+      "Attend the scheduled mass oathtaking ceremony (face-to-face or virtual e-Oath as announced by the Board of Radiologic Technology).",
+      "Claim your PRC Registered Radiologic Technologist (RRT) License ID and Certificate of Registration at your chosen PRC Regional Office.",
+      "Check your five-cluster score breakdown at online.prc.gov.ph/Verification once PRC activates rating lookup."
+    ],
+    "career_paths": [
+      "Hospital diagnostic imaging departments (X-ray, CT scan, MRI, mammography, and fluoroscopy units)",
+      "Outpatient diagnostic clinics, mobile X-ray vans, and industrial health screening centers",
+      "Radiation safety officer support and diagnostic imaging quality assurance roles",
+      "Radiologic technology education, clinical supervision, and specialized modality training"
+    ],
+    "retake_advice": "Examine your five cluster scores the moment PRC opens Verification of Rating. Most repeat takers gain the fastest score boost by isolating Physics & Equipment calculations (kVp/mAs exposure compensation, inverse square law, anode heel effect, magnification factor) alongside quick visual flashcards for routine vs. trauma radiographic projections, central ray angles, and common digital image artifacts.",
+    "faqs": [
+      {
+        "q": "When is Verification of Rating available after RadTech results release?",
+        "a": "PRC normally activates online.prc.gov.ph/Verification a few days after releasing the list of passers."
+      },
+      {
+        "q": "What is the passing score requirement for the RadTech board exam?",
+        "a": "Standard Board of Radiologic Technology rules require a 75.00% general weighted average with no cluster below 60.00%."
+      },
+      {
+        "q": "Can newly passed RadTech examinees work before oathtaking?",
+        "a": "No. Under R.A. 7431 and PRC rules, you must complete your professional oath and PRC registration before practicing legally as an RRT."
+      },
+      {
+        "q": "What should I bring to initial PRC registration?",
+        "a": "Bring your printed LERIS Oath Form, valid ID, passport-size colored photos with white background and name tag, documentary stamps, and fee receipt."
+      },
+      {
+        "q": "Does an RRT license give Civil Service eligibility?",
+        "a": "Yes. Registered Radiologic Technologists hold equivalent second-level Civil Service eligibility under R.A. 1080 upon registration."
+      },
+      {
+        "q": "Why are digital imaging and PACS topics emphasized on recent RadTech exams?",
+        "a": "Most Philippine hospitals now rely on CR/DR digital detectors and PACS workflows rather than darkroom film alone, so image optimization, artifact recognition, and dose management remain heavily tested."
+      },
+      {
+        "q": "How does PRC handle name corrections if a letter is wrong on the passer list?",
+        "a": "Submit a formal correction request through your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and supporting school documents so your Certificate of Registration prints cleanly."
+      }
+    ]
+  }
+}
     ]
   }
 }
