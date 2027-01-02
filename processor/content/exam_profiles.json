@@ -1,271 +1,385 @@
 {
-  "radiologic-technologists": {
-    "display_name": "Radiologic Technologists",
-    "short_name": "RadTech",
-    "board_name": "Board of Radiologic Technology",
-    "governing_law": "Republic Act No. 7431 (Radiologic Technology Act of 1992)",
-    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any subject.",
-    "overview": "Licensed radiologic technologists operate X-ray, computed tomography (CT), magnetic resonance imaging (MRI), fluoroscopy, and related diagnostic imaging equipment under medical supervision. Because imaging safety directly protects patients and staff from unnecessary radiation exposure, PRC administers the Radiologic Technologists Licensure Examination (RTLE) across five core clinical and physics clusters.",
+  "civil-service-exam": {
+    "agency": "CSC",
+    "aliases": ["career service", "cse-ppt", "cse ppt", "civil service professional", "civil service sub-professional", "civil service"],
+    "display_name": "Civil Service Exam (CSE-PPT)",
+    "short_name": "CSC CSE-PPT",
+    "board_name": "Civil Service Commission (CSC)",
+    "governing_law": "Executive Order No. 292 (Administrative Code of 1987) and CSC Memorandum Circular rules",
+    "passing_rule": "At least 80.00% general rating is required to pass either the Professional or Sub-Professional CSE-PPT.",
+    "overview": "The Career Service Examination – Pen and Paper Test (CSE-PPT) is the largest recurring government qualification exam in the Philippines, drawing hundreds of thousands of applicants every cycle. Passing the Professional level grants eligibility for second-level technical, supervisory, and administrative posts in government, while Sub-Professional covers first-level clerical and custodial roles. Unlike board exams administered by PRC, CSC eligibility does not expire and serves as a permanent qualification for government appointments.",
+    "context_note": "Note that CSC administers separate Professional (170 items, 3 hours and 10 minutes) and Sub-Professional (165 items, 2 hours and 40 minutes) booklets on the same examination date. Always verify that you are searching inside the correct level list and corresponding regional roster before confirming your status.",
     "subjects": [
       {
-        "name": "Radiologic Physics, Equipment & Maintenance",
-        "weight": "20%",
-        "focus": "X-ray production, electricity and magnetism, tube components, preventive maintenance, and quality assurance."
+        "name": "Numerical Ability (Prof & Sub-Prof)",
+        "weight": "Core Subtest",
+        "focus": "Basic operations without a calculator, fractions, decimals, ratios, percentages, number series, and everyday word problems."
       },
       {
-        "name": "Radiation Production, Characteristics & Biological Effects",
-        "weight": "20%",
-        "focus": "Radiation interaction with matter, dosimetry, ALARA principles, shielding, and radiation protection regulations."
+        "name": "Verbal Ability — English & Filipino (Prof & Sub-Prof)",
+        "weight": "Core Subtest",
+        "focus": "Grammar, correct usage, vocabulary, paragraph organization, sentence completion, and reading comprehension."
       },
       {
-        "name": "Radiographic Positioning & Special Procedures",
-        "weight": "20%",
-        "focus": "Routine anatomical projections, contrast media protocols, fluoroscopy, angiography, and portable radiography."
+        "name": "Analytical Ability (Professional Only)",
+        "weight": "Prof Subtest",
+        "focus": "Word analogy, logical assumptions and conclusions, data interpretation from charts and tables, and inductive reasoning."
       },
       {
-        "name": "Image Processing & Image Quality Evaluation",
-        "weight": "20%",
-        "focus": "Digital radiography (CR/DR), PACS, exposure factors, contrast/sharpness optimization, and troubleshooting artifacts."
+        "name": "Clerical Ability (Sub-Professional Only)",
+        "weight": "Sub-Prof Subtest",
+        "focus": "Alphabetical filing rules, spelling accuracy, and fast clerical cross-checking of names, codes, and addresses."
       },
       {
-        "name": "Radiologic Pathology, Anatomy, Physiology & Ethics",
-        "weight": "20%",
-        "focus": "Cross-sectional anatomy, common pathological findings seen on film, patient care, and R.A. 7431 professional ethics."
+        "name": "General Information (Prof & Sub-Prof)",
+        "weight": "Core Subtest",
+        "focus": "1987 Philippine Constitution, R.A. 6713 Code of Conduct for public officials, peace and human rights concepts, and environmental awareness."
       }
     ],
+    "special_note_heading": "How Eligibility Differs from PRC Licenses (R.A. 1080 Reminder)",
+    "special_note_body": "Applicants who already hold a PRC board license, passed the Philippine Bar, or earned Latin honors (Summa, Magna, or Cum Laude under P.D. 907) may already qualify for special Civil Service eligibility without retaking CSE-PPT. Compare your existing credentials against official CSC eligibility rules before paying examination fees or scheduling future sittings.",
     "next_steps": [
-      "Wait for the PRC online registration schedule announcement before booking an initial registration appointment on LERIS (online.prc.gov.ph).",
-      "Prepare your printed Oath Form, duly accomplished Notice of Admission (if requested), two recent passport-size colored photos with plain white background and name tag, and documentary stamps.",
-      "Attend the scheduled mass oathtaking ceremony (face-to-face or online virtual oathtaking as announced by the Board of Radiologic Technology) prior to receiving your Professional Identification Card (PIC).",
-      "After oathtaking, claim your PRC License ID and Certificate of Registration at your chosen PRC Regional Office.",
-      "Use the PRC Verification of Rating portal (online.prc.gov.ph/Verification) a few days after release to check your individual subject breakdown."
+      "Confirm your full name, middle initial, and examination level (Professional or Sub-Professional) inside the official CSC regional passer list posted on csc.gov.ph.",
+      "Wait for the CSC Online Civil Service Examination Result Generation System (OCSERGS) notice to download or view your individual rating sheet (usually available around 15 days after results release).",
+      "Check your assigned CSC Regional Office or Field Office advisory before visiting in person — several regions require online appointment booking for Certificate of Eligibility (CoE) claims.",
+      "Prepare your valid government ID, printed Application Receipt (if kept), recent passport-size ID photos meeting CSC specifications, and the applicable CoE certification fee.",
+      "Keep extra photocopies or authenticated copies of your Certificate of Eligibility ready when applying to national agencies, GOCCs, SUCs, or local government units."
     ],
     "career_paths": [
-      "Hospital diagnostic imaging departments (X-ray, CT scan, MRI, mammography, and fluoroscopy units)",
-      "Outpatient diagnostic clinics and industrial health screening centers",
-      "Radiation safety and quality assurance support roles",
-      "Radiologic technology education, clinical supervision, and specialized modality training"
+      "Permanent plantilla administrative, clerical, records, and budget positions in national government agencies",
+      "City, municipal, and provincial LGU appointments requiring first-level or second-level Career Service eligibility",
+      "Public school non-teaching roles, state university administrative offices, and government-owned corporations (GOCCs)",
+      "Internal career promotion opportunities for current job-order (JO) or contract-of-service (COS) government personnel"
     ],
+    "retake_advice": "Once OCSERGS opens, download your rating sheet right away and inspect which cluster pulled your score below 80.00%. Examinees often lose easy points on unpracticed non-calculator math (fractions, percentages, and word problems) or spend too much time on early reading passages and rush the final 20 items. Before re-filing for the next CSE-PPT cycle, practice with timed drills targeting 55 to 65 seconds per item and work directly through our free 94-lesson CSC Visual Reviewer.",
     "faqs": [
       {
-        "q": "When is the Verification of Rating available after the RadTech results release?",
-        "a": "PRC normally activates online Verification of Rating a few days after releasing the list of passers. You will need the exam name, exam date, application number, full name, and birthdate to view your scores on online.prc.gov.ph."
+        "q": "When can I view my exact CSE-PPT score on OCSERGS?",
+        "a": "CSC normally activates OCSERGS approximately 15 calendar days after releasing the list of passers. Both passers and non-passers can look up their individual rating using their examinee number, full name, birthdate, and exam date at csc.gov.ph."
       },
       {
-        "q": "What is the passing score requirement for the Radiologic Technologists board exam?",
-        "a": "Under standard Board of Radiologic Technology rules, an examinee must achieve a general average of at least 75.00% with no single subject rating below 60.00%. Always confirm the latest PRC resolution for any updated guidelines."
+        "q": "Does Civil Service eligibility expire?",
+        "a": "No. Once granted by CSC, Career Service Professional and Sub-Professional eligibilities do not expire and require no periodic renewal."
       },
       {
-        "q": "Can newly licensed RadTech passers work immediately before taking their oath?",
-        "a": "No. Under R.A. 7431 and PRC rules, you must complete your professional oathtaking and register with PRC before lawfully practicing as a Registered Radiologic Technologist (RRT)."
+        "q": "Why can't I find my name even if my friend already saw theirs?",
+        "a": "CSC publishes separate lists by region and by level (Professional vs. Sub-Professional). Confirm you opened the correct region and level first, and check for spelling variations in your surname or compound last name."
       },
       {
-        "q": "What should I bring during initial PRC registration?",
-        "a": "Bring a printed copy of your Oath Form downloaded from LERIS, valid government ID, passport-size colored photos with white background and full name tag, documentary stamps, and the applicable registration fee receipt."
+        "q": "Is there a separate penalty for guessing on the CSE-PPT?",
+        "a": "CSC scores only correct responses without subtracting points for wrong answers, though checking the official test instructions printed on your booklet on exam day is always best."
       },
       {
-        "q": "Does PRC charge extra to check your name on this page?",
-        "a": "No. Checking results here is completely free. Official issuance of your rating certificate, ID card, and authentication certificates is handled directly by PRC through LERIS."
+        "q": "How can I claim my Certificate of Eligibility (CoE) if I moved to a different region?",
+        "a": "Coordinate directly with the CSC Regional Office where you took the exam or follow CSC instructions regarding inter-regional transfer requests and authorized representative claiming rules."
       }
     ]
   },
-  "nurses": {
-    "display_name": "Nurses",
-    "short_name": "PNLE",
-    "board_name": "Board of Nursing",
-    "governing_law": "Republic Act No. 9173 (Philippine Nursing Act of 2002)",
-    "passing_rule": "General average of 75.00% with no rating below 60.00% in any of the five Nursing Practice tests.",
-    "overview": "Registered Nurses (RNs) form the backbone of Philippine hospitals, rural health units, clinics, and international healthcare staffing. The Philippine Nurses Licensure Examination (PNLE) evaluates clinical judgment, maternal and child health, community nursing, medical-surgical care, and psychiatric nursing across five equal-weight Nursing Practice modules.",
+  "bar-examinations": {
+    "agency": "SC-BAR",
+    "aliases": ["bar examinations", "philippine bar", "bar exam", "sc-bar"],
+    "display_name": "Philippine Bar Examinations",
+    "short_name": "SC Bar",
+    "board_name": "Supreme Court of the Philippines (Office of the Bar Confidant)",
+    "governing_law": "Rule 138 of the Rules of Court and Supreme Court Bar Bulletins",
+    "passing_rule": "Passing grade is generally 75.00% weighted average with no grade below 50.00% in any Bar subject, unless adjusted by Supreme Court en banc resolution.",
+    "overview": "The Philippine Bar Examinations are the country's exclusive licensure gateway to the practice of law, administered directly by the Supreme Court of the Philippines through the Office of the Bar Confidant (OBC). Rather than a government regulatory commission, a designated Bar Chairperson and panel of legal examiners set the annual Bar syllabus, examination format, and schedule. Successful candidates earn admission to the Roll of Attorneys only after completing clearance, taking the Lawyer's Oath, and signing the Roll.",
+    "context_note": "Modern Bar Examinations are conducted over three non-consecutive days using digital exam software at designated local testing centers nationwide. Always rely exclusively on official Bar Bulletins released on sc.judiciary.gov.ph for exact passing thresholds, oath venues, and Roll signing schedules.",
     "subjects": [
       {
-        "name": "Nursing Practice I — Community Health Nursing",
-        "weight": "20%",
-        "focus": "Primary health care, epidemiology, public health programs, family nursing, and DOH disease prevention protocols."
+        "name": "Political and Public International Law",
+        "weight": "15%",
+        "focus": "Constitutional law, administrative law, election law, local governments, and public international law principles."
       },
       {
-        "name": "Nursing Practice II — Care of Healthy/At-Risk Mother and Child",
+        "name": "Commercial and Taxation Laws",
         "weight": "20%",
-        "focus": "Obstetrics, prenatal and postpartum care, newborn care, pediatric growth, and high-risk maternal conditions."
+        "focus": "Corporations, banking, intellectual property, negotiable instruments, insurance, and National Internal Revenue Code taxation."
       },
       {
-        "name": "Nursing Practice III — Care of Clients with Physiologic & Psychosocial Alterations (Part A)",
+        "name": "Civil Law",
         "weight": "20%",
-        "focus": "Medical-surgical nursing, perioperative care, fluid and electrolyte balance, and ethical-legal nursing responsibilities."
+        "focus": "Persons and family relations, property, succession, obligations and contracts, sales, credit transactions, and torts."
       },
       {
-        "name": "Nursing Practice IV — Care of Clients with Physiologic & Psychosocial Alterations (Part B)",
-        "weight": "20%",
-        "focus": "Cardiopulmonary, endocrine, renal, oncology, and emergency nursing interventions."
+        "name": "Labor Law and Social Legislation",
+        "weight": "10%",
+        "focus": "Labor standards, labor relations, termination disputes, social welfare laws, and NLRC jurisdiction."
       },
       {
-        "name": "Nursing Practice V — Care of Clients with Physiologic & Psychosocial Alterations (Part C)",
-        "weight": "20%",
-        "focus": "Psychiatric and mental health nursing, therapeutic communication, crisis intervention, and neuro-sensory care."
+        "name": "Criminal Law",
+        "weight": "10%",
+        "focus": "Revised Penal Code Books I and II plus key special penal statutes including cybercrime, drugs, and anti-corruption laws."
+      },
+      {
+        "name": "Remedial Law, Legal & Judicial Ethics with Practical Exercises",
+        "weight": "25%",
+        "focus": "Civil and criminal procedure, evidence, special proceedings, legal ethics (CPRA), and drafting judicial/legal forms."
       }
     ],
+    "special_note_heading": "Important Distinction: Seeing Your Name vs. Becoming a Full-Fledged Lawyer",
+    "special_note_body": "Passing the Bar Examinations entitles you to apply for admission to the Bar, but you may not sign pleadings, appear as counsel of record, or represent clients as an Attorney-at-Law until you complete clearance, take the Lawyer's Oath before the Supreme Court, pay required Bar admission fees, and sign the Roll of Attorneys.",
     "next_steps": [
-      "Check the official PRC announcement for initial registration dates and LERIS slot availability.",
-      "Prepare your printed Oath Form, valid ID, two passport-size colored photos with plain white background and name tag, documentary stamps, and community tax certificate (cedula) if required.",
-      "Complete your mandatory oathtaking ceremony scheduled by the Professional Regulatory Board of Nursing.",
-      "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your assigned PRC office.",
-      "Verify your individual Nursing Practice I–V scores on online.prc.gov.ph/Verification once PRC activates the portal."
+      "Save a copy of the official Supreme Court notice and check your full name spelling against your school and birth records before oath clearance.",
+      "Read the official Office of the Bar Confidant (OBC) post-release Bar Bulletin on sc.judiciary.gov.ph for exact payment channels, clearance deadlines, and documentary submissions.",
+      "Settle the required Bar admission, oath, and IBP membership fees strictly through authorized Supreme Court payment links or accredited banks.",
+      "Attend the scheduled Oath-Taking Ceremony and Signing of the Roll of Attorneys on your assigned date and session.",
+      "Obtain your official Roll Number and Certificate of Membership in the Philippine Bar once OBC releases post-signing records."
     ],
     "career_paths": [
-      "Ward, emergency, ICU, operating room, and labor/delivery nursing in DOH or private hospitals",
-      "Public health and barangay/rural health unit (RHU) nursing under local government units",
-      "Company/occupational health nursing, school clinics, and telehealth triage",
-      "Clinical instruction, nursing informatics, and advanced specialty training"
+      "Litigation, corporate, tax, labor, or intellectual property practice in law firms and solo practice",
+      "Public service as prosecutors, Public Attorney's Office (PAO) lawyers, court attorneys, or agency legal officers",
+      "In-house corporate counsel, regulatory compliance, contract management, and legal policy roles",
+      "Law school instruction, legal research, judicial clerkship, and legislative drafting"
     ],
+    "retake_advice": "Many accomplished Filipino lawyers passed after more than one sitting. Wait for OBC to publish official individual grade breakdowns, then review which high-weight clusters (especially Remedial Law at 25%, Civil Law at 20%, and Commercial/Tax at 20%) dragged down your weighted total. Prioritize clean, direct issue-spotting and concise ALAC/CRAC legal writing over memorizing long textbook paragraphs — clarity under time pressure separates borderline answers from passing essays.",
     "faqs": [
       {
-        "q": "What is the required passing rate for the PNLE?",
-        "a": "Examinees need a general weighted average of at least 75.00% with no single Nursing Practice area falling below 60.00%."
+        "q": "Who administers the Philippine Bar Examinations?",
+        "a": "The Supreme Court of the Philippines administers the Bar Examinations through the Office of the Bar Confidant (OBC), guided by the annual Bar Chairperson — not by PRC or CSC."
       },
       {
-        "q": "How do I view my scores for Nursing Practice I to V?",
-        "a": "Log in to the PRC Verification of Rating page at online.prc.gov.ph/Verification a few days after results are announced using your application number and personal details."
+        "q": "Where do I confirm my official oath-taking and Roll signing schedule?",
+        "a": "Check official Supreme Court Bar Bulletins on sc.judiciary.gov.ph. Only follow announcements published directly by the Supreme Court Public Information Office or OBC."
       },
       {
-        "q": "How long after oathtaking do I get my PRC nursing license ID?",
-        "a": "Release timing depends on your regional PRC office schedule, but initial PIC claiming typically opens right after your oathtaking attendance is recorded in LERIS."
+        "q": "Can I use the title Atty. immediately after results are announced?",
+        "a": "No. You may only use the title Attorney and practice law after taking the Lawyer's Oath and signing the Roll of Attorneys."
       },
       {
-        "q": "What happens if an examinee scores 76% overall but 58% in one Nursing Practice test?",
-        "a": "Because every Nursing Practice subject has a 60.00% minimum floor, scoring below 60% in even one test prevents passing under standard R.A. 9173 rules."
+        "q": "What if my name has a typographical error on the passer roll?",
+        "a": "File a formal request directly with the Office of the Bar Confidant accompanied by supporting PSA birth certificate and school records following OBC instructions."
       },
       {
-        "q": "Where can I check if an employer asks for my license number?",
-        "a": "Anyone can confirm an active nursing license through PRC's online verification tool at online.prc.gov.ph once registration is completed."
+        "q": "Where do I check individual subject grades?",
+        "a": "Individual Bar grades are released confidentially by the Office of the Bar Confidant through its designated Supreme Court online portal or official advisory process."
+      }
+    ]
+  },
+  "shari-ah-special-bar": {
+    "agency": "SC-BAR",
+    "aliases": ["shari-ah", "shariah", "shari'ah", "shari'ah special bar"],
+    "display_name": "Shari'ah Special Bar Examinations",
+    "short_name": "Shari'ah Bar",
+    "board_name": "Supreme Court of the Philippines (Office of the Bar Confidant)",
+    "governing_law": "Presidential Decree No. 1083 (Code of Muslim Personal Laws) and Supreme Court Shari'ah Bar Rules",
+    "passing_rule": "Standard passing mark is a 75.00% general average with no disqualifying grade below 50.00% in any subject, subject to Supreme Court en banc orders.",
+    "overview": "The Shari'ah Special Bar Examinations certify qualified applicants to practice before Shari'ah Circuit Courts and Shari'ah District Courts under the Code of Muslim Personal Laws of the Philippines (P.D. 1083). Administered directly by the Supreme Court through the Office of the Bar Confidant, the examination tests mastery of Islamic jurisprudence (Fiqh), Muslim personal status laws, special Shari'ah court procedure, and foundational Philippine civil/procedural concepts relevant to Muslim legal practice.",
+    "context_note": "Shari'ah counselors-at-law hold distinct authority to represent clients in Shari'ah courts across matters involving marriage, divorce, inheritance, custody, and waqf under P.D. 1083. Candidates who are already regular members of the Philippine Bar follow supplemental oath and registration notices published separately by the OBC. Because Shari'ah proceedings blend substantive Islamic law with Philippine evidentiary procedure, reviewing both statutory text and Supreme Court jurisprudence is vital.",
+    "subjects": [
+      {
+        "name": "Jurisprudence (Fiqh) and Customary Laws (Adat)",
+        "weight": "25%",
+        "focus": "Primary and secondary sources of Islamic law, legal maxims, major schools of jurisprudence, and recognized Muslim customary rules."
+      },
+      {
+        "name": "Persons, Family Relations and Property",
+        "weight": "25%",
+        "focus": "Marriage (nikah), dower (mahr), divorce (talaq, khul', faskh), parental authority, support, and property regimes under P.D. 1083."
+      },
+      {
+        "name": "Succession, Wills / Adjudication and Settlement of Estate",
+        "weight": "25%",
+        "focus": "Islamic hereditary shares (faraid), testamentary capacity (wasiya), debt settlement, and estate distribution rules."
+      },
+      {
+        "name": "Procedure in Shari'ah Courts",
+        "weight": "25%",
+        "focus": "Jurisdiction of Shari'ah Circuit and District Courts, special rules of procedure (IJRA), pleadings, evidence, and Agama Arbitration Council rules."
+      }
+    ],
+    "special_note_heading": "Practice Scope Reminder for Shari'ah Counselors-at-Law",
+    "special_note_body": "Passing the Shari'ah Special Bar qualifies you specifically as a Counselor-at-Law to appear before Shari'ah Circuit and District Courts unless you are also a regular member of the Integrated Bar of the Philippines. Always consult the latest Supreme Court circular on Roll signing, mandatory continuing legal education, court appearance fees, and practice scope inside and outside BARMM before accepting client engagements or filing pleadings in regular trial courts.",
+    "next_steps": [
+      "Check your full name spelling in the official Supreme Court Shari'ah Special Bar passer notice on sc.judiciary.gov.ph.",
+      "Read the Office of the Bar Confidant (OBC) advisory on clearance documents, admission fees, and verification deadlines.",
+      "Complete payment through official Supreme Court channels and submit any required notarized forms or certifications.",
+      "Attend the scheduled Oath-Taking Ceremony and Signing of the Special Roll of Shari'ah Counselors-at-Law.",
+      "Keep your official Supreme Court admission certificate and Roll record safe for court appearances and accreditation."
+    ],
+    "career_paths": [
+      "Private counsel practicing before Shari'ah Circuit Courts and Shari'ah District Courts",
+      "Legal officers, advisers, and mediators in BARMM ministries, LGUs, and Agama Arbitration Councils",
+      "Shari'ah court personnel, clerks of court, and judicial research pathways",
+      "Islamic finance, estate settlement, waqf documentation, and academic teaching in Shari'ah studies"
+    ],
+    "retake_advice": "Examinees preparing for a repeat sitting should give special attention to hereditary share computations (faraid) under Succession, since calculation errors lose straightforward points even when legal principles are understood. Pair P.D. 1083 statutory text directly with the Special Rules of Procedure in Shari'ah Courts and practice writing clear, structured legal answers addressing every sub-question asked.",
+    "faqs": [
+      {
+        "q": "Is the Shari'ah Special Bar administered by PRC?",
+        "a": "No. Like the regular Philippine Bar, the Shari'ah Special Bar is administered exclusively by the Supreme Court of the Philippines through the Office of the Bar Confidant."
+      },
+      {
+        "q": "Can a Shari'ah Special Bar passer handle regular criminal or civil cases in RTC?",
+        "a": "No. Admission to the Shari'ah Roll authorizes practice before Shari'ah Courts; representing clients before regular trial courts requires passing the regular Philippine Bar Examinations."
+      },
+      {
+        "q": "Where are official oath-taking and Roll signing schedules published?",
+        "a": "All official advisories, payment instructions, and oath dates are published directly on sc.judiciary.gov.ph by the Supreme Court."
+      },
+      {
+        "q": "What if my name was misspelled on the official list?",
+        "a": "Contact the Office of the Bar Confidant promptly with certified civil registry documents and follow their formal name-correction instructions."
+      },
+      {
+        "q": "How do I verify individual subject grades?",
+        "a": "Request or check individual grade releases strictly through the Supreme Court OBC official portal or advisory notice released after the exam."
       }
     ]
   },
   "professional-teachers": {
-    "display_name": "Professional Teachers",
+    "agency": "PRC",
+    "aliases": ["lept", "let", "board for professional teachers", "teachers"],
+    "display_name": "Professional Teachers (LEPT)",
     "short_name": "LEPT",
     "board_name": "Board for Professional Teachers",
     "governing_law": "Republic Act No. 7836 (Philippine Teachers Professionalization Act of 1994)",
-    "passing_rule": "General average of 75.00% with no rating below 50.00% in any subject area.",
-    "overview": "The Licensure Examination for Professional Teachers (LEPT) certifies both Elementary and Secondary teachers across the Philippines. Because PRC releases separate Elementary and Secondary passer lists, examinees should carefully double-check the correct level when searching their names and checking their subject weights.",
+    "passing_rule": "General average of 75.00% with no rating below 50.00% in any test component.",
+    "overview": "The Licensure Examination for Professional Teachers (LEPT) is consistently the largest PRC licensure examination in the Philippines by examinee volume. Administered twice a year for both Elementary and Secondary education graduates (as well as non-education graduates who completed 18 Professional Education units), passing the LEPT awards the Licensed Professional Teacher (LPT) credential required to teach permanently in Philippine public and accredited private schools.",
+    "context_note": "PRC releases separate Elementary and Secondary passer rolls inside the same announcement window. Because subject weights differ sharply between levels — Elementary emphasizes broad General Education alongside Professional Education, whereas Secondary splits almost half of your rating onto your declared Major — verify that you are checking the matching level roster, testing center advisories, and rating weight table below.",
     "subjects": [
       {
         "name": "General Education (Elementary)",
         "weight": "40%",
-        "focus": "English, Filipino, Mathematics, Science, and Social Sciences fundamentals."
+        "focus": "English, Filipino, Mathematics, Natural Science, and Social Science core competencies."
       },
       {
         "name": "Professional Education (Elementary)",
         "weight": "60%",
-        "focus": "Child and adolescent development, facilitating learning, curriculum, assessment, and teaching ethics."
+        "focus": "Child development, principles of teaching, curriculum, classroom assessment, educational technology, and teaching ethics."
       },
       {
         "name": "General Education (Secondary)",
         "weight": "20%",
-        "focus": "Core communication, quantitative reasoning, natural science, and Philippine society."
+        "focus": "Foundational communication, quantitative reasoning, science literacy, and Philippine history and society."
       },
       {
         "name": "Professional Education (Secondary)",
         "weight": "40%",
-        "focus": "Principles of teaching, educational technology, classroom management, and assessment of learning."
+        "focus": "Adolescent learning, pedagogy, instructional design, assessment of learning, and Republic Act 7836 legal bases."
       },
       {
         "name": "Area of Specialization / Major (Secondary)",
         "weight": "40%",
-        "focus": "Subject-matter mastery in the candidate's declared major (e.g., English, Math, Science, Social Studies, MAPEH, TLE, Filipino)."
+        "focus": "Deep content mastery in the declared major (English, Filipino, Math, Science, Social Studies, MAPEH, TLE, Values Ed, etc.)."
       }
     ],
+    "special_note_heading": "Preparing Early for DepEd Public School Ranking",
+    "special_note_body": "Newly licensed teachers aiming for DepEd Teacher I appointments should wait until initial registration and oathtaking are completed before booking PRC Certification and Authentication slots for Board Rating and Certificate of Passing. Division offices enforce strict submission timelines during yearly ranking, so organizing notarized transcripts, practice-teaching evaluations, demonstration lesson plans, and seminar certificates early helps maximize points under DepEd evaluation guidelines.",
     "next_steps": [
-      "Confirm whether your name appears under the correct Elementary or Secondary level list.",
-      "Monitor PRC's official initial registration window and schedule an appointment through LERIS (online.prc.gov.ph).",
-      "Download and print your Oath Form and prepare passport-size photos with white background and name tag plus documentary stamps.",
-      "Attend the official oathtaking ceremony administered by the Board for Professional Teachers.",
-      "Claim your PRC Teacher ID card (LPT) and prepare authenticated copies (PRC board rating & passing certificate) if applying for DepEd ranking."
+      "Confirm your name appears under the correct Elementary or Secondary list inside the official PRC announcement.",
+      "Monitor online.prc.gov.ph (PRC LERIS) for initial registration appointment schedules once slots open for your testing center.",
+      "Print your Oath Form from LERIS and gather passport-size colored photos with plain white background and full name tag, valid ID, and documentary stamps.",
+      "Attend the scheduled Board for Professional Teachers oathtaking ceremony (face-to-face or e-Oath if offered).",
+      "Claim your PRC LPT Identification Card and Certificate of Registration, then verify your individual ratings on online.prc.gov.ph/Verification."
     ],
     "career_paths": [
-      "Public elementary and high school teaching positions through DepEd ranking",
-      "Private K–12 academies, international schools, and review centers",
-      "Instructional design, curriculum writing, and educational publishing",
-      "Academic tutoring, ESL instruction, and school administration pathways"
+      "Permanent Teacher I–III positions in public elementary, junior high, and senior high schools via DepEd ranking",
+      "Private K–12 schools, international academies, Montessori preschools, and university laboratory schools",
+      "Curriculum writing, textbook editing, educational technology design, and review center lecturing",
+      "Special education (SPED) support, online ESL instruction, tutoring centers, and school administration tracks"
     ],
+    "retake_advice": "Once PRC opens Verification of Rating, inspect your weighted breakdown carefully instead of reading only the final average. Elementary takers who miss 75.00% usually lose ground inside Professional Education (60% weight), where situational classroom-management items reward student-centered judgment over rushed elimination. Secondary takers should compare ProfEd (40%) against their Major (40%) first, then dedicate daily timed mock drills to the lower half alongside 20–30 minutes of GenEd refreshers to build effortless buffer points.",
     "faqs": [
       {
-        "q": "What is the minimum passing grade for the LEPT?",
-        "a": "You must earn a general average of 75.00% with no single test component below 50.00%."
+        "q": "What is the minimum passing score for the LEPT?",
+        "a": "Examinees must obtain a general average of at least 75.00% with no single component falling below 50.00%."
       },
       {
-        "q": "Why are Elementary and Secondary score weights different?",
-        "a": "Elementary teachers teach across multiple general subjects (40% GenEd, 60% ProfEd), while Secondary teachers teach a declared major field (20% GenEd, 40% ProfEd, 40% Specialization)."
+        "q": "Why do Elementary and Secondary teachers have different subject weights?",
+        "a": "Elementary teachers handle broad multi-subject classes (40% GenEd / 60% ProfEd), while Secondary teachers specialize in a declared major (20% GenEd / 40% ProfEd / 40% Specialization)."
       },
       {
-        "q": "When should I request my Certificate of Passing and Board Rating for DepEd?",
-        "a": "Wait until after initial registration and oathtaking are completed, then book a Certification/Authentication slot on LERIS so your PRC records are active."
+        "q": "How do I check my individual LEPT scores online?",
+        "a": "Visit online.prc.gov.ph/Verification a few days after release using your application number, full name, exam date, and birthdate."
       },
       {
-        "q": "How can I check my individual LEPT scores online?",
-        "a": "Use PRC's online Verification of Rating service at online.prc.gov.ph/Verification a few days after release using your application number."
+        "q": "Can I apply to private schools before oathtaking?",
+        "a": "Some private schools accept proof of passing pending oathtaking, but permanent public school appointments and full LPT practice require completed oathtaking and PRC registration."
       },
       {
-        "q": "Can I use my rating immediately to apply for private schools?",
-        "a": "Many private schools accept proof of passing pending oathtaking, but public school permanent appointments and lawful practice require full PRC registration and an active LPT license."
+        "q": "Is a PRC Teacher License equivalent to Civil Service eligibility?",
+        "a": "Yes. Under Republic Act No. 1080, passing a PRC licensure examination grants equivalent second-level Civil Service eligibility once you complete registration."
       }
     ]
   },
-  "civil-engineers": {
-    "display_name": "Civil Engineers",
-    "short_name": "CELE",
-    "board_name": "Board of Civil Engineering",
-    "governing_law": "Republic Act No. 544 (Civil Engineering Law, as amended)",
-    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three subjects.",
-    "overview": "The Civil Engineers Licensure Examination (CELE) evaluates foundational engineering mathematics, hydraulics and geotechnical analysis, and structural design required to plan, construct, and maintain safe roads, bridges, water systems, and buildings across the Philippines.",
+  "nurses": {
+    "agency": "PRC",
+    "aliases": ["pnle", "board of nursing", "nursing"],
+    "display_name": "Nurses (PNLE)",
+    "short_name": "PNLE",
+    "board_name": "Board of Nursing",
+    "governing_law": "Republic Act No. 9173 (Philippine Nursing Act of 2002)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the five Nursing Practice tests.",
+    "overview": "The Philippine Nurses Licensure Examination (PNLE) qualifies nursing graduates as Registered Nurses (RNs) eligible for clinical duty in DOH hospitals, private medical centers, rural health units, clinics, and overseas healthcare pathways. Because nurses directly safeguard patient lives across emergencies, surgery, maternal care, and mental health, the Board of Nursing tests clinical reasoning equally across five Nursing Practice examinations.",
+    "context_note": "Notice the strict 60.00% per-subject floor under R.A. 9173 — noticeably higher than the 50.00% floor used in several other PRC boards. Even if your general average clears 75.00%, scoring below 60.00% in just one Nursing Practice module prevents passing. Checking all five NP clusters equally during preparation protects against surprises from unexpectedly dense psychiatric, pediatric, or community health questions.",
     "subjects": [
       {
-        "name": "Mathematics, Surveying & Transportation Engineering",
-        "weight": "35%",
-        "focus": "Algebra, calculus, engineering economics, surveying principles, highway geometry, and traffic engineering."
+        "name": "Nursing Practice I — Community Health Nursing",
+        "weight": "20%",
+        "focus": "Primary health care, epidemiology, public health programs, family nursing process, and DOH community protocols."
       },
       {
-        "name": "Hydraulics & Geotechnical Engineering",
-        "weight": "30%",
-        "focus": "Fluid mechanics, pipe flow, hydrology, soil mechanics, bearing capacity, and foundation fundamentals."
+        "name": "Nursing Practice II — Care of Healthy/At-Risk Mother and Child",
+        "weight": "20%",
+        "focus": "Obstetrics, prenatal and postpartum management, newborn care, pediatric growth, and high-risk maternal conditions."
       },
       {
-        "name": "Structural Engineering & Construction",
-        "weight": "35%",
-        "focus": "Statics, mechanics of deformable bodies, reinforced concrete, steel design, timber, and construction management."
+        "name": "Nursing Practice III — Physiologic & Psychosocial Alterations (Part A)",
+        "weight": "20%",
+        "focus": "Medical-surgical nursing, perioperative care, fluid and electrolyte balance, and nursing ethics and jurisprudence."
+      },
+      {
+        "name": "Nursing Practice IV — Physiologic & Psychosocial Alterations (Part B)",
+        "weight": "20%",
+        "focus": "Cardiopulmonary, renal, endocrine, hematologic, oncology, and emergency acute care interventions."
+      },
+      {
+        "name": "Nursing Practice V — Physiologic & Psychosocial Alterations (Part C)",
+        "weight": "20%",
+        "focus": "Psychiatric and mental health nursing, therapeutic communication, crisis intervention, and neuro-sensory disorders."
       }
     ],
+    "special_note_heading": "Planning Hospital Onboarding vs. International Exams",
+    "special_note_body": "Newly registered RNs applying to tertiary hospitals or planning future NCLEX and overseas licensing pathways should request PRC Certificate of Passing, Board Rating, and Certificate of Good Standing promptly after oathtaking. Keeping your legal name, birthdate, and graduation details completely consistent across PSA civil registry records, passport files, and PRC LERIS prevents months of administrative delays during credential verification and hospital HR onboarding.",
     "next_steps": [
-      "Wait for PRC's official initial registration schedule and book your slot on LERIS (online.prc.gov.ph).",
-      "Prepare your printed Oath Form, valid ID, passport-size colored photos with plain white background and name tag, documentary stamps, and fee receipt.",
-      "Attend the official oathtaking ceremony administered by the Board of Civil Engineering.",
-      "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your selected PRC office.",
-      "Check your three-subject breakdown using online.prc.gov.ph/Verification once PRC opens rating lookup."
+      "Check the official PRC initial registration window and book your appointment online via online.prc.gov.ph (PRC LERIS).",
+      "Prepare your printed Oath Form, valid ID, two passport-size colored photos with plain white background and full name tag, documentary stamps, and fee receipt.",
+      "Attend the Board of Nursing oathtaking ceremony (face-to-face or e-Oath per official advisory).",
+      "Claim your PRC Registered Nurse ID card (PIC) and Certificate of Registration at your chosen PRC Regional Office.",
+      "Check your individual Nursing Practice I–V scores on online.prc.gov.ph/Verification once PRC activates the rating portal."
     ],
     "career_paths": [
-      "Structural design, detailing, and engineering consultancy firms",
-      "Construction project management, site engineering, and quantity surveying",
-      "Public infrastructure offices (DPWH, local engineering offices, and water districts)",
-      "Geotechnical testing, transportation planning, and graduate engineering research"
+      "Hospital bedside nursing in medical-surgical wards, ER, ICU, operating room, delivery room, and pediatrics",
+      "Public health nursing in rural health units (RHUs), city health offices, and DOH disease programs",
+      "Company/occupational health nursing, school clinics, dialysis centers, and telehealth triage",
+      "Nursing education, clinical instruction, infection control, quality assurance, and nursing informatics"
     ],
+    "retake_advice": "Inspect all five Nursing Practice scores on the day PRC activates Verification of Rating. When a module falls near or below 60.00%, prioritize clinical safety frameworks (Airway, Breathing, Circulation; Maslow's hierarchy; nursing process ADPIE) and spot subtle clue words like 'first', 'priority', 'most appropriate', or 'needs further teaching'. Focus especially on Psychiatric Nursing (NP V) and Community Health (NP I), where careful reading routinely recovers 8–12 missed points.",
     "faqs": [
       {
-        "q": "What is the passing requirement for the Civil Engineers board exam?",
-        "a": "Under standard Board of Civil Engineering guidelines, examinees must achieve a general weighted average of at least 70.00% with no single subject below 50.00%."
+        "q": "What is the minimum passing score for the PNLE?",
+        "a": "You need at least a 75.00% general weighted average with no individual Nursing Practice test below 60.00%."
       },
       {
-        "q": "Which subject carries the largest weight in the CELE?",
-        "a": "Mathematics, Surveying & Transportation Engineering (35%) and Structural Engineering & Construction (35%) carry equal top weight, while Hydraulics & Geotechnical Engineering accounts for 30%."
+        "q": "Can I pass with a 77% average if one Nursing Practice test is 59%?",
+        "a": "No. Under R.A. 9173 rules, every Nursing Practice module carries a strict 60.00% floor."
       },
       {
-        "q": "When can I view my exact ratings per subject?",
-        "a": "Subject ratings normally appear on online.prc.gov.ph/Verification several days after the list of passers is published."
+        "q": "When can I view my scores for Nursing Practice I to V?",
+        "a": "PRC typically opens online.prc.gov.ph/Verification a few days after releasing the roll of passers."
       },
       {
-        "q": "Are calculator rules strict during the exam?",
-        "a": "Yes. PRC enforces an updated list of allowed non-programmable scientific calculators; always check the current Board of Civil Engineering advisory before exam day."
+        "q": "Can I legally work as an RN immediately before taking the oath?",
+        "a": "No. Lawful nursing practice requires completing your professional oath and initial PRC registration."
       },
       {
-        "q": "Do I need to complete oathtaking before signing civil engineering plans?",
-        "a": "Yes. Only registered Civil Engineers who have completed oathtaking and hold a valid PRC ID may legally practice and sign engineering documents."
+        "q": "Does passing PNLE grant Civil Service eligibility?",
+        "a": "Yes. Registered Nurses hold equivalent second-level Civil Service eligibility under R.A. 1080 upon registration."
+      },
+      {
+        "q": "What should I do if my name or birthdate has a typo on the official PNLE list?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration and RN license card."
       }
     ]
   }
