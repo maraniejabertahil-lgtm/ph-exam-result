@@ -1135,5 +1135,395 @@
         "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request an official record correction before license printing."
       }
     ]
+     },
+  "architects": {
+    "agency": "PRC",
+    "aliases": ["ale", "architect", "architects", "board of architecture", "architecture"],
+    "display_name": "Architects (ALE)",
+    "short_name": "ALE",
+    "board_name": "Board of Architecture",
+    "governing_law": "Republic Act No. 9266 (The Architecture Act of 2004)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three subject groups.",
+    "overview": "The Architect Licensure Examination (ALE) certifies B.S. Architecture graduates who have completed two years of diversified architectural experience to register as licensed Architects (Ar.) in the Philippines. Administered twice annually—typically in January and June—under Republic Act No. 9266, the two-day board evaluates historical literacy, building codes, structural and utility integration, and full-scale architectural design problem-solving. Because R.A. 9266 grants registered architects exclusive statutory authority to prepare, sign, and seal architectural plans, ALE passers play a defining role across residential, commercial, institutional, and urban-development projects nationwide.",
+    "context_note": "Architectural Design and Site Planning accounts for 40% of your entire ALE score—the single largest component and the primary differentiator between passing and falling short. Unlike rapid-fire memorization tests, Design questions measure spatial reasoning, National Building Code (PD 1096) setback compliance, parking counts, fire-egress calculations, and functional zoning directly inside complex multi-part project briefs. Meanwhile, the two 30% clusters require disciplined familiarity with Batas Pambansa 344 accessibility rules, R.A. 9514 fire safety provisions, structural framing spans, and MEPF utility coordination.",
+    "subjects": [
+      {
+        "name": "History & Theory of Architecture, Principles of Planning & Architectural Practice",
+        "weight": "30%",
+        "focus": "Global and Philippine architectural heritage, design theory, urban planning principles, R.A. 9266 practice laws, UAP Standards of Professional Practice, PD 1096, BP 344, contracts, and ethics."
+      },
+      {
+        "name": "Structural Design, Building Materials, Construction Methods & Utilities",
+        "weight": "30%",
+        "focus": "Reinforced concrete and steel framing concepts, masonry and finishing assemblies, construction specifications, roofing details, plumbing, sanitary, electrical, mechanical, HVAC, and acoustic systems."
+      },
+      {
+        "name": "Architectural Design and Site Planning",
+        "weight": "40%",
+        "focus": "Site orientation, sun-path and wind responsiveness, lot occupancy and open-space calculations, FAR/PSO rules, space programming, circulation flow, structural grid logic, and urban design scenarios."
+      }
+    ],
+    "special_note_heading": "Diversified Experience Logbook & Statutory Seal Authority",
+    "special_note_body": "Eligibility to sit for ALE requires two full years—equivalent to 3,840 hours—of Diversified Architectural Experience properly verified by a Registered and Licensed Architect (RLA) prior to filing. After passing and taking the oath, newly licensed architects must secure their official PRC seal and maintain active membership in the Integrated and Accredited Professional Organization of Architects (IAPOA), currently the United Architects of the Philippines (UAP), before legally signing architectural drawings for building permits. Also keep an eye on evolving specialty credentials such as green-building certification (BERDE/EDGE) and heritage conservation guidelines that major developers increasingly request.",
+    "next_steps": [
+      "Verify your three subject-group ratings on PRC Online Verification once individual scores post, ensuring every division cleared the 50.00% floor alongside a 70.00% weighted average.",
+      "Schedule your initial registration slot inside LERIS, printing your Oath Form and gathering passport-size colored ID photos, documentary stamps, and valid government identification.",
+      "Attend the official PRC and UAP oathtaking ceremony before commissioning your architectural dry seal or affixing signatures to any permit drawings.",
+      "Activate your UAP chapter membership and obtain your current IAPOA certificate and Professional Tax Receipt (PTR), both mandatory attachments on municipal building-permit submissions.",
+      "Plan your Continuing Professional Development (CPD) seminars early—focusing on updated Fire Code revisions, Building Information Modeling (BIM), and resilient tropical design—ahead of license renewal."
+    ],
+    "career_paths": [
+      "Design Architect & Project Manager — leading concept development, schematic drawings, client coordination, and construction-document production in private architectural studios and real-estate firms.",
+      "BIM Manager & Visualization Specialist — building coordinated Revit digital twins, clash-detection models, and tender packages for international outsourcing hubs and large EPC contractors.",
+      "Urban Planner, Masterplanner & Sustainability Consultant — shaping township layouts, transit-oriented sites, heritage district guidelines, and passive-cooling building envelopes.",
+      "Site Supervision, Construction Management & LGU Office of the Building Official — overseeing field quality compliance, permit reviews, and PD 1096 safety audits nationwide."
+    ],
+    "retake_advice": "If you are preparing for a second ALE sitting, simulate full Design exam conditions on weekends rather than practicing disconnected multiple-choice items. Train yourself to compute lot areas, AMBF, ISA, USA, parking ratios, and occupant loads rapidly using exact PD 1096 tables so fatigue does not trigger careless arithmetic slips late on Day 2. On the 30% utility and construction cluster, annotate real job-site photos and section details alongside textbook notes—visual recall of flashing, waterproofing, plumbing vents, and footing ties translates directly into exam points.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the Architect Licensure Examination?",
+        "a": "Under Section 15 of R.A. 9266, candidates need a weighted general average of at least 70.00% with no rating below 50.00% in any of the three subject groups."
+      },
+      {
+        "q": "How much diversified architectural experience is required before taking ALE?",
+        "a": "Applicants must complete two years (3,840 hours) of diversified architectural experience under the supervision of a registered architect, documented in a signed PRC logbook."
+      },
+      {
+        "q": "Which ALE subject group carries the heaviest weight?",
+        "a": "Architectural Design and Site Planning accounts for 40% of your final score, while the other two technical and practice clusters carry 30% each."
+      },
+      {
+        "q": "Can a newly passed architect immediately sign and seal building-permit plans?",
+        "a": "Only after completing the oath, PRC registration, obtaining your official seal, Professional Tax Receipt, and active UAP (IAPOA) good-standing certificate."
+      },
+      {
+        "q": "Are major building codes heavily tested during the exam?",
+        "a": "Yes. PD 1096 (National Building Code), BP 344 (Accessibility Law), R.A. 9514 (Fire Code), and R.A. 9266 appear repeatedly across both practice and Design problem items."
+      },
+      {
+        "q": "Do licensed Architects receive Civil Service eligibility?",
+        "a": "Yes. Registered Architects gain equivalent second-level Civil Service eligibility under R.A. 1080 upon registration, qualifying for government planning and public-works roles."
+      },
+      {
+        "q": "What should I do if a typo appears in my name on the PRC ALE passer list?",
+        "a": "Submit a formal correction request at your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records before printing your permanent Certificate of Registration."
+      }
+    ]
+  },
+  "mechanical-engineers": {
+    "agency": "PRC",
+    "aliases": ["mele", "rme", "mechanical engineer", "mechanical engineers", "mechanical engineering"],
+    "display_name": "Mechanical Engineers (MELE)",
+    "short_name": "MELE",
+    "board_name": "Board of Mechanical Engineering",
+    "governing_law": "Republic Act No. 8495 (Philippine Mechanical Engineering Act of 1998)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three core examination groups.",
+    "overview": "The Mechanical Engineers Licensure Examination (MELE) qualifies B.S. Mechanical Engineering graduates to practice as Registered Mechanical Engineers (RME) across power generation, HVAC, manufacturing, marine systems, and industrial plant operations. Held twice yearly—typically in February and August—under Republic Act No. 8495, the three-day exam assesses mathematics and basic engineering sciences, industrial and power plant systems, and machine design with shop practice. Because RMEs oversee high-pressure boilers, turbines, refrigeration plants, and heavy industrial machinery, licensure serves as a mandatory gateway to both plant supervision and higher Professional Mechanical Engineer (PME) credentials.",
+    "context_note": "Balance defines MELE success: Industrial and Power Plant Engineering (35%) and Mathematics, Economics & Basic Sciences (35%) carry identical lead weights, while Machine Design, Materials & Shop Practice contributes the remaining 30%. Examinees sometimes pour months into thermodynamics and power cycles while neglecting shop processes, metallurgy, or engineering economics—exposing themselves to avoidable misses or dropping under the 50.00% single-subject floor. Mastering unit conversions between SI and English systems (BTU, horsepower, psia, tons of refrigeration) protects dozens of points across every testing day.",
+    "subjects": [
+      {
+        "name": "Industrial and Power Plant Engineering",
+        "weight": "35%",
+        "focus": "Steam and gas power cycles, geothermal and hydro plants, boilers, turbines, internal combustion engines, pumps, fans, compressors, HVAC, psychrometrics, refrigeration, piping, and heat transfer."
+      },
+      {
+        "name": "Mathematics, Engineering Economics & Basic Engineering Sciences",
+        "weight": "35%",
+        "focus": "Algebra, trigonometry, calculus, differential equations, engineering economics, depreciation, fluid mechanics, thermodynamics, mechanics, strength of materials, physics, R.A. 8495, and ethics."
+      },
+      {
+        "name": "Machine Design, Materials & Shop Practice",
+        "weight": "30%",
+        "focus": "Shafts, bearings, gears, belts, chains, clutches, springs, fasteners, stress concentration, fatigue theory, metallurgy, heat treatment, casting, welding, machining, and metrological tolerances."
+      }
+    ],
+    "special_note_heading": "Approved Calculator Limits & Path to PME",
+    "special_note_body": "Strict PRC calculator compliance matters acutely on MELE: only non-programmable models listed on the latest Board of Mechanical Engineering approved-calculator advisory are allowed inside exam rooms, so verify your exact unit weeks ahead of testing day. Looking beyond initial licensure, R.A. 8495 separates the RME credential from the higher Professional Mechanical Engineer (PME) license, which requires four years of documented mechanical-engineering experience after RME registration plus an oral evaluation before the Board to independently sign and seal major plant plans and boiler installations.",
+    "next_steps": [
+      "Verify your three group ratings on PRC Online Verification once grades go live, confirming all groups cleared 50.00% and reached at least a 70.00% weighted average.",
+      "Book your initial PRC registration appointment through LERIS, printing your Oath Form and bringing current colored passport-size photos, valid IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Society of Mechanical Engineers (PSME) oathtaking ceremony before assuming plant-supervision duties or signing mechanical logs.",
+      "Register with your local PSME chapter and keep detailed project logbooks from Day 1 if you plan to advance toward Professional Mechanical Engineer (PME) qualification.",
+      "Track CPD credits from PSME technical conferences, HVAC seminars, or boiler-safety workshops early to maintain smooth license renewal."
+    ],
+    "career_paths": [
+      "Power Plant & Geothermal Operations Engineer — operating steam turbines, combined-cycle generators, cooling towers, and predictive maintenance programs for energy utilities.",
+      "HVAC, MEPF & Building Services Engineer — designing chilled-water plants, fire-protection networks, ventilation ducts, and energy-audit retrofits for hospitals, towers, and airports.",
+      "Manufacturing, Maintenance & Reliability Engineer — optimizing rotating equipment uptime, CNC production lines, piping layouts, and Lean Six Sigma process throughput.",
+      "Oil & Gas, Marine & Automotive Systems Engineer — managing industrial fabrication, pressure-vessel compliance, HVAC transport systems, and technical sales engineering."
+    ],
+    "retake_advice": "Candidates retaking MELE should inspect their three exact ratings first and build a formula sheet grouped by unit system rather than isolated textbook chapters. Drill mixed timed problem sets on psychrometrics, Rankine cycles, pump affinity laws, and shaft-torsion sizing using your approved exam calculator so keystrokes become reflexive. Dedicate consistent evening review to short factual definitions in shop practice, foundry processes, and welding codes—those quick recall items stabilize your Machine Design score without burning precious calculation time.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Mechanical Engineers board exam?",
+        "a": "Under Section 18 of R.A. 8495, examinees must achieve a general weighted average of at least 70.00% with no rating lower than 50.00% in any of the three subject groups."
+      },
+      {
+        "q": "How are the three MELE subject groups weighted?",
+        "a": "Industrial and Power Plant Engineering carries 35%, Mathematics/Economics/Basic Sciences carries 35%, and Machine Design, Materials & Shop Practice carries 30%."
+      },
+      {
+        "q": "Can I use any scientific calculator during the MELE?",
+        "a": "No. Only specific non-programmable scientific calculators authorized in current PRC Board of Mechanical Engineering resolutions are allowed inside the testing room."
+      },
+      {
+        "q": "What is the difference between an RME and a PME?",
+        "a": "An RME passes the written licensure exam, while a Professional Mechanical Engineer (PME) completes four years of post-licensure practice plus an oral technical evaluation to independently seal complex plant plans."
+      },
+      {
+        "q": "Do newly passed RMEs qualify for Civil Service eligibility?",
+        "a": "Yes. Registered Mechanical Engineers receive equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration."
+      },
+      {
+        "q": "Which professional organization represents Philippine Mechanical Engineers?",
+        "a": "The Philippine Society of Mechanical Engineers (PSME) serves as the accredited professional organization coordinating oathtakings, chapters, and continuing education."
+      },
+      {
+        "q": "What should I do if my name is misspelled on the official MELE passer roll?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal correction before your Certificate of Registration is printed."
+      }
+    ]
+  },
+  "electrical-engineers": {
+    "agency": "PRC",
+    "aliases": ["ree", "electrical engineer", "electrical engineers", "electrical engineering"],
+    "display_name": "Electrical Engineers (REE)",
+    "short_name": "REE",
+    "board_name": "Board of Electrical Engineering",
+    "governing_law": "Republic Act No. 7920 (New Electrical Engineering Law)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three subject groups.",
+    "overview": "The Registered Electrical Engineer (REE) Licensure Examination certifies B.S. Electrical Engineering graduates to design, supervise, inspect, and maintain electrical power systems, substations, building wiring, and industrial controls across the Philippines. Held twice yearly—typically in April and August—under Republic Act No. 7920, the exam tests mathematics, engineering sciences alongside the Philippine Electrical Code, and deep electrical engineering professional topics. Because reliable power infrastructure drives hospitals, manufacturing parks, renewable-energy plants, and telecom facilities, REE licensure consistently ranks among the most practical engineering credentials nationwide.",
+    "context_note": "Electrical Engineering Professional Subjects account for a commanding 45% of the total REE score—nearly half of your entire grade—making circuit analysis, transformers, motors, power transmission, fault calculations, and illumination the true centerpiece of exam readiness. Meanwhile, Engineering Sciences and Allied Subjects (30%) tests both core mechanics/thermodynamics and Philippine Electrical Code (PEC Parts 1 and 2) compliance, where memorized ampacity and grounding rules pay off fast. Keep Mathematics (25%) sharp enough to anchor your average while guarding every subject above the 50.00% threshold.",
+    "subjects": [
+      {
+        "name": "Mathematics",
+        "weight": "25%",
+        "focus": "Algebra, trigonometry, analytic geometry, differential and integral calculus, differential equations, complex numbers, probability and statistics, matrices, Laplace transforms, and Fourier analysis."
+      },
+      {
+        "name": "Engineering Sciences and Allied Subjects",
+        "weight": "30%",
+        "focus": "Physics, chemistry, computer fundamentals, engineering mechanics, fluid mechanics, strength of materials, thermodynamics, engineering economics, management, R.A. 7920, ethics, and PEC Parts 1 & 2."
+      },
+      {
+        "name": "Electrical Engineering Professional Subjects",
+        "weight": "45%",
+        "focus": "DC/AC circuits, three-phase systems, electrical machines, power transmission and distribution, symmetrical components, fault protection, control systems, electronics, power plants, illumination, and wiring."
+      }
+    ],
+    "special_note_heading": "Conditioned Status Rule & Upgrade Path to PEE",
+    "special_note_body": "Unlike Mechanical Engineering, R.A. 7920 grants Conditioned status to REE candidates who earn a general weighted average of at least 70.00% yet fall below 50.00% in exactly one subject group. A conditioned examinee only needs to retake that single failed group in a subsequent sitting and earn 70.00% or higher to complete full licensure—failing to hit 70.00% on that retake sends you back to a full three-subject exam. Looking forward, REEs may also qualify for Professional Electrical Engineer (PEE) status after four years of documented active practice and a technical engineering report defense before the Board.",
+    "next_steps": [
+      "Check all three subject ratings on PRC Online Verification once grades go live, verifying full pass status or identifying whether you earned Conditioned status on one group.",
+      "Schedule your initial registration appointment through LERIS, printing your Oath Form and assembling valid IDs, documentary stamps, and colored passport-size photos.",
+      "Attend the official PRC and Institute of Integrated Electrical Engineers (IIEE) oathtaking ceremony before supervising energized systems or signing electrical logs.",
+      "Complete IIEE membership registration and retain signed design/installation project records if you intend to upgrade toward Professional Electrical Engineer (PEE) later.",
+      "Enroll early in accredited IIEE seminars covering updated Philippine Electrical Code editions, solar PV grid integration, and arc-flash safety standards."
+    ],
+    "career_paths": [
+      "Power Systems, Substation & Utility Engineer — planning transmission lines, protective-relay coordination, transformer testing, and grid dispatch operations for utilities and electric cooperatives.",
+      "Renewable Energy & Solar PV Engineer — sizing utility-scale solar farms, battery energy storage systems, inverter interconnections, and Grid Code compliance studies.",
+      "Building MEPF & Industrial Electrical Engineer — designing switchgear rooms, emergency generator sets, lighting layouts, motor-control centers, and PLC automation panels.",
+      "Testing, Commissioning & Electrical Safety Specialist — conducting insulation resistance, thermography, grounding audits, and PEC safety inspections for factories and data centers."
+    ],
+    "retake_advice": "If you hold Conditioned status, dedicate your entire review schedule exclusively to that single weak group and aim above 80% in timed mock sets so a tougher question bank still clears the required 70.00% retake mark. If retaking all three groups, spend half your problem-solving time on the 45% Professional cluster—drilling per-unit system conversions, symmetrical faults, synchronous-machine phasors, and transformer losses—while reading key Philippine Electrical Code tables weekly for steady, high-yield recall.",
+    "faqs": [
+      {
+        "q": "What ratings are needed to pass the Registered Electrical Engineer exam?",
+        "a": "Under R.A. 7920, you need a general weighted average of at least 70.00% with no rating lower than 50.00% in any of the three subject groups."
+      },
+      {
+        "q": "How does Conditioned status work in the REE licensure exam?",
+        "a": "If your overall average hits 70.00% or higher but one group scores below 50.00%, you may retake only that deficient group and must score at least 70.00% to pass."
+      },
+      {
+        "q": "Which REE subject group carries the largest weight?",
+        "a": "Electrical Engineering Professional Subjects carries 45% of your total score, followed by Engineering Sciences & Allied Subjects (30%) and Mathematics (25%)."
+      },
+      {
+        "q": "Is the Philippine Electrical Code included in the REE syllabus?",
+        "a": "Yes. Both Part 1 and Part 2 of the Philippine Electrical Code (PEC) are tested under Engineering Sciences and Allied Subjects, alongside R.A. 7920 and engineering economics."
+      },
+      {
+        "q": "How does an REE advance to Professional Electrical Engineer (PEE)?",
+        "a": "REEs generally complete four years of verified active electrical engineering experience and defend an original engineering report before the Board of Electrical Engineering."
+      },
+      {
+        "q": "Do Registered Electrical Engineers automatically receive Civil Service eligibility?",
+        "a": "Yes. Licensed REEs hold equivalent second-level Civil Service eligibility under R.A. 1080 upon completing official PRC registration."
+      },
+      {
+        "q": "Are RME (Master Electrician) exams covered by the same law?",
+        "a": "Yes. R.A. 7920 governs both Registered Electrical Engineers (REE) and Registered Master Electricians (RME), though RME follows a separate two-subject technical exam program."
+      }
+    ]
+  },
+  "midwives": {
+    "agency": "PRC",
+    "aliases": ["mle", "rm", "midwife", "midwives", "board of midwifery", "midwifery"],
+    "display_name": "Midwives (MLE)",
+    "short_name": "MLE",
+    "board_name": "Board of Midwifery",
+    "governing_law": "Republic Act No. 7392 (Philippine Midwifery Act of 1992)",
+    "passing_rule": "General weighted average of 75.00% in the written examination with no rating below 50.00% in any of the five core subjects.",
+    "overview": "The Midwives Licensure Examination (MLE) qualifies graduates of accredited midwifery diploma and B.S. Midwifery programs to serve as Registered Midwives (RM) delivering maternal, newborn, family-planning, and primary community health care nationwide. Held twice yearly—typically in April and November—under Republic Act No. 7392, the two-day board evaluates five integrated clinical and community modules spanning normal and complicated obstetrics, infant nutrition, foundational nursing care, primary health programs, and professional ethics. Across rural health units, barangay health stations, and PhilHealth-accredited birthing clinics, RMs form the backbone of Philippine maternal-health access.",
+    "context_note": "Unlike several PRC engineering or accountancy boards, neither R.A. 7392 nor the public PRC exam schedule lists fixed numerical percentage weights per subject; instead, the Board of Midwifery allocates test items internally through its Table of Specifications. Because every subject requires at least 50.00% alongside a 75.00% overall written average, candidates should avoid banking purely on Obstetrics memorization while ignoring Primary Health Care epidemiology, Department of Health immunization schedules, or midwifery jurisprudence.",
+    "subjects": [
+      {
+        "name": "Obstetrics",
+        "weight": "TOS-weighted",
+        "focus": "Female reproductive anatomy, prenatal assessment, stages of normal labor, partograph monitoring, active management of third-stage labor, postpartum care, obstetric emergencies, and timely referral cues."
+      },
+      {
+        "name": "Fundamentals of Health Care",
+        "weight": "TOS-weighted",
+        "focus": "Vital signs, infection prevention and control, aseptic technique, anatomy and physiology basics, microbiology, parasitology, basic pharmacology, IV fluid calculations, and safe clinical documentation."
+      },
+      {
+        "name": "Infant Care and Feeding",
+        "weight": "TOS-weighted",
+        "focus": "Essential Intrapartum and Newborn Care (Unang Yakap), APGAR scoring, thermal regulation, breastfeeding initiation, newborn screening, growth milestones, common neonatal illnesses, and immunization schedules."
+      },
+      {
+        "name": "Primary Health Care",
+        "weight": "TOS-weighted",
+        "focus": "Community organizing, barangay health profiling, DOH maternal-and-child health programs, family-planning counseling, communicable-disease control, sanitation, nutrition, and disaster health response."
+      },
+      {
+        "name": "Professional Growth and Development",
+        "weight": "TOS-weighted",
+        "focus": "R.A. 7392 legal scope of midwifery practice, Code of Ethics, patient confidentiality, informed consent, birthing-clinic standards, PhilHealth MCP compliance, record keeping, and professional leadership."
+      }
+    ],
+    "special_note_heading": "EINC Protocols & PhilHealth Birthing-Clinic Scope",
+    "special_note_body": "Safe maternity care in the Philippines aligns tightly with DOH Essential Intrapartum and Newborn Care (EINC) standards and Basic Emergency Obstetric and Newborn Care (BEmONC) referral protocols. Knowing exact warning signs—such as severe preeclampsia, postpartum hemorrhage, prolonged labor, or neonatal distress—that require immediate physician escalation is both a core exam priority and a legal duty under R.A. 7392. Newly licensed RMs who later establish or manage community lying-in clinics must also secure DOH License-to-Operate approval and PhilHealth Maternity Care Package accreditation.",
+    "next_steps": [
+      "Verify your five individual subject ratings on PRC Online Verification once grades release, confirming you cleared the 50.00% floor in every subject and averaged at least 75.00%.",
+      "Schedule your initial PRC registration date inside LERIS, printing your Oath Form and bringing valid government identification, documentary stamps, and colored passport-size photos.",
+      "Attend the scheduled PRC and Integrated Midwives Association of the Philippines (IMAP) oathtaking ceremony before performing deliveries or signing official birth records.",
+      "Pursue BEmONC, Family Planning Competency-Based Training (FPCBT), and Basic Life Support certificates to strengthen hiring eligibility at rural health units and lying-in clinics.",
+      "Accumulate CPD units through accredited IMAP seminars and DOH maternal-health updates well before your three-year PIC renewal deadline."
+    ],
+    "career_paths": [
+      "Rural Health Unit & Barangay Health Station Midwife — delivering prenatal clinics, routine immunizations, family planning, health education, and community outreach across LGUs.",
+      "Hospital Delivery-Room & Lying-In Clinic Midwife — assisting normal spontaneous deliveries, monitoring partographs, performing newborn care, and supporting obstetric teams.",
+      "Birthing-Home Manager & Community Entrepreneur — operating DOH-licensed, PhilHealth-accredited maternity homes serving underserved municipalities and urban barangays.",
+      "Maternal-Health Educator & NGO Program Officer — running safe-motherhood workshops, nutrition campaigns, and public-health surveillance projects with hospitals and humanitarian agencies."
+    ],
+    "retake_advice": "Examinees returning after an unsuccessful MLE sitting should review DOH clinical checklists alongside textbook notes—especially Unang Yakap steps, Expanded Program on Immunization schedules, magnesium sulfate toxicity signs, and normal partograph alert versus action lines. Practice reading short patient vignettes carefully to spot whether a scenario asks for an immediate midwife intervention or urgent hospital referral. Consistent drills across Fundamentals pharmacology and Primary Health Care statistics lift weak subtest scores quickly.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the PRC Midwives Licensure Examination?",
+        "a": "Under R.A. 7392, candidates must obtain a weighted general average of at least 75.00% in the written exam with no rating below 50.00% in any subject."
+      },
+      {
+        "q": "Does PRC publish fixed percentage weights for each of the five MLE subjects?",
+        "a": "No. Neither R.A. 7392 nor the public PRC schedule specifies fixed percentages per subject; question distribution follows the Board of Midwifery's internal Table of Specifications."
+      },
+      {
+        "q": "Can a newly licensed midwife manage high-risk deliveries independently?",
+        "a": "No. Under R.A. 7392, Registered Midwives manage normal pregnancies and deliveries and must refer high-risk or complicated obstetric cases promptly to a licensed physician."
+      },
+      {
+        "q": "Do graduates of the two-year midwifery diploma still qualify to take the MLE?",
+        "a": "Eligibility follows current CHED curriculum directives and Board of Midwifery resolutions; confirm documentary and delivery-case requirements directly with PRC before filing."
+      },
+      {
+        "q": "Do Registered Midwives qualify for Civil Service eligibility?",
+        "a": "Yes. Upon completing PRC registration, Registered Midwives gain equivalent Civil Service eligibility under R.A. 1080 for qualified government healthcare roles."
+      },
+      {
+        "q": "Which DOH programs appear most frequently in Infant Care and Primary Health Care items?",
+        "a": "Essential Intrapartum and Newborn Care (Unang Yakap), the national immunization schedule, Newborn Screening, Garantisadong Pambata, and family-planning counseling appear routinely."
+      },
+      {
+        "q": "What steps fix a misspelled name on the official MLE passer roll?",
+        "a": "Visit your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records to file a record-correction request prior to license printing."
+      }
+    ]
+  },
+  "social-workers": {
+    "agency": "PRC",
+    "aliases": ["swle", "rsw", "social worker", "social workers", "social work"],
+    "display_name": "Social Workers (SWLE)",
+    "short_name": "SWLE",
+    "board_name": "Board for Social Workers",
+    "governing_law": "Republic Act No. 4373 (An Act to Regulate the Practice of Social Work)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the five equally weighted core subjects.",
+    "overview": "The Social Workers Licensure Examination (SWLE) qualifies B.S. Social Work graduates to practice as Registered Social Workers (RSW) safeguarding vulnerable children, families, disaster survivors, senior citizens, and marginalized communities across the Philippines. Held once annually—typically in August or September—under Republic Act No. 4373, the three-day board evaluates five equally weighted pillars spanning human behavior, social welfare legislation, and field-tested practice with individuals, groups, and communities. As DSWD, municipal welfare offices, hospitals, and humanitarian agencies expand statutory protection services, RSW licensure remains indispensable for public-service leadership.",
+    "context_note": "Note the statutory structure under Section 14 of R.A. 4373: every one of the five SWLE subjects carries an identical 20% weight, and passing requires at least a 70.00% general weighted average with zero ratings below 50.00%. Because three of the five subjects—Practice I, Practice II, and Practice III—account for 60% combined, theoretical memorization alone rarely suffices. Examinees consistently score strongest when they anchor ethics, values, and legal mandates directly inside concrete casework, group-facilitation, and community-organizing vignettes drawn from real Philippine field settings.",
+    "subjects": [
+      {
+        "name": "Human Behavior and Social Environment (HBSE)",
+        "weight": "20%",
+        "focus": "Person-in-environment systems theory, ecological frameworks, developmental psychology, personality theories, family dynamics, Filipino cultural values, oppression, and psychosocial assessment."
+      },
+      {
+        "name": "Social Welfare Policies, Programs & Services (SWPPS)",
+        "weight": "20%",
+        "focus": "History of Philippine social welfare, R.A. 4373, R.A. 7610 (child protection), R.A. 9262 (VAWC), R.A. 11642 (domestic adoption), Magna Carta of Women, 4Ps, DRRM policies, and social administration."
+      },
+      {
+        "name": "Social Work Practice I (Individuals & Families)",
+        "weight": "20%",
+        "focus": "Generalist helping process (intake, assessment, planning, intervention, evaluation, termination), casework interviewing, crisis intervention, collateral documentation, and case-management ethics."
+      },
+      {
+        "name": "Social Work Practice II (Groups)",
+        "weight": "20%",
+        "focus": "Group dynamics, developmental stages of groups, remedial, developmental, and social-goals models, facilitation skills, conflict resolution, and group-session recording techniques."
+      },
+      {
+        "name": "Social Work Practice III (Communities)",
+        "weight": "20%",
+        "focus": "Community organizing models, participatory rural appraisal, stakeholder mapping, advocacy campaigning, coalition building, resource mobilization, program monitoring, and sustainable development."
+      }
+    ],
+    "special_note_heading": "Philippine Welfare Statutes & Field-Instruction Ethics",
+    "special_note_body": "A large share of SWLE items hinges on distinguishing fine statutory mandates under recent Philippine welfare laws—such as child-protection timelines, Juvenile Justice and Welfare Act (R.A. 9344 as amended) diversion thresholds, administrative adoption updates under R.A. 11642, and mandatory confidentiality boundaries under R.A. 9262. Equally vital is mastering professional ethics dilemmas: knowing when client self-determination yields to imminent danger or statutory reporting duties often separates the best board choice from an attractive but legally risky distractor.",
+    "next_steps": [
+      "Check your five individual 20%-weight ratings on PRC Online Verification once grades release, confirming you met both the 70.00% overall average and 50.00% subject minimum.",
+      "Schedule your initial PRC registration date inside LERIS, printing your Oath Form and gathering valid IDs, documentary stamps, and colored passport-size photos.",
+      "Attend the official PRC and Philippine Association of Social Workers, Inc. (PASWI) oathtaking ceremony prior to signing official social case study reports or court referrals.",
+      "Prepare certified PRC documents and field-practice transcripts when applying to DSWD, provincial/municipal SWDO offices, DOH medical social-service departments, or NGOs.",
+      "Track CPD credits through accredited PASWI forums and agency trainings on trauma-informed care, disaster case management, and newly amended social legislation."
+    ],
+    "career_paths": [
+      "LGU / DSWD Social Welfare Officer — administering 4Ps case management, crisis assistance, child-protection interventions, and disaster relief coordination across barangays and provinces.",
+      "Hospital & Medical Social Worker — conducting psychosocial intake, indigent patient assistance assessments, discharge planning, and mental-health support inside public and private hospitals.",
+      "Court, Corrections & Child-Protection Case Manager — preparing social case study reports for adoption, custody, juvenile diversion, and VAWC shelter rehabilitation.",
+      "NGO, Humanitarian & Community Organizing Lead — managing livelihood grants, gender-based-violence programming, youth empowerment, and policy-advocacy coalitions."
+    ],
+    "retake_advice": "Examinees returning for another SWLE attempt should map their past ratings across Practice I, II, and III alongside SWPPS and HBSE so no single 20% pillar drags down the overall average. Build concise law flashcards listing the exact Republic Act number, protected group, implementing agency, and key intervention rule for every major Philippine welfare statute. During mock tests, practice spotting which stage of the helping process a vignette describes—many missed questions arise simply from picking an intervention step when the prompt calls for assessment or planning.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Social Workers Licensure Examination?",
+        "a": "Under Section 14 of R.A. 4373, candidates must earn a general weighted average of at least 70.00% with no rating lower than 50.00% in any of the five subjects."
+      },
+      {
+        "q": "Are all five SWLE subjects weighted equally?",
+        "a": "Yes. HBSE, SWPPS, Social Work Practice I, Practice II, and Practice III each carry exactly 20% of the total licensure rating."
+      },
+      {
+        "q": "Which Republic Acts appear most often in SWPPS and Practice scenarios?",
+        "a": "R.A. 4373, R.A. 7610, R.A. 9262, R.A. 9344 (as amended), R.A. 9710, R.A. 11642, R.A. 10121, and R.A. 11310 are among the core welfare statutes commonly integrated across questions."
+      },
+      {
+        "q": "Can a newly passed RSW sign Social Case Study Reports before taking the oath?",
+        "a": "No. Official professional signature authority begins only after completing your oath, PRC registration, and receiving your valid license details."
+      },
+      {
+        "q": "Do Registered Social Workers hold Civil Service eligibility?",
+        "a": "Yes. Licensed RSWs qualify for equivalent second-level Civil Service eligibility under R.A. 1080, fulfilling exam requirements for DSWD, LGUs, and national agencies."
+      },
+      {
+        "q": "Does failing one SWLE subject below 50% mean failing even with a 75% average?",
+        "a": "Yes. Under R.A. 4373, a score below 50.00% in any single subject disqualifies the candidate regardless of how high the overall average climbs."
+      },
+      {
+        "q": "How do I correct a misspelled name or birthdate printed on the official SWLE list?",
+        "a": "File a formal correction request at your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records before license printing."
+      }
+    ]
   }
 }
