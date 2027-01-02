@@ -14,6 +14,7 @@ Stage 2 (Hidden Browser DOM fallback + 12-shard parallel + self-healing gap hunt
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import os
@@ -724,6 +725,35 @@ def merge_parts(parts_dir: str, passed: int | None = None) -> dict:
     }
 
 
+def _find_passers_pdf_in_html(url: str, timeout: int = 30) -> str:
+    """Check an SC results HTML page for an embedded Passers PDF or Drive link."""
+    try:
+        r = requests.get(validate_url(url), headers=HDR, timeout=timeout, allow_redirects=True)
+        if r.status_code != 200:
+            return ""
+        soup = BeautifulSoup(r.text, "html.parser")
+        main_node = soup.find("main") or soup.find("article") or soup
+        skip_re = re.compile(r"(?:top|highest|rating|notice|schedule|clearance|oath|performance|primer|memorandum|circular)", re.I)
+        best_url = ""
+        best_score = -1
+        for a in main_node.find_all("a", href=True):
+            href = urljoin(r.url, a["href"].strip())
+            if not re.search(r"\.pdf(?:\?|$)|drive\.google\.com/file", href, re.I):
+                continue
+            txt = f"{a.get_text(' ', strip=True)} {href}"
+            if skip_re.search(txt):
+                continue
+            score = 1
+            if re.search(r"(?:list|roll|passer|successful|bar[-_\s]*20\d\d)", txt, re.I):
+                score += 5
+            if score > best_score:
+                best_score = score
+                best_url = href
+        return best_url
+    except Exception:
+        return ""
+
+
 def run_commando(
     url: str,
     passed: int | None = None,
@@ -740,11 +770,22 @@ def run_commando(
         res0 = run_stage0_html(url, passed=passed, timeout=timeout)
         if stage == "html" or res0.get("ok") or res0.get("mode") == "partial":
             return res0
+        if stage == "auto" and res0.get("mode") == "not_passers_html":
+            pdf_link = _find_passers_pdf_in_html(url, timeout=timeout)
+            if not pdf_link:
+                return res0
+            url = pdf_link
+            is_pdf_like = True
+        elif stage == "auto" and res0.get("mode") == "unavailable":
+            return res0
     if stage in ("auto", "pdf"):
         res1 = run_stage1_pdf(url, passed=passed, timeout=timeout, save_pdf=save_pdf)
         if stage == "pdf" or res1.get("ok") or res1.get("mode") in ("scanned", "partial"):
             return res1
         if res1.get("mode") == "unavailable":
+            # In probe job (s1), playwright is intentionally absent: return unavailable so main() exits 3 -> s2.
+            if importlib.util.find_spec("playwright") is None:
+                return res1
             res2 = run_stage2_dom(
                 url, passed=passed, budget_sec=budget_sec,
                 rows_per_page=rows_per_page, shard=shard, total_shards=total_shards,
@@ -757,7 +798,6 @@ def run_commando(
         url, passed=passed, budget_sec=budget_sec,
         rows_per_page=rows_per_page, shard=shard, total_shards=total_shards,
     )
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="SC Commando Unified Extractor (PDF + Parallel DOM).")
