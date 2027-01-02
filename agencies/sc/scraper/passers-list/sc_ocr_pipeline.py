@@ -66,7 +66,8 @@ NON_NAME_RE = re.compile(
     r"DEPUTY\s+CLERK|LIST\s+OF\s+SUCCESSFUL|LIST\s+OF\s+PASSERS|"
     r"ROLL\s+OF\s+SUCCESSFUL|SHARI.?AH\s+SPECIAL\s+BAR|PHILIPPINE\s+BAR\s+EXAM|"
     r"NOTHING\s+FOLLOWS|PAGE\s*\d+|SEQ\.?\s*NO\.?|EXAMINEE|CONGRATULATIONS|"
-    r"CERTIFIED\s+TRUE|REPUBLIC\s+OF\s+THE\s+PHILIPPINES|CLERK\s+OF\s+COURT|LOMIBAO-CUEVAS)\b",
+    r"CERTIFIED\s+TRUE|REPUBLIC\s+OF\s+THE\s+PHILIPPINES|CLERK\s+OF\s+COURT|LOMIBAO-CUEVAS|"
+    r"MARIFE\s+M\.|MARIFE\b.*\b(?:LOMIBAO|CUEVAS|CLERK|CONFIDANT)|ATTY\.?\s+MARIFE)\b",
     re.I,
 )
 
@@ -103,7 +104,7 @@ def _find_tesseract() -> str:
     return t
 
 
-def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
+def _detect_column_boxes(img: Image.Image, page_idx: int = 0) -> list[tuple[int, int, int, int]]:
     gray = img.convert("L")
     w, h = gray.size
     px = gray.load()
@@ -148,22 +149,24 @@ def _detect_column_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
         return [(0, 0, w, h)]
 
     # Start right below any centered Page 1 header that crosses the first split above y = 0.29h.
+    # Never run this on pages 2+, otherwise a scan speck or crease in the gutter chops off the top rows.
     y_top = 0
-    s0 = splits[0]
-    band_x0 = max(0, s0 - max(8, int(w * 0.02)))
-    band_x1 = min(w, s0 + max(8, int(w * 0.02)))
-    last_cross = None
-    for y in range(int(h * 0.03), int(h * 0.29), 2):
-        if any(px[x, y] < 200 for x in range(band_x0, band_x1, 2)):
-            last_cross = y
-    if last_cross is not None:
-        gap_clear = True
-        for y in range(last_cross + 2, min(int(h * 0.31), last_cross + 8), 2):
+    if page_idx == 0:
+        s0 = splits[0]
+        band_x0 = max(0, s0 - max(8, int(w * 0.02)))
+        band_x1 = min(w, s0 + max(8, int(w * 0.02)))
+        last_cross = None
+        for y in range(int(h * 0.03), int(h * 0.29), 2):
             if any(px[x, y] < 200 for x in range(band_x0, band_x1, 2)):
-                gap_clear = False
-                break
-        if gap_clear:
-            y_top = min(int(h * 0.29), last_cross + 3)
+                last_cross = y
+        if last_cross is not None:
+            gap_clear = True
+            for y in range(last_cross + 2, min(int(h * 0.31), last_cross + 8), 2):
+                if any(px[x, y] < 200 for x in range(band_x0, band_x1, 2)):
+                    gap_clear = False
+                    break
+            if gap_clear:
+                y_top = min(int(h * 0.29), last_cross + 3)
 
     bounds = [0] + splits + [w]
     boxes = []
@@ -219,7 +222,7 @@ def _ocr_page_worker(args: tuple[str, int, int]) -> tuple[int, str]:
         pil_img = doc[page_idx].render(scale=dpi / 72.0).to_pil().convert("L")
     finally:
         doc.close()
-    parts = [_ocr_image(pil_img.crop(box), dpi=dpi) for box in _detect_column_boxes(pil_img)]
+    parts = [_ocr_image(pil_img.crop(box), dpi=dpi) for box in _detect_column_boxes(pil_img, page_idx=page_idx)]
     return page_idx, "\n".join(parts)
 
 
@@ -235,8 +238,11 @@ def _sc_restore_comma(raw_name: str) -> str:
     return common.fix_comma(common.clean(s))
 
 
+_PASSER_NUM_OCR = str.maketrans({"A": "4", "a": "4", "q": "9"})
+
+
 def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]:
-    body = re.split(r"NOTHING\s+FOLLOWS", text, maxsplit=1, flags=re.I)[0]
+    body = re.split(r"\*{0,5}\s*N[O0]TH[I1L]NG\s+F[O0][L1I][L1I][O0]WS?\b", text, maxsplit=1, flags=re.I)[0]
     cap = int(announced * 1.1) + 1 if announced else 10**6
 
     # SC PDFs format lines as "1. SURNAME, Firstname M." — strip the number+dot BEFORE common.clean()
@@ -249,10 +255,10 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
         if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
             continue
 
-        m = re.match(r"^\W*?([0-9OolI|!SBDiZzG]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
+        m = re.match(r"^\W*?([0-9OolI|!SBDiZzGAaq]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
         has_punct = bool(m and re.search(r"[.):]", m.group(2)))
-        if m and (re.search(r"\d", m.group(1)) or (has_punct and len(m.group(1)) >= 2)):
-            num_s = m.group(1).translate(common.LOOK)
+        if m and (re.search(r"\d", m.group(1)) or (has_punct and len(m.group(1)) >= 2 and not re.search(r"[Aaq]", m.group(1)))):
+            num_s = m.group(1).translate(_PASSER_NUM_OCR).translate(common.LOOK)
             name = _sc_restore_comma(m.group(3))
             if num_s.isdigit() and len(name) >= 5 and "," in name and not NON_NAME_RE.search(name):
                 seq.append([int(num_s), name])
@@ -285,7 +291,11 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             for offset in range(k):
                 seq[idx_i + offset][0] = prev + 1 + offset
         elif prev is not None and k == 1 and run_end == len(seq):
-            seq[idx_i][0] = prev + 1
+            prev_ch = re.sub(r"[^A-Z]", "", seq[idx_i - 1][1].upper())[:1]
+            cur_ch = re.sub(r"[^A-Z]", "", seq[idx_i][1].upper())[:1]
+            # Do not auto-number a trailing signatory line if list is already at Z and surname jumps backwards.
+            if not (prev >= 50 and prev_ch >= "W" and cur_ch and cur_ch < prev_ch):
+                seq[idx_i][0] = prev + 1
         elif nxt is not None and idx_i == 0 and k == 1 and nxt > 1:
             seq[idx_i][0] = nxt - 1
         idx_i = run_end
@@ -438,6 +448,7 @@ def write_crop_index_standalone(pdf_path: Path, slug: str, scans: list[str]) -> 
 _OCR_DIGIT_MAP = str.maketrans({
     "l": "1", "I": "1", "|": "1",
     "Z": "2", "z": "2",
+    "A": "4", "a": "4",
     "S": "5", "s": "5",
     "G": "6",
     "B": "8",
@@ -539,7 +550,10 @@ def _split_name_and_school(rest: str) -> tuple[str, str]:
     # Check full-school parens first ONLY when the parenthetical itself contains a school keyword
     # (so "... UNIVERSITY OF SANTO TOMAS (Manila)" is not mistakenly split at "(Manila)").
     paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
-    if paren and _SCHOOL_WORD_RE.search(paren.group(2)):
+    sm_in_paren = _SCHOOL_START_RE.search(paren.group(1)) if paren else None
+    if paren and _SCHOOL_WORD_RE.search(paren.group(2)) and not (
+        sm_in_paren and "," in paren.group(1)[: sm_in_paren.start()]
+    ):
         return paren.group(1), paren.group(2)
     sm = _SCHOOL_START_RE.search(rest)
     if sm and "," in rest[: sm.start()]:
@@ -572,7 +586,7 @@ def _parse_topnotcher_table_rows(pdf_path: Path) -> list[dict]:
                         break
                     rank = None
                     c0 = cells[0]
-                    mo = re.match(r"^([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,-]?\s*(.*)$", c0, re.I)
+                    mo = re.match(r"^([0-9lIZzAaSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,-]?\s*(.*)$", c0, re.I)
                     mn = re.match(r"^(?:#|Top\s*)?(\d{1,2})[.):]?\s*(.*)$", c0, re.I)
                     rest_cells = cells[1:]
                     if mo:
@@ -636,14 +650,20 @@ def _extract_topnotcher_fields(rest: str) -> tuple[str, str, str]:
     name = ""
     school = ""
     paren = re.match(r"^(.+?)\s*\(([^()]{3,120})\)\s*$", rest)
-    if paren and _SCHOOL_WORD_RE.search(paren.group(2)):
+    sm_in_paren = _SCHOOL_START_RE.search(paren.group(1)) if paren else None
+    if paren and _SCHOOL_WORD_RE.search(paren.group(2)) and not (
+        sm_in_paren and "," in paren.group(1)[: sm_in_paren.start()]
+    ):
         name, school = paren.group(1), paren.group(2)
     elif re.search(r"\s{2,}", rest):
         parts = [p.strip() for p in re.split(r"\s{2,}", rest) if p.strip()]
-        name, school = _split_name_and_school(parts[0])
-        if len(parts) > 1:
-            extra = " ".join(parts[1:])
-            school = f"{school} {extra}".strip() if school else extra
+        if _is_topnotcher_person(parts[0]):
+            name, school = _split_name_and_school(parts[0])
+            if len(parts) > 1:
+                extra = " ".join(parts[1:])
+                school = f"{school} {extra}".strip() if school else extra
+        else:
+            name, school = _split_name_and_school(rest)
     else:
         name, school = _split_name_and_school(rest)
 
@@ -679,7 +699,7 @@ def parse_topnotchers_from_text(text: str) -> list[dict]:
             continue
 
         mo = re.match(
-            r"^\s*(?:[#|=©•·*]\s*)*(?:Top\s*)?([0-9lIZSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,=\-—|©•·*]*\s*(.+)$",
+            r"^\s*(?:[#|=©•·*]\s*)*(?:Top\s*)?([0-9lIZzAaSsGBOo]{1,2})\s*(?:st|nd|rd|th)\b(?:\s+Place\b)?[.):,=\-—|©•·*]*\s*(.+)$",
             line, re.I,
         )
         mn = re.match(
@@ -852,7 +872,7 @@ def fetch_press_release_meta(url: str) -> dict:
             out["examinees"] = int(m2.group(2).replace(",", ""))
 
     dm = re.search(
-        r"held\s+on\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)[^.]{3,65}?20\d\d)",
+        r"(?:held|conducted|administered)\s+on\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)[^.]{3,65}?20\d\d)",
         body, re.I,
     )
     if dm:
@@ -874,14 +894,14 @@ def fetch_press_release_meta(url: str) -> dict:
 def infer_month_year(exam_type: str, year_env: str, pr_meta: dict) -> tuple[str, int]:
     now_utc = datetime.now(timezone.utc)
     year = int(year_env) if str(year_env).isdigit() else now_utc.year
-    for src in (pr_meta.get("exam_dates"), pr_meta.get("published_on")):
-        m = re.search(
-            r"(January|February|March|April|May|June|July|August|September|October|November|December)",
-            str(src or ""), re.I,
-        )
-        if m:
-            return m.group(1).title(), year
-    return ("May" if exam_type == "shariah" else now_utc.strftime("%B")), year
+    m = re.search(
+        r"(January|February|March|April|May|June|July|August|September|October|November|December)",
+        str(pr_meta.get("exam_dates") or ""), re.I,
+    )
+    if m:
+        return m.group(1).title(), year
+    # Default to the actual exam month (Shari'ah = May, Bar = September), never the results-release month.
+    return ("May" if exam_type == "shariah" else "September"), year
 
 
 def finalize_release(passers: list[list], method: str, passers_pdf: Path | None) -> None:
