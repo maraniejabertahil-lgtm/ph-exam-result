@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 E = html.escape
-PROFILES_PATH = Path(__file__).resolve().parent / "content" / "exam_profiles.json"
+PROFILES_DIR = Path(__file__).resolve().parent / "content"
 
 _PROFILES_CACHE: dict[str, Any] | None = None
 
@@ -91,10 +91,12 @@ AGENCY_INFO: dict[str, dict[str, str]] = {
 def _load_profiles() -> dict[str, Any]:
     global _PROFILES_CACHE
     if _PROFILES_CACHE is None:
-        if PROFILES_PATH.exists():
-            _PROFILES_CACHE = json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
-        else:
-            _PROFILES_CACHE = {}
+        merged: dict[str, Any] = {}
+        for path in sorted(PROFILES_DIR.glob("exam_profiles*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                merged.update(data)
+        _PROFILES_CACHE = merged
     return _PROFILES_CACHE
 
 
