@@ -1,6 +1,9 @@
-"""Generates data-grounded, structured HTML briefing sections (800-1,500 words)
-for live exam result pages from live PRC metadata, historical releases, and
-saved profession info sheets in processor/content/exam_profiles.json.
+"""Generates agency-aware, data-grounded HTML briefing sections (800-1,200 words)
+for live exam result pages from official release metadata, historical releases, and
+one-time saved exam profiles in processor/content/exam_profiles.json.
+
+Supports PRC, CSC, SC-BAR (Bar & Shari'ah), DOST-SEI, and PNPA without leaking
+PRC wording or links onto non-PRC examinations.
 """
 
 from __future__ import annotations
@@ -15,6 +18,74 @@ E = html.escape
 PROFILES_PATH = Path(__file__).resolve().parent / "content" / "exam_profiles.json"
 
 _PROFILES_CACHE: dict[str, Any] | None = None
+
+AGENCY_INFO: dict[str, dict[str, str]] = {
+    "PRC": {
+        "full_name": "Professional Regulation Commission (PRC)",
+        "short_name": "PRC",
+        "portal_url": "https://online.prc.gov.ph",
+        "portal_label": "online.prc.gov.ph (PRC LERIS)",
+        "verify_url": "https://online.prc.gov.ph/Verification",
+        "verify_label": "PRC Verification of Rating",
+        "source_label": "PRC Official Release",
+        "guide_url": "/guides/prc-leris-initial-registration/",
+        "guide_label": "PRC LERIS Registration Guide",
+        "oath_label": "Oathtaking & Initial Registration",
+        "retake_heading": "Planning Your Next Attempt",
+    },
+    "CSC": {
+        "full_name": "Civil Service Commission (CSC)",
+        "short_name": "CSC",
+        "portal_url": "https://www.csc.gov.ph",
+        "portal_label": "csc.gov.ph",
+        "verify_url": "https://www.csc.gov.ph",
+        "verify_label": "CSC OCSERGS Rating Portal",
+        "source_label": "CSC Official Release",
+        "guide_url": "/guides/csc-exam-guide/",
+        "guide_label": "CSC Exam & OCSERGS Guide",
+        "oath_label": "OCSERGS Rating & Certificate of Eligibility",
+        "retake_heading": "Next Steps If You Did Not Pass This Sitting",
+    },
+    "SC-BAR": {
+        "full_name": "Supreme Court of the Philippines (Office of the Bar Confidant)",
+        "short_name": "Supreme Court",
+        "portal_url": "https://sc.judiciary.gov.ph/",
+        "portal_label": "sc.judiciary.gov.ph",
+        "verify_url": "https://sc.judiciary.gov.ph/",
+        "verify_label": "Official Supreme Court Bar Bulletins",
+        "source_label": "Supreme Court Official Release",
+        "guide_url": "/guides/bar-and-shariah-exam-guide/",
+        "guide_label": "Bar & Shari'ah Exam Guide",
+        "oath_label": "Clearance, Oath & Signing of the Roll",
+        "retake_heading": "Preparing If You Need Another Sitting",
+    },
+    "DOST": {
+        "full_name": "DOST – Science Education Institute (DOST-SEI)",
+        "short_name": "DOST-SEI",
+        "portal_url": "https://sei.dost.gov.ph/",
+        "portal_label": "sei.dost.gov.ph",
+        "verify_url": "https://sei.dost.gov.ph/",
+        "verify_label": "DOST-SEI Official Scholarship Advisories",
+        "source_label": "DOST-SEI Official Release",
+        "guide_url": "/guides/dost-sei-scholarship-guide/",
+        "guide_label": "DOST-SEI Scholarship Guide",
+        "oath_label": "Notice of Award & Scholarship Orientation",
+        "retake_heading": "Alternative Scholarship Options",
+    },
+    "PNPA": {
+        "full_name": "Philippine National Police Academy (PNPA)",
+        "short_name": "PNPA",
+        "portal_url": "https://www.pnpa.edu.ph/",
+        "portal_label": "pnpa.edu.ph",
+        "verify_url": "https://www.pnpa.edu.ph/",
+        "verify_label": "Official PNPA Admission Advisories",
+        "source_label": "PNPA Official Release",
+        "guide_url": "/guides/pnpa-cadetship-exam-guide/",
+        "guide_label": "PNPA Cadetship Exam Guide",
+        "oath_label": "Next Screening Stages & Medical Evaluation",
+        "retake_heading": "Preparing for the Next Cadetship Intake",
+    },
+}
 
 
 def _load_profiles() -> dict[str, Any]:
@@ -31,13 +102,38 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
 
 
+def _detect_org(meta: dict[str, Any], exam_name: str) -> str:
+    raw = str(meta.get("source_org") or "").strip().upper()
+    if raw in AGENCY_INFO:
+        return raw
+    hay = f"{meta.get('slug', '')} {exam_name}".lower()
+    if any(k in hay for k in ("shari-ah", "shariah", "shari'ah", "bar-exam", "bar examinations")):
+        return "SC-BAR"
+    if any(k in hay for k in ("civil-service", "cse-ppt", "csc-", "career service")):
+        return "CSC"
+    if "dost" in hay:
+        return "DOST"
+    if "pnpa" in hay:
+        return "PNPA"
+    return "PRC"
+
+
 def _match_profile(exam_name: str, slug: str = "") -> dict[str, Any] | None:
     profiles = _load_profiles()
     hay = f"{slug} {_slugify(exam_name)}"
+    # Check aliases first, then exact key match (longest key wins to avoid partial collisions)
+    best_match = None
+    best_len = 0
     for key, profile in profiles.items():
-        if key in hay:
-            return profile
-    return None
+        if key.startswith("_"):
+            continue
+        candidates = [key] + [str(a).lower() for a in profile.get("aliases", [])]
+        for cand in candidates:
+            cslug = _slugify(cand)
+            if cslug and cslug in hay and len(cslug) > best_len:
+                best_match = profile
+                best_len = len(cslug)
+    return best_match
 
 
 def _clean_exam_name(raw_name: str) -> str:
@@ -49,7 +145,7 @@ def _clean_exam_name(raw_name: str) -> str:
     ).strip()
     if cleaned == "Radiologic Technologists (Radiologic Technologists)":
         return "Radiologic Technologists"
-    return cleaned or "Licensure Examination"
+    return cleaned or "Examination Results"
 
 
 def _fmt_int(val: Any) -> str:
@@ -70,43 +166,50 @@ def _calc_rate(passed: Any, examinees: Any) -> float | None:
     return None
 
 
-def _build_default_profile(exam_name: str) -> dict[str, Any]:
+def _build_default_profile(exam_name: str, org: str) -> dict[str, Any]:
+    ag = AGENCY_INFO.get(org, AGENCY_INFO["PRC"])
     return {
+        "agency": org,
         "display_name": exam_name,
         "short_name": exam_name,
-        "board_name": f"Professional Regulatory Board for {exam_name}",
-        "governing_law": "applicable PRC professional regulation law",
-        "passing_rule": "Refer to the official PRC board resolution for the current general weighted average and minimum per-subject rating rules.",
+        "board_name": ag["full_name"],
+        "governing_law": f"official rules issued by the {ag['full_name']}",
+        "passing_rule": (
+            f"Refer directly to the official {ag['short_name']} announcement for the applicable "
+            f"passing threshold and rating requirements for this cycle."
+        ),
         "overview": (
-            f"The {exam_name} Licensure Examination is administered by the Professional Regulation Commission (PRC) "
-            f"to assess whether graduates meet the technical knowledge, safety standards, and ethical responsibilities "
-            f"required to practice legally in the Philippines."
+            f"This {exam_name} examination is administered by the {ag['full_name']} to evaluate "
+            f"candidates under published national standards. Always verify official entries, "
+            f"schedules, and documentary instructions directly at {ag['portal_label']}."
+        ),
+        "context_note": (
+            f"Because passing rules, deadlines, and filing procedures can change between exam cycles, "
+            f"rely on official {ag['short_name']} advisories before booking appointments or paying fees."
         ),
         "subjects": [],
         "next_steps": [
-            "Monitor the official PRC announcement for initial registration dates and online LERIS appointment windows.",
-            "Prepare your printed Oath Form, valid government ID, passport-size colored photos with plain white background and name tag, and documentary stamps.",
-            "Complete the scheduled oathtaking ceremony (face-to-face or virtual) before claiming your license.",
-            "Claim your PRC Professional Identification Card (PIC) and Certificate of Registration at your chosen PRC Regional Office.",
-            "Use the PRC Verification of Rating portal (online.prc.gov.ph/Verification) a few days after release to review your subject scores.",
+            f"Watch the official {ag['short_name']} portal ({ag['portal_label']}) for post-release schedules and filing deadlines.",
+            "Confirm your exact name spelling and application/examinee number against your official admission document.",
+            "Prepare valid government-issued identification and any required forms listed in the official advisory.",
+            f"Review our {ag['guide_label']} for a step-by-step plain-English checklist of what to prepare next.",
         ],
         "career_paths": [
-            f"Licensed practice in accredited Philippine hospitals, firms, or institutions requiring {exam_name} credentials",
-            "Public sector positions that require active PRC registration and civil service eligibility equivalence",
-            "Teaching, supervision, compliance, and specialized continuing professional development (CPD) tracks",
+            f"Roles and programs requiring qualification under the {ag['short_name']} {exam_name} standards",
+            "Further credential verification, training, or career progression tied to this qualification",
         ],
+        "retake_advice": (
+            f"Once official individual ratings are posted on {ag['verify_label']}, record every section score "
+            f"so you can focus future preparation on your lowest-scoring areas rather than rereading every topic equally."
+        ),
         "faqs": [
             {
-                "q": f"How do I verify my individual {exam_name} board exam rating?",
-                "a": "PRC activates the Verification of Rating portal at online.prc.gov.ph/Verification several days after publishing passers. Enter the exam name, exam date, application number, full name, and birthdate.",
+                "q": f"Where do I verify official {exam_name} ratings or notices?",
+                "a": f"Use the official {ag['short_name']} portal at {ag['verify_label']} ({ag['verify_url']}) once post-release verification opens.",
             },
             {
-                "q": "Is checking exam results on PH Exam Result official and free?",
-                "a": "PH Exam Result is an independent educational reference and is completely free to read. Always cross-check final legal records, oath schedules, and registration fees directly at online.prc.gov.ph.",
-            },
-            {
-                "q": "When can I start practicing professionally after seeing my name on the list?",
-                "a": "Passing the written exam is step one. Under PRC rules, you must take your oath and complete initial registration before legally practicing or signing regulated documents.",
+                "q": "Is PH Exam Result affiliated with the government agency?",
+                "a": f"No. PH Exam Result is an independent educational reference and is not affiliated with the {ag['full_name']}.",
             },
         ],
     }
@@ -136,26 +239,25 @@ def _build_history_rows(current_meta: dict[str, Any], all_exams: list[dict[str, 
     return rows[:8]
 
 
-def _rate_comparison_sentence(rate: float | None, history: list[dict[str, Any]]) -> str:
+def _rate_comparison_sentence(rate: float | None, history: list[dict[str, Any]], short_org: str) -> str:
     if rate is None:
         return (
-            "The complete national passing percentage will appear as soon as PRC posts the final "
-            "examinee total alongside the official passer roll."
+            f"The national passing percentage will display once {short_org} publishes the final "
+            f"total number of examinees alongside the official passer roll."
         )
     prior = [h["rate"] for h in history if not h["is_current"] and h["rate"] is not None]
     if not prior:
         return (
-            f"This cycle recorded a national passing rate of {rate:.2f}%. Because this is the first "
-            f"archived release for this exam in our current window, future releases will be compared "
-            f"directly against this baseline."
+            f"This cycle posted a national passing rate of {rate:.2f}%. Future releases for this "
+            f"examination will be benchmarked against this figure."
         )
     avg_prior = sum(prior) / len(prior)
     diff = rate - avg_prior
-    direction = "higher than" if diff > 0.1 else ("lower than" if diff < -0.1 else "right in line with")
+    direction = "above" if diff > 0.1 else ("below" if diff < -0.1 else "close to")
     return (
-        f"This cycle recorded a national passing rate of {rate:.2f}%, which is {abs(diff):.2f} "
-        f"percentage points {direction} the {avg_prior:.2f}% average across the previous {len(prior)} "
-        f"archived release{'s' if len(prior) != 1 else ''}."
+        f"This cycle posted a national passing rate of {rate:.2f}% — {abs(diff):.2f} percentage points "
+        f"{direction} the {avg_prior:.2f}% average from the prior {len(prior)} archived "
+        f"release{'s' if len(prior) != 1 else ''}."
     )
 
 
@@ -163,8 +265,11 @@ def build_exam_briefing_html(
     meta: dict[str, Any],
     all_exams: list[dict[str, Any]] | None = None,
 ) -> str:
-    """Return a rich, AdSense-friendly editorial briefing HTML block for one exam page."""
+    """Return an agency-aware, profile-driven editorial briefing HTML block."""
     exam_name = _clean_exam_name(meta.get("exam", ""))
+    org = _detect_org(meta, exam_name)
+    ag = AGENCY_INFO.get(org, AGENCY_INFO["PRC"])
+
     month = str(meta.get("month", "")).strip()
     year = str(meta.get("year", "")).strip()
     period = f"{month} {year}".strip()
@@ -172,9 +277,15 @@ def build_exam_briefing_html(
     examinees = meta.get("examinees")
     rate = _calc_rate(passed, examinees)
     updated = str(meta.get("updated", "")).strip()
-    source_url = str(meta.get("source", "https://online.prc.gov.ph")).strip() or "https://online.prc.gov.ph"
+    source_url = str(meta.get("source", ag["portal_url"])).strip() or ag["portal_url"]
 
-    profile = _match_profile(exam_name, meta.get("slug", "")) or _build_default_profile(exam_name)
+    profile = _match_profile(exam_name, meta.get("slug", "")) or _build_default_profile(exam_name, org)
+    # Allow profile agency to override if meta omitted source_org
+    prof_org = str(profile.get("agency") or "").upper()
+    if prof_org in AGENCY_INFO and not meta.get("source_org"):
+        org = prof_org
+        ag = AGENCY_INFO[org]
+
     history = _build_history_rows(meta, all_exams)
 
     top_schools_html = ""
@@ -192,7 +303,7 @@ def build_exam_briefing_html(
                 items.append(f"<li>{E(s.strip())}</li>")
         if items:
             top_schools_html = (
-                "<h3>Highlighted Top-Performing Schools</h3>"
+                "<h3>Top-Performing Schools Highlighted</h3>"
                 "<ul>" + "".join(items) + "</ul>"
             )
 
@@ -222,14 +333,11 @@ def build_exam_briefing_html(
                 f"<td>{rstr}</td>"
                 "</tr>"
             )
-        trows = "".join(tr_parts)
         history_html = (
             "<h2>Historical Passing Rate Comparison</h2>"
-            "<p>Comparing multiple examination cycles shows whether overall difficulty, cohort size, "
-            "or pass ratios shifted over time rather than viewing a single release in isolation.</p>"
             '<div class="ed-table-wrap"><table class="ed-table">'
             "<thead><tr><th>Exam Date</th><th>Passers</th><th>Examinees</th><th>Passing Rate</th></tr></thead>"
-            f"<tbody>{trows}</tbody></table></div>"
+            f"<tbody>{''.join(tr_parts)}</tbody></table></div>"
         )
 
     subjects_html = ""
@@ -243,15 +351,27 @@ def build_exam_briefing_html(
             for s in profile["subjects"]
         )
         subjects_html = (
-            f"<h2>{E(exam_name)} Exam Coverage &amp; Subject Weights</h2>"
+            f"<h2>{E(profile['display_name'])} Coverage &amp; Subject Weights</h2>"
             f"<p>{E(profile['passing_rule'])}</p>"
             '<div class="ed-table-wrap"><table class="ed-table">'
-            "<thead><tr><th>Subject Area</th><th>Weight</th><th>Core Topics Tested</th></tr></thead>"
+            "<thead><tr><th>Subject / Area</th><th>Weight</th><th>Core Topics Covered</th></tr></thead>"
             f"<tbody>{srows}</tbody></table></div>"
+        )
+
+    context_p = f"<p>{E(profile['context_note'])}</p>" if profile.get("context_note") else ""
+    extra_section_html = ""
+    if profile.get("special_note_heading") and profile.get("special_note_body"):
+        extra_section_html = (
+            f"<h2>{E(profile['special_note_heading'])}</h2>"
+            f"<p>{E(profile['special_note_body'])}</p>"
         )
 
     steps_html = "".join(f"<li>{E(step)}</li>" for step in profile.get("next_steps", []))
     careers_html = "".join(f"<li>{E(c)}</li>" for c in profile.get("career_paths", []))
+    retake_p = (
+        f"<h2>{E(ag['retake_heading'])}</h2><p>{E(profile['retake_advice'])}</p>"
+        if profile.get("retake_advice") else ""
+    )
     faqs_html = "".join(
         f'<details class="ed-faq"><summary>{E(f["q"])}</summary><p>{E(f["a"])}</p></details>'
         for f in profile.get("faqs", [])
@@ -262,59 +382,42 @@ def build_exam_briefing_html(
     return f"""
 <section class="edcard exam-briefing" aria-label="Exam briefing and guide">
   <p class="ed-byline">
-    Compiled by <strong>Abih M.</strong> &middot; PH Exam Result{byline_date}
-    &middot; Official source: <a href="{E(source_url)}" rel="noopener noreferrer" target="_blank">PRC Official Release</a>
+    By <strong>Abih M.</strong> &middot; PH Exam Result{byline_date}
+    &middot; Source: <a href="{E(source_url)}" rel="noopener noreferrer" target="_blank">{E(ag['source_label'])}</a>
   </p>
 
-  <h2>{E(period)} {E(exam_name)} Release Summary</h2>
+  <h2>{E(period)} {E(profile['display_name'])} Summary</h2>
   <div class="ed-stats">{cards_html}</div>
-  <p>{E(_rate_comparison_sentence(rate, history))}</p>
+  <p>{E(_rate_comparison_sentence(rate, history, ag['short_name']))}</p>
   <p>{E(profile['overview'])}</p>
   <p>
-    This examination is overseen by the <strong>{E(profile['board_name'])}</strong> under
-    {E(profile['governing_law'])}. Examinees should verify their official name spelling,
-    application number, and oathtaking schedule directly through the Professional Regulation
-    Commission portal (<a href="https://online.prc.gov.ph" rel="noopener noreferrer" target="_blank">online.prc.gov.ph</a>)
-    before booking travel or printing registration documents.
+    Administered by <strong>{E(profile['board_name'])}</strong> under {E(profile['governing_law'])}.
+    Verify official entries at <a href="{E(ag['portal_url'])}" rel="noopener noreferrer" target="_blank">{E(ag['portal_label'])}</a>.
   </p>
+  {context_p}
   {top_schools_html}
 
   {history_html}
 
   {subjects_html}
 
-  <h2>What Passers Should Do Next (Oathtaking &amp; Registration)</h2>
-  <p>
-    Seeing your name in the official roll of passers confirms you cleared the written licensure
-    examination, but lawful practice begins only after completing your professional oath and
-    initial registration with PRC. Follow this checklist carefully to avoid rescheduling delays:
-  </p>
-  <ol>{steps_html}</ol>
+  {extra_section_html}
 
-  <h2>Career Paths for Licensed {E(profile['display_name'])}</h2>
-  <p>
-    Newly registered professionals entering the workforce can apply their PRC license across
-    clinical, technical, public-sector, and academic opportunities:
-  </p>
+  <h2>{E(ag['oath_label'])}</h2>
+  <ol>{steps_html}</ol>
+  <p>Full walkthrough: <a href="{E(ag['guide_url'])}">{E(ag['guide_label'])}</a>.</p>
+
+  <h2>Opportunities &amp; Career Pathways</h2>
   <ul>{careers_html}</ul>
 
-  <h2>Tips If You Did Not Pass This Cycle</h2>
-  <p>
-    Missing the cutoff on one exam sitting is common across competitive Philippine board exams.
-    Once PRC opens the Verification of Rating portal, record your score for every subject area
-    and prioritize the lowest-weighted or weakest module first rather than re-reading every
-    handout equally. Check PRC's official re-filing window early so you have time to request
-    updated documentary requirements and avoid peak LERIS traffic.
-  </p>
+  {retake_p}
 
   <h2>Frequently Asked Questions</h2>
   {faqs_html}
 
   <p class="ed-note">
-    <strong>Editorial Note:</strong> PH Exam Result is an independent educational reference
-    and is not affiliated with the Professional Regulation Commission (PRC) or any government
-    agency. Summary figures and profession notes are checked against published PRC releases;
-    spot a typo or outdated rule? Contact <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a>.
+    Independent educational reference &mdash; not affiliated with {E(ag['full_name'])}.
+    Corrections: <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a>.
   </p>
 </section>
 """.strip()
