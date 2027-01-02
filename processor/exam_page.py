@@ -6,6 +6,7 @@ import html
 import json
 from pathlib import Path
 from pages import SUBNAV_CSS, exam_subnav
+import editorial
 
 E = html.escape
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -89,6 +90,27 @@ CSS = """
 @keyframes phShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.official .pg.ph,.official .pg.ph .ph-spin{animation:none}}
 @media (max-width:600px){.official .viewer{height:calc((100vw - 32px - 16px) * var(--page-ratio) + 16px)}.ex th:first-child,.ex td:first-child{width:64px}.ex th.dlcol,.ex td.dlcol{width:50px}.ex-stats{grid-template-columns:1fr}}
+.exam-briefing{margin:24px 0 18px;padding:20px 22px;background:#fff;border:1px solid #d9e2ec;border-radius:10px}
+.exam-briefing h2{font-size:1.18rem;margin:20px 0 8px;color:var(--text,#102a43)}
+.exam-briefing h3{font-size:1rem;margin:14px 0 6px;color:var(--text,#102a43)}
+.exam-briefing p,.exam-briefing li{font-size:14.5px;line-height:1.62;color:var(--mu,#334e68);margin:0 0 8px}
+.exam-briefing ul,.exam-briefing ol{margin:0 0 12px;padding-left:20px}
+.exam-briefing a{color:var(--pri,#02344d);font-weight:600}
+.ed-byline{font-size:13px!important;color:#526477!important;border-bottom:1px solid #e6ecf2;padding-bottom:10px;margin-bottom:14px!important}
+.ed-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.ed-stat{background:#f7f9fc;border:1px solid #d9e2ec;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.ed-stat__label{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:#526477}
+.ed-stat__val{font-size:1.05rem;color:#102a43}
+.ed-table-wrap{overflow-x:auto;margin:10px 0 14px}
+.ed-table{width:100%;border-collapse:collapse;font-size:14px}
+.ed-table th,.ed-table td{padding:8px 10px;border:1px solid #d9e2ec;text-align:left;vertical-align:top}
+.ed-table th{background:#f0f4f8;color:#102a43;font-weight:700}
+.ed-table tr.is-current td{background:#eef6fb;font-weight:600}
+.ed-faq{border:1px solid #d9e2ec;border-radius:8px;padding:10px 12px;margin:0 0 8px;background:#fafcff}
+.ed-faq summary{cursor:pointer;font-weight:600;color:#102a43;font-size:14.5px}
+.ed-faq p{margin:8px 0 0}
+.ed-note{margin-top:16px!important;padding-top:10px;border-top:1px solid #e6ecf2;font-size:13px!important;color:#526477!important}
+@media (max-width:600px){.ed-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.exam-briefing{padding:16px 14px}}
 """
 
 SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>'
@@ -381,7 +403,8 @@ def _exam_facts_html(m):
         return ""
     return '<h3>Official Exam Details</h3><ul>' + "".join(items) + '</ul>'
 
-def _main_briefing(m, rows, has_crop=False):
+
+def _main_briefing(m, rows, has_crop=False, all_exams=None):
     slug = m["slug"]
     exam = m["exam"]
     month = m["month"]
@@ -448,18 +471,17 @@ def _main_briefing(m, rows, has_crop=False):
         if has_crop else ""
     )
 
-    bottom_editorial = (
-        '<section class="ex-brief" aria-label="Post-examination guide and verification FAQ">'
-        f'<h2>Next Steps &amp; Verification Guide for {E(exam)} ({E(month)} {E(str(year))})</h2>'
-        f'<ul>{steps}</ul>'
-        '<h3>Frequently Asked Questions</h3>'
+    extra_links = (
+        '<section class="ex-brief" aria-label="Related exam sections and corrections">'
+        '<h3>Related Links &amp; Quick Tools</h3>'
         '<ul>'
-        f'<li><strong>Where can I view related sections?</strong> Explore {" · ".join(sub_links)} or create a privacy-safe celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
+        f'<li><strong>Explore related sections:</strong> {" · ".join(sub_links)} or create a privacy-safe celebration card on <a href="/tools/share-card/">I Passed! Share Card Maker</a>.</li>'
         f'{crop_faq}'
         '<li><strong>Need a spelling fix or name removal?</strong> Submit the exam name, full entry, and page URL via <a href="/contact/">Contact Us</a> in line with our <a href="/disclaimer/#removal">Name Removal Policy</a>.</li>'
         '</ul>'
         '</section>'
     )
+    bottom_editorial = editorial.build_exam_briefing_html(m, all_exams=all_exams) + extra_links
 
     top_briefing = (
         f'{stat_cards}'
@@ -474,7 +496,7 @@ def _main_briefing(m, rows, has_crop=False):
     return top_briefing, bottom_editorial
 
 
-def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False, force_noindex=False):
+def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False, force_noindex=False, all_exams=None):
     """One page. letter=None means all names; vrows are the names shown on this view."""
     slug, exam = m["slug"], m["exam"]
     org = m.get("source_org") or "PRC"
@@ -521,7 +543,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False, f
         '</div></div></div>'
     ) if has_crop else ""
     if not is_subpage:
-        top_briefing, bottom_editorial = _main_briefing(m, rows, has_crop=has_crop)
+        top_briefing, bottom_editorial = _main_briefing(m, rows, has_crop=has_crop, all_exams=all_exams)
     else:
         top_briefing = (
             f'<div class="ex-subnote">Showing filtered roster slice ({len(vrows):,} matching name(s), page {n} of {total}). '
@@ -565,7 +587,7 @@ def page_html(head, FOOT, m, rows, letter, vrows, n, frame="", has_crop=False, f
     ) + body + FOOT
 
 
-def write_list_pages(write, head, FOOT, m, rows, scans=None, force_noindex=False):
+def write_list_pages(write, head, FOOT, m, rows, scans=None, force_noindex=False, all_exams=None):
     """Writes every page of one list (all names, then each letter that has names).
     Returns the site paths, for the sitemap."""
     has_crop = (Path(__file__).resolve().parent.parent / "scans" / m["slug"] / "crop_index.json").exists()
@@ -577,6 +599,6 @@ def write_list_pages(write, head, FOOT, m, rows, scans=None, force_noindex=False
         for n in range(1, page_count(vrows) + 1):
             frame = official_frame(scans, m.get("source_org") or "PRC", archived=bool(m.get("scans_archived"))) if (letter is None and n == 1) else ""
             p = page_path(m["slug"], letter, n)
-            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame, has_crop=has_crop, force_noindex=force_noindex))
+            write(p.lstrip("/") + "index.html", page_html(head, FOOT, m, rows, letter, vrows, n, frame, has_crop=has_crop, force_noindex=force_noindex, all_exams=all_exams))
             urls.append(p)
     return urls
