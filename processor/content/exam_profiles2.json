@@ -1,0 +1,392 @@
+{
+  "physicians": {
+    "agency": "PRC",
+    "aliases": ["ple", "physician", "physicians", "board of medicine", "doctor of medicine"],
+    "display_name": "Physicians (PLE)",
+    "short_name": "PLE",
+    "board_name": "Board of Medicine",
+    "governing_law": "Republic Act No. 2382 (The Medical Act of 1959)",
+    "passing_rule": "General weighted average of 75.00% across all twelve equally weighted subjects with no rating below 50.00% in any individual subject.",
+    "overview": "The Physician Licensure Examination (PLE) is the culminating licensing hurdle for Doctor of Medicine graduates who have completed clerkship and one full year of postgraduate medical internship in the Philippines. Conducted twice yearly—typically in March/April and October—under Republic Act No. 2382 and Board of Medicine regulations, the marathon four-day exam tests twelve equally weighted basic and clinical sciences. Earning the M.D. license authorizes physicians to diagnose, treat, prescribe medications, issue legal medical certificates, and enter residency training across public and private hospitals nationwide.",
+    "context_note": "Because all twelve PLE subjects carry equal weight—three papers per day across four intense testing days—no single clinical blockbuster like Internal Medicine or Surgery can save an examinee who leaves a basic science dangerously thin. Scoring below 50.00% in even one paper automatically disqualifies the candidate regardless of how high the overall twelve-subject average climbs above 75.00%. Treat shorter-syllabus subjects like Legal Medicine, Preventive Medicine, and Biochemistry as high-yield floor protectors while sustaining stamina for Day 3 and Day 4 clinical vignettes.",
+    "subjects": [
+      {
+        "name": "Biochemistry, Anatomy & Histology, Microbiology & Parasitology (Day 1)",
+        "weight": "25.0% (3 equal subjects)",
+        "focus": "Metabolic pathways, molecular biology, clinical nutrition defects, gross and neuroanatomy, embryology, histology, bacteriology, virology, mycology, and tropical Philippine parasitology."
+      },
+      {
+        "name": "Physiology, Legal Medicine & Ethics, Pathology (Day 2)",
+        "weight": "25.0% (3 equal subjects)",
+        "focus": "Organ-system physiology, acid-base and endocrine regulation, forensic medicine, medico-legal documentation, Medical Act jurisprudence, bioethics, general pathology, and systemic disease morphology."
+      },
+      {
+        "name": "Pharmacology & Therapeutics, Surgery & EENT, Internal Medicine (Day 3)",
+        "weight": "25.0% (3 equal subjects)",
+        "focus": "Drug mechanisms, antimicrobials, adverse reactions, surgical emergencies, trauma, orthopedics, ophthalmology, ENT, cardiology, pulmonology, nephrology, endocrinology, and infectious diseases."
+      },
+      {
+        "name": "Obstetrics & Gynecology, Pediatrics & Nutrition, Preventive Medicine (Day 4)",
+        "weight": "25.0% (3 equal subjects)",
+        "focus": "Normal and high-risk obstetrics, gynecologic oncology, pediatric milestones, immunizations, neonatal resuscitation, fluid therapy, biostatistics, epidemiology, and DOH public-health programs."
+      }
+    ],
+    "special_note_heading": "Three-Attempt Refresher Rule & Hospital Residency Prep",
+    "special_note_body": "Under Board of Medicine policy anchored on R.A. 2382, candidates who fail the PLE three times must enroll in and complete a PRC-prescribed one-year refresher course at a recognized medical college before filing for another attempt. After passing and completing oathtaking, newly licensed physicians applying for government Medical Officer items or accredited residency programs should also apply promptly for their PhilHealth accreditation, BIR Tax Identification setup, and PDEA S2 dangerous-drugs license if prescribing controlled substances in hospital or outpatient practice.",
+    "next_steps": [
+      "Verify all twelve individual subject ratings on PRC Online Verification once grades go live, confirming every paper cleared 50.00% and achieved at least a 75.00% overall average.",
+      "Schedule your initial PRC registration date inside LERIS, printing your Oath Form and bringing colored passport-size ID photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Medical Association (PMA) oathtaking ceremony before signing prescriptions, clinical orders, or medico-legal certificates.",
+      "Secure your PMA component-society membership, Professional Tax Receipt (PTR), and—when required by your hospital—your PDEA S2 license and PhilHealth accreditation.",
+      "Prepare certified board ratings, PRC ID copies, and internship certificates early for residency matching, municipal health officer (Doctor to the Barrios) applications, or USMLE/AMC pathways."
+    ],
+    "career_paths": [
+      "Resident Physician & Hospitalist — entering accredited training programs in Internal Medicine, Surgery, Pediatrics, OB-GYN, Family Medicine, Anesthesiology, or Emergency Medicine.",
+      "Municipal Health Officer & Public Health Physician — directing rural health units, outbreak surveillance, DOH immunization campaigns, and primary-care delivery across Philippine LGUs.",
+      "Occupational, Corporate & Aesthetics Physician — managing BPO/industrial employee health programs, medico-legal evaluations, preventive screenings, or specialized outpatient clinics.",
+      "Clinical Researcher, Medical Educator & Health Policy Lead — teaching medical sciences, supervising clinical trials, or directing hospital quality and universal-healthcare programs."
+    ],
+    "retake_advice": "Examinees preparing for another PLE sitting should audit their twelve-subject breakdown immediately to separate borderline 60%–74% misses from high-risk sub-60% weak links. Because Day 1 Basic Sciences drive mechanism mastery across Day 3 Pharmacology and Internal Medicine, rebuilding Physiology and Pathology first creates compounding recall gains across clinical cases. Practice full 100-item timed mock blocks simulating actual four-day endurance, taking deliberate rest between test days to avoid burnout-driven misreads during Day 4 vignettes.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Physician Licensure Examination?",
+        "a": "Under R.A. 2382 and Board of Medicine rules, examinees need a general weighted average of at least 75.00% across all twelve subjects with no grade below 50.00% in any single subject."
+      },
+      {
+        "q": "Do clinical subjects carry higher weight than basic sciences on the PLE?",
+        "a": "No. All twelve PLE subjects—from Biochemistry and Legal Medicine to Internal Medicine and Surgery—carry equal weight in calculating your general average."
+      },
+      {
+        "q": "When does the PLE require a one-year refresher course?",
+        "a": "Candidates who fail the Physician Licensure Examination three times must complete a PRC-recognized one-year refresher course at an accredited medical school before sitting again."
+      },
+      {
+        "q": "Can a newly passed physician immediately prescribe medications before oathtaking?",
+        "a": "No. Legal medical practice—including signing prescriptions, orders, and medical certificates—begins only after completing your professional oath and official PRC registration."
+      },
+      {
+        "q": "Do licensed Physicians qualify for Civil Service eligibility?",
+        "a": "Yes. Registered Physicians hold equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration for government hospital and health-office posts."
+      },
+      {
+        "q": "What extra license is needed to prescribe controlled narcotics or sedatives?",
+        "a": "Beyond an active PRC medical license, prescribing regulated dangerous drugs requires applying separately for a PDEA S2 license and using official yellow prescription pads."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official PLE passer list?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration."
+      }
+    ]
+  },
+  "dentists": {
+    "agency": "PRC",
+    "aliases": ["dle", "dentist", "dentists", "board of dentistry", "dentistry", "dmd"],
+    "display_name": "Dentists (DLE)",
+    "short_name": "DLE",
+    "board_name": "Board of Dentistry",
+    "governing_law": "Republic Act No. 9484 (Philippine Dental Act of 2007)",
+    "passing_rule": "Combined weighted average of 75.00% (60% Theoretical + 40% Practical) with no rating below 50.00% in any subject or phase.",
+    "overview": "The Dentist Licensure Examination (DLE) qualifies Doctor of Dental Medicine (DMD) graduates to practice dentistry independently across private clinics, hospitals, public health units, and dental academic centers in the Philippines. Governed by Republic Act No. 9484 and conducted twice yearly—typically in May/June and November/December—the DLE stands out from most PRC boards by pairing a comprehensive written Theoretical phase with a hands-on clinical Practical phase. Passing both phases authorizes licensed dentists to perform restorative, surgical, prosthetic, orthodontic, and preventive oral healthcare nationwide.",
+    "context_note": "Sequence and dual-phase gating matter critically on the DLE: the Theoretical written phase carries 60% of the final rating while the Practical performance phase carries 40%, and you must pass the Theoretical phase (at least 75.00% average with no subject below 50.00%) before PRC allows you to advance into the Practical examination. That means candidates cannot use strong wax-carving or cavity-preparation hands-on scores to rescue a weak written science cluster; clear mastery of oral anatomy, pathology, pharmacology, and prosthodontics is essential just to reach the clinical bench.",
+    "subjects": [
+      {
+        "name": "Theoretical Phase — Core Dental Sciences & Clinical Subjects",
+        "weight": "60%",
+        "focus": "Written exams spanning general/oral anatomy and physiology, oral pathology and microbiology, restorative and community dentistry, prosthodontics, oral diagnosis/surgery, radiology, pharmacology, pedodontics, orthodontics, periodontics, endodontics, and dental jurisprudence."
+      },
+      {
+        "name": "Practical Phase — Clinical Performance & Laboratory Skills",
+        "weight": "40%",
+        "focus": "Timed hands-on board exercises evaluating cavity preparation, restorative finishes, prosthetic tooth carving/arrangement, precision ergonomics, infection control, and Board-specified clinical competencies."
+      }
+    ],
+    "special_note_heading": "Two-Phase Advancement & Independent Clinic Compliance",
+    "special_note_body": "Check official Board of Dentistry pre-exam advisories carefully for the exact list of typodonts, handpieces, burs, articulators, and protective equipment required during the Practical phase—missing or non-compliant dental instruments can cost crucial timed minutes. Once licensed and registered, dentists launching solo or group practices must secure local business permits, DENR hazardous-waste disposal contracts (for amalgam and sharps), Radiation Regulation/FDA clearance for X-ray units, and active PDEA S2 registration when prescribing regulated analgesics or anxiolytics.",
+    "next_steps": [
+      "Verify both your Theoretical written grades and your Practical phase rating on PRC Online Verification to confirm you cleared the 50.00% floor and achieved a combined 75.00% average.",
+      "Book your initial PRC registration slot through LERIS, bringing your printed Oath Form, valid government ID, documentary stamps, and colored passport-size photos.",
+      "Attend the official PRC and Philippine Dental Association (PDA) oathtaking ceremony before rendering independent dental treatment or issuing prescriptions.",
+      "Activate your local PDA chapter membership and secure your Professional Tax Receipt (PTR) prior to signing dental clearances, certificates, or insurance claims.",
+      "Complete CPD seminars covering infection-control updates, digital CBCT imaging, adhesive dentistry, or implantology ahead of your three-year PIC renewal cycle."
+    ],
+    "career_paths": [
+      "General Practice & Cosmetic Dentist — operating private dental clinics providing restorative, endodontic, prosthodontic, whitening, and preventive family oral care.",
+      "Orthodontics, Oral Surgery & Pediatric Specialist — pursuing hospital externships or postgraduate residencies in braces/aligners, impacted-tooth surgery, periodontics, or endodontics.",
+      "Public Health & School Dentist — serving municipal rural health units, DOH oral-health campaigns, DepEd school clinics, or armed-forces dental corps.",
+      "Dental Educator, Researcher & Corporate Consultant — teaching DMD preclinical laboratories, managing HMO dental networks, or advising dental-materials suppliers."
+    ],
+    "retake_advice": "Examinees preparing to retake the Theoretical phase should group related clinical subjects into active review loops—linking radiographic lesion features directly to oral pathology, differential diagnosis, and surgical management. If you already passed Theory and are preparing for the Practical phase, build muscle memory through timed mock runs using the exact typodont brand, bur kit, and lighting angle allowed on exam day, asking mentors to grade margin sharpness, occlusion, and anatomical contour objectively.",
+    "faqs": [
+      {
+        "q": "How are the Theoretical and Practical phases weighted on the Dentist board exam?",
+        "a": "Under Board of Dentistry resolutions implementing R.A. 9484, the Theoretical written phase counts for 60% and the Practical hands-on phase counts for 40% of the final average."
+      },
+      {
+        "q": "What passing grade is required to become a licensed Dentist in the Philippines?",
+        "a": "Candidates must achieve at least 75.00% overall with no grade lower than 50.00% in any subject or phase, passing the Theoretical phase before taking the Practical phase."
+      },
+      {
+        "q": "Can I take the DLE Practical phase if I failed the Theoretical written exam?",
+        "a": "No. Passing the Theoretical phase is a mandatory prerequisite before PRC clears you to sit for the Practical performance examination."
+      },
+      {
+        "q": "Which professional association coordinates Philippine dentists after passing?",
+        "a": "The Philippine Dental Association (PDA) serves as the accredited professional organization managing local chapters, oathtakings, and continuing education."
+      },
+      {
+        "q": "Do newly licensed Dentists hold Civil Service eligibility?",
+        "a": "Yes. Registered Dentists qualify for equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration."
+      },
+      {
+        "q": "What regulatory permit is needed if my clinic installs a dental X-ray machine?",
+        "a": "Clinics operating intraoral or panoramic X-ray equipment must comply with FDA Center for Device Regulation, Radiation Health and Research licensing and radiation-protection rules."
+      },
+      {
+        "q": "How can I fix a misspelled name on the official DLE passer list?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your license."
+      }
+    ]
+  },
+  "physical-therapists": {
+    "agency": "PRC",
+    "aliases": ["ptle", "ptrp", "physical therapist", "physical therapists", "physical therapy"],
+    "display_name": "Physical Therapists (PTLE)",
+    "short_name": "PTLE",
+    "board_name": "Board of Physical and Occupational Therapy",
+    "governing_law": "Republic Act No. 5680 (Philippine Physical and Occupational Therapy Law)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the three subject groups.",
+    "overview": "The Physical Therapists Licensure Examination (PTLE) certifies B.S. Physical Therapy graduates to practice as Licensed Physical Therapists (PTRP) specializing in musculoskeletal rehabilitation, neurological recovery, cardiopulmonary conditioning, and sports-injury management. Conducted twice yearly—typically in June and December—under Republic Act No. 5680, the two-day board evaluates foundational movement sciences, medical and surgical pathologies, and hands-on physical therapy applications. With aging demographics, stroke-rehabilitation demand, and expanding sports clinics across the Philippines, PTRP licensure opens durable pathways both domestically and overseas.",
+    "context_note": "Notice two critical structural numbers on the PTLE: first, PT Applications accounts for a massive 45% of your total score—nearly half of the board—covering modalities, therapeutic exercise, goniometry, manual muscle testing, gait training, and rehab protocols. Second, the per-subject floor is 60.00%, stricter than the 50.00% floor used by many other medical boards. Scoring below 60.00% in Basic Sciences (30%) or Medical-Surgical Conditions (25%) prevents passing outright even when strong PT Applications scores push your average above 75%.",
+    "subjects": [
+      {
+        "name": "Basic Sciences",
+        "weight": "30%",
+        "focus": "Gross anatomy, neuroanatomy, muscle origins/insertions/innervations, physiology, biomechanics, kinesiology, arthrokinematics, normal gait mechanics, and exercise physiology."
+      },
+      {
+        "name": "Medical and Surgical Conditions & Pathology",
+        "weight": "25%",
+        "focus": "Orthopedic fractures and joint disorders, neurological lesions (stroke, SCI, peripheral nerves), cardiopulmonary conditions, pediatric cerebral palsy, geriatrics, burns, pharmacology, and clinical pathology."
+      },
+      {
+        "name": "PT Applications, Electrotherapy, Therapeutic Exercises & Rehabilitation",
+        "weight": "45%",
+        "focus": "Patient evaluation, special orthopedic tests, MMT, goniometry, thermal/ultrasound/electrical modalities, hydrotherapy, PNF, Bobath, spinal-cord transfers, prosthetics/orthotics, and rehab documentation."
+      }
+    ],
+    "special_note_heading": "International NPTE Pathways & Legal Referral Boundaries",
+    "special_note_body": "Philippine PTRP licensure serves as a key launching point for therapists aiming at U.S. NPTE licensure, Middle East DHA/HAAD/MOH registration, or U.K. HCPC pathways—just verify early whether your target country requires doctoral-level coursework top-ups (such as a tDPT) and preserve detailed clinical-internship hour logs. Locally, practice strictly within R.A. 5680 guidelines, documenting baseline functional measures, contraindications to electrophysical agents, and clear physician-referral coordination inside hospitals and outpatient rehab centers.",
+    "next_steps": [
+      "Check your three individual group ratings on PRC Online Verification once grades release, confirming you met both the 75.00% weighted average and the 60.00% per-subject minimum.",
+      "Book your initial PRC registration slot inside LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Physical Therapy Association (PPTA) oathtaking ceremony before rendering clinical treatments or signing rehabilitation progress notes.",
+      "Consider adding certified sub-specialty workshops—such as dry needling, sports taping, vestibular rehab, or cardiac rehabilitation—to stand out in hospital and clinic hiring.",
+      "Keep CPD seminar certificates organized early ahead of your three-year PIC renewal cycle."
+    ],
+    "career_paths": [
+      "Hospital Inpatient & Outpatient Rehabilitation PT — guiding post-stroke, post-operative orthopedic, ICU mobility, and cardiopulmonary recovery alongside physiatrists.",
+      "Sports & Musculoskeletal Clinic Physical Therapist — managing ACL rehabilitation, running gait analysis, manual therapy, and return-to-sport strength progressions for athletes.",
+      "Pediatric, Geriatric & Home-Health Therapist — delivering developmental motor interventions, balance fall-prevention plans, and home-based neurologic rehabilitation.",
+      "Ergonomics, Corporate Wellness & International Rehab Practitioner — advising BPO/industrial worksites or pursuing licensed PT careers in North America, the Gulf, or Europe."
+    ],
+    "retake_advice": "Examinees preparing to retake PTLE should treat the 45% PT Applications group as an integrated clinical-decision exercise rather than memorized modality parameters. For every condition—say adhesive capsulitis, Bell's palsy, or lumbar radiculopathy—connect the Basic Sciences nerve root or muscle action straight to the Medical-Surgical pathology and the exact safest therapeutic exercise or contraindicated modality. Drilling mixed clinical case stems under timed conditions builds speed and reduces second-guessing on exam day.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Physical Therapists Licensure Examination?",
+        "a": "Under R.A. 5680 and Board guidelines, candidates must achieve a general weighted average of at least 75.00% with no rating below 60.00% in any of the three subject groups."
+      },
+      {
+        "q": "How are the three PTLE subject groups weighted?",
+        "a": "PT Applications/Rehabilitation carries 45%, Basic Sciences carries 30%, and Medical and Surgical Conditions/Pathology carries 25%."
+      },
+      {
+        "q": "Does failing one PTLE subject below 60% prevent passing even with a 76% average?",
+        "a": "Yes. Because the minimum per-subject floor is 60.00%, scoring below that mark in any group disqualifies you from passing outright in that sitting."
+      },
+      {
+        "q": "Can a newly passed PTRP treat patients before taking the official oath?",
+        "a": "No. You may only practice legally and affix the PTRP credential after completing your oath and securing PRC registration."
+      },
+      {
+        "q": "Do licensed Physical Therapists receive Civil Service eligibility?",
+        "a": "Yes. Registered Physical Therapists qualify for equivalent second-level Civil Service eligibility under R.A. 1080 for government hospital and LGU health roles."
+      },
+      {
+        "q": "Which professional organization represents Physical Therapists in the Philippines?",
+        "a": "The Philippine Physical Therapy Association (PPTA) acts as the accredited professional organization supporting chapters, continuing education, and policy advocacy."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official PTLE passer list?",
+        "a": "Submit a formal correction request at your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records before license printing."
+      }
+    ]
+  },
+  "agriculturists": {
+    "agency": "PRC",
+    "aliases": ["lea", "agriculturist", "agriculturists", "board of agriculture", "agriculture"],
+    "display_name": "Agriculturists (LEA)",
+    "short_name": "LEA",
+    "board_name": "Board of Agriculture",
+    "governing_law": "Republic Act No. 12215 (Philippine Agriculturists Act, building on R.A. 8435)",
+    "passing_rule": "General weighted average of 75.00% across six equally weighted subjects with no rating below the Board's minimum subject floor (typically 50.00%–60.00% per active resolution).",
+    "overview": "The Licensure Examination for Agriculturists (LEA) certifies graduates of B.S. Agriculture and closely aligned agricultural science programs to practice as Registered Agriculturists (RAgr) supporting national food security, farm productivity, sustainable soil stewardship, and rural agribusiness development. Historically established through R.A. 8435 and now governed comprehensively under the Philippine Agriculturists Act (R.A. 12215), the annual three-day examination evaluates six balanced pillars spanning crop production, animal science, soils, pest management, agribusiness economics, and extension communication. Thousands of graduates nationwide rely on LEA licensure to enter Department of Agriculture bureaus, provincial agriculturist offices, and agri-industrial corporations.",
+    "context_note": "Because all six LEA subjects carry essentially equal weight (about 16.67% each), lopsided specialization backfires quickly on exam day. A Crop Science major who excels in breeding and physiology can still miss the 75.00% general average if Animal Science nutrition formulas, Soil Science cation-exchange calculations, or Agricultural Economics market models slide downward. Always check the latest PRC Board of Agriculture resolution for your exact cycle's single-subject minimum floor and conditioned-retake rules.",
+    "subjects": [
+      {
+        "name": "Crop Science",
+        "weight": "16.67%",
+        "focus": "Plant anatomy and physiology, photosynthesis, crop propagation, breeding and genetics, rice/corn/high-value crop production, farming systems, postharvest handling, and climate-smart agronomy."
+      },
+      {
+        "name": "Animal Science",
+        "weight": "16.67%",
+        "focus": "Livestock and poultry anatomy, breeds, genetics and selection, animal nutrition and feed formulation, reproductive physiology, herd health biosecurity, and slaughter/processing standards."
+      },
+      {
+        "name": "Soil Science",
+        "weight": "16.67%",
+        "focus": "Soil genesis, texture and structure, mineralogy, soil physics and water dynamics, chemical pH and cation exchange capacity, soil biology, fertilizer computation, and erosion conservation."
+      },
+      {
+        "name": "Crop Protection",
+        "weight": "16.67%",
+        "focus": "Entomology (insect morphology and pest orders), plant pathology (fungi, bacteria, viruses, nematodes), weed science, pesticide toxicology, resistance management, and Integrated Pest Management (IPM)."
+      },
+      {
+        "name": "Agricultural Economics, Agribusiness & Entrepreneurship",
+        "weight": "16.67%",
+        "focus": "Supply and demand elasticity, production economics, farm budgeting, agricultural credit, cooperatives, value-chain marketing, international trade, and agrarian policy."
+      },
+      {
+        "name": "Agricultural Extension and Communication",
+        "weight": "16.67%",
+        "focus": "Extension philosophy, technology adoption curves, rural sociology, participatory community appraisal, training design, media communication methods, monitoring, and evaluation."
+      }
+    ],
+    "special_note_heading": "Philippine Agriculturists Act (R.A. 12215) & Public-Sector Demand",
+    "special_note_body": "The passage of R.A. 12215 (Philippine Agriculturists Act) strengthened professional recognition for Registered Agriculturists—reinforcing scope of practice, Continuing Professional Development (CPD) governance, and unified Accredited Integrated Professional Organization representation. In both national DA attached agencies (PhilRice, BPI, BAI, BSWM, ATI) and municipal/provincial agriculture offices, RAgr licensure fulfills mandatory eligibility while qualifying holders for technical supervision of extension grants, farm-input trials, and livestock biosecurity programs.",
+    "next_steps": [
+      "Verify all six individual subject scores on PRC Online Verification once ratings post, confirming you achieved a 75.00% weighted average and cleared the minimum per-subject floor.",
+      "Schedule your initial registration slot inside LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC oathtaking ceremony and align with your accredited agriculturists professional organization before executing official technical certifications.",
+      "Gather certified PRC documents and thesis/fieldwork summaries when applying to DA regional field offices, PhilRice, ATI, LandBank agri-lending units, or private seed/feed firms.",
+      "Track CPD credits early through technical agriculture symposia, IPM updates, and sustainable-soil workshops ahead of license renewal."
+    ],
+    "career_paths": [
+      "Municipal / Provincial Agriculturist & DA Field Specialist — delivering extension training, seed and fertilizer distribution audits, crop-insurance validation, and food-security planning.",
+      "Agribusiness, Seed, Feed & Crop-Protection Technical Specialist — conducting field efficacy trials, grower consultations, and territory sales for multinational and local agri-firms.",
+      "Farm Manager & Precision-Agriculture Operations Lead — overseeing commercial plantations, poultry/swine complexes, hydroponic greenhouses, and postharvest cold-chain logistics.",
+      "Researcher, Policy Analyst & University Faculty — advancing climate-resilient breeding, soil-carbon mapping, or agricultural economics at SUCs, PhilRice, IRRI, or NGOs."
+    ],
+    "retake_advice": "Examinees returning for a second LEA attempt should balance study hours strictly across all six 16.67% pillars instead of repeating strong majors endlessly. Drill high-yield computation basics early—fertilizer N-P-K bag sizing, livestock feed-conversion ratios, elasticity formulas, and pesticide dilution rates—because arithmetic questions provide crisp, unambiguous points. Build visual taxonomy charts grouping major Philippine insect pests, fungal blights, and soil orders side by side so confusing scientific names stay clear on exam day.",
+    "faqs": [
+      {
+        "q": "What law currently governs the Philippine Agriculturists Licensure Examination?",
+        "a": "Originally anchored in R.A. 8435 (AFMA of 1997), the profession and Board are now governed under Republic Act No. 12215, the Philippine Agriculturists Act."
+      },
+      {
+        "q": "How are the six LEA subjects weighted?",
+        "a": "Crop Science, Animal Science, Soil Science, Crop Protection, Agricultural Economics/Agribusiness, and Agricultural Extension/Communication each carry an equal weight of approximately 16.67%."
+      },
+      {
+        "q": "What is the official passing grade for the Agriculturists board exam?",
+        "a": "Examinees must obtain a general weighted average of at least 75.00% and satisfy the Board of Agriculture's minimum per-subject floor; check your cycle's active PRC resolution for exact conditioned-retake rules."
+      },
+      {
+        "q": "Do Registered Agriculturists hold Civil Service eligibility?",
+        "a": "Yes. Licensed Agriculturists qualify for equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration."
+      },
+      {
+        "q": "Which government agencies hire the largest number of licensed Agriculturists?",
+        "a": "The Department of Agriculture and its bureaus (BPI, BAI, BSWM, PhilRice, ATI), municipal and provincial agriculturist offices, PCA, PhilFIDA, and DA-accredited lenders hire heavily."
+      },
+      {
+        "q": "Is a thesis or farm-practicum record required to file for the LEA?",
+        "a": "Applicants submit their B.S. Agriculture transcript showing completed required academic and practicum units, PSA birth certificate, and valid NBI clearance per current PRC filing guidelines."
+      },
+      {
+        "q": "How do I fix a misspelled name on the official LEA passer roll?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before license printing."
+      }
+    ]
+  },
+  "ocular-pharmacologists": {
+    "agency": "PRC",
+    "aliases": ["ocular-pharmacologists", "ocular pharmacologists", "ocular pharmacology", "opscle", "special certification optometry"],
+    "display_name": "Ocular Pharmacologists Special Certification",
+    "short_name": "Ocular Pharma",
+    "board_name": "Board of Optometry",
+    "governing_law": "Republic Act No. 8050 (Revised Optometry Law of 1995)",
+    "passing_rule": "Minimum general passing rating of 75.00% in the Computer-Based Special Certification Examination.",
+    "overview": "The Ocular Pharmacologists Special Certification Examination is a specialized credential administered by the PRC Board of Optometry exclusively for already-licensed Filipino optometrists. Governed by Republic Act No. 8050 (the Revised Optometry Law of 1995) and delivered as a Computer-Based Licensure Examination (CBLE), this certification tests deep mastery of diagnostic pharmaceutical agents (DPAs), ocular toxicology, autonomic eye pharmacology, and emergency adverse-reaction protocols. Passing authorizes certified optometrists to legally administer approved diagnostic eye drops—such as mydriatics, cycloplegics, and topical anesthetics—for comprehensive dilated eye examinations.",
+    "context_note": "Because this examination targets practicing optometrists rather than first-time college graduates, its questions demand sharp clinical judgment rather than rote definitions. Candidates must distinguish safe DPA dosing, angle-closure glaucoma contraindications, systemic absorption risks in pediatric or cardiac patients, and exact statutory boundaries under R.A. 8050—ensuring diagnostic use never crosses into unauthorized therapeutic prescribing reserved for ophthalmologists. Releasing via computer-based format generally enables faster PRC turnaround than multi-day paper board cycles.",
+    "subjects": [
+      {
+        "name": "Autonomic & Diagnostic Pharmaceutical Agents (DPAs)",
+        "weight": "CBLE-integrated",
+        "focus": "Mechanism, onset, duration, and clinical selection of topical anesthetics, mydriatics, cycloplegics, and diagnostic staining dyes used during dilated fundus and gonioscopy exams."
+      },
+      {
+        "name": "Ocular Anatomy, Physiology & Systemic Pharmacology",
+        "weight": "CBLE-integrated",
+        "focus": "Corneal absorption barriers, tear-film dynamics, nasolacrimal drainage, autonomic receptor pathways, drug-drug interactions, and systemic cardiovascular or CNS side effects."
+      },
+      {
+        "name": "Adverse Reactions, Contraindications & Emergency Management",
+        "weight": "CBLE-integrated",
+        "focus": "Identifying narrow anterior-chamber angles, acute angle-closure risks, allergic keratoconjunctivitis, pediatric atropine toxicity, anaphylaxis response, and urgent ophthalmology referral triggers."
+      },
+      {
+        "name": "Optometry Jurisprudence & R.A. 8050 DPA Scope",
+        "weight": "CBLE-integrated",
+        "focus": "Statutory authorization rules for diagnostic versus therapeutic drugs, patient informed consent, cold-chain/storage compliance, clinic record keeping, and professional liability standards."
+      }
+    ],
+    "special_note_heading": "Diagnostic Scope Boundaries & Continuing Competence",
+    "special_note_body": "Holders of the Ocular Pharmacologist special certification gain legal authority strictly over Board-approved diagnostic pharmaceutical agents (DPAs) listed under R.A. 8050 implementing rules—not general systemic prescriptions or independent surgical care. Maintain clear clinic protocols documenting patient allergy screening, intraocular-pressure checks prior to dilation, lot numbers/expiration dates of eye drops, and signed informed consent forms. Also verify whether repeated unsuccessful exam attempts trigger refresher training mandates under current Board of Optometry resolutions.",
+    "next_steps": [
+      "Verify your official certification rating on PRC Online Verification once results post, confirming you cleared the 75.00% passing mark.",
+      "Schedule your special-certification registration appointment through LERIS, carrying your active Optometrist PRC license card, valid government ID, and required documentation.",
+      "Review the Board of Optometry's official list of authorized Diagnostic Pharmaceutical Agents (DPAs) and confirm compliant storage logs inside your optical practice.",
+      "Update your clinic patient-intake forms to include pre-dilation glaucoma risk questions, drug-allergy checks, and post-dilation driving advisories.",
+      "Keep Continuing Professional Development units current via accredited optometry pharmacology seminars to safeguard both your primary license and special certification."
+    ],
+    "career_paths": [
+      "Primary-Care & Diagnostic Optometrist — conducting comprehensive dilated retinal screenings, pediatric cycloplegic refractions, and early glaucoma/diabetic-retinopathy detection.",
+      "Collaborative Eye-Center Optometrist — working side by side with ophthalmologists on pre-operative diagnostics, corneal topography, and complex contact-lens evaluations.",
+      "Specialty Clinic Owner & Practice Director — elevating independent optical clinics from basic refraction to full diagnostic eye-health screening centers.",
+      "Optometry Educator & Clinical Preceptor — training Doctor of Optometry interns in safe topical-agent instillation, anterior-chamber assessment, and ocular emergency triage."
+    ],
+    "retake_advice": "If preparing to retake this computer-based special certification exam, organize every diagnostic eye drop into a single master comparison matrix—receptor target, onset time, peak effect, washout duration, systemic warning signs, and absolute contraindications. Pair pharmacological recall with real case vignettes on pediatric patients, hypertensive seniors, and shallow-angle suspects so you can flag the safest clinical choice rapidly under computer-based timing. Confirm active R.A. 8050 implementing rules before exam week, noting that repeated failures may invoke Board refresher requirements.",
+    "faqs": [
+      {
+        "q": "Who is eligible to take the Ocular Pharmacologists Special Certification exam?",
+        "a": "The certification targets already-licensed Philippine optometrists seeking legal authorization under R.A. 8050 to administer diagnostic pharmaceutical agents in clinical practice."
+      },
+      {
+        "q": "What is the official passing grade for this special certification?",
+        "a": "Candidates must obtain a passing rating of at least 75.00% in the PRC Computer-Based Special Certification Examination."
+      },
+      {
+        "q": "What legal authority does Ocular Pharmacologist certification grant?",
+        "a": "It authorizes licensed optometrists to use Board-approved Diagnostic Pharmaceutical Agents (DPAs)—such as topical anesthetics, mydriatics, and cycloplegics—strictly for eye examination and diagnostic purposes."
+      },
+      {
+        "q": "Does this certification allow optometrists to perform eye surgery or prescribe systemic drugs?",
+        "a": "No. Invasive eye surgery and systemic disease management remain within the practice scope of licensed medical physicians and ophthalmologists."
+      },
+      {
+        "q": "What happens if an optometrist fails the certification exam multiple times?",
+        "a": "Under PRC Board of Optometry guidelines, examinees who repeatedly fail (typically three attempts) may be required to complete an accredited refresher course before retaking."
+      },
+      {
+        "q": "Why are Ocular Pharmacologist exam results often released faster than paper boards?",
+        "a": "The exam runs in a Computer-Based Licensure Examination (CBLE) format with a specialized candidate pool, allowing automated scoring and faster PRC verification."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official certification passer roll?",
+        "a": "Visit your nearest PRC Regional Office with your active Optometrist license, PSA birth certificate, and Notice of Admission to request a formal record correction."
+      }
+    ]
+  }
+}
