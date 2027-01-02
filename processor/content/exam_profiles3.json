@@ -1,0 +1,119 @@
+{
+  "dost-sei": {
+    "agency": "DOST",
+    "aliases": ["dost-sei", "dost", "sei", "undergraduate scholarship", "ra 7687", "science education institute"],
+    "display_name": "DOST-SEI Undergraduate Scholarship",
+    "short_name": "DOST-SEI",
+    "board_name": "Science Education Institute",
+    "governing_law": "Republic Act No. 7687 (Science and Technology Scholarship Act of 1994) & DOST-SEI Merit Program",
+    "passing_rule": "Qualifier selection is determined by competitive nationwide exam ranking, academic eligibility, and STEM degree-program compliance rather than a published numeric cutoff percentage.",
+    "overview": "The DOST-SEI Undergraduate Scholarship Examination selects high-aptitude Filipino incoming college students to receive full government STEM scholarship support under either Republic Act No. 7687 (for economically disadvantaged households) or the DOST-SEI Merit Program (for applicants exceeding the income ceiling). Administered nationwide by the Department of Science and Technology – Science Education Institute (sei.dost.gov.ph), the exam measures analytical readiness across mathematics, science, English, and logical reasoning. Qualifiers gain access to priority science, engineering, and mathematics programs at CHED-accredited universities and State Universities and Colleges (SUCs) across the Philippines.",
+    "context_note": "Remember that DOST-SEI results reflect a competitive qualifier list rather than a fixed 75% passing mark. Check whether your name appears under the main qualifier list or the separate 'Potential Qualifier' notice—potential qualifiers usually need to submit one remaining documentary requirement (such as certified birth records, proof of income, or grades) before their award status becomes final. Always cross-verify your exact Notice of Award instructions through official sei.dost.gov.ph regional advisories rather than social-media screenshots.",
+    "subjects": [
+      {
+        "name": "Logical Reasoning",
+        "weight": "Aptitude-integrated",
+        "focus": "Abstract patterns, spatial visualization, mechanical reasoning, sequence recognition, deductive puzzles, and analytical problem-solving under strict time limits."
+      },
+      {
+        "name": "English Proficiency",
+        "weight": "Aptitude-integrated",
+        "focus": "Reading comprehension of technical and literary passages, grammar accuracy, vocabulary in context, sentence logic, and verbal inference."
+      },
+      {
+        "name": "Science",
+        "weight": "Aptitude-integrated",
+        "focus": "Foundational senior-high Biology, Chemistry, Physics, and Earth Science concepts emphasizing conceptual reasoning, experimental interpretation, and scientific relationships."
+      },
+      {
+        "name": "Mathematics",
+        "weight": "Aptitude-integrated",
+        "focus": "Algebra, plane and solid geometry, trigonometry, probability, statistics, functions, and quantitative word problems testing speed and algebraic precision."
+      }
+    ],
+    "special_note_heading": "Financial Stipend Package & Mandatory Return Service Obligation (RSO)",
+    "special_note_body": "Qualifiers who enroll in DOST-recognized priority S&T courses receive ₱8,000 per month in living allowance, up to ₱40,000 per academic year for tuition and school fees at private institutions (full coverage in SUCs), ₱10,000 annually for learning materials and connectivity, ₱1,000 uniform allowance in first semester, ₱1,000 graduation allowance, group accident/health insurance, and one round-trip economy fare per year when studying outside your home province. Accepting the scholarship binds graduates to a strict Return Service Obligation (RSO): full-time S&T employment inside the Philippines equivalent to the exact number of years funded, with unpaid default triggering repayment of all disbursed aid plus contract interest.",
+    "next_steps": [
+      "Confirm your name and exact program classification (R.A. 7687 or Merit) on the official sei.dost.gov.ph release list, noting any 'Potential Qualifier' document flags.",
+      "Watch your registered email and DOST Regional Office portal for the official Notice of Award and mandatory scholar-orientation schedule (attended with a parent or legal guardian).",
+      "Verify that both your chosen university and specific undergraduate degree appear on the active DOST-SEI list of priority S&T courses and accredited institutions.",
+      "Prepare your notarized Scholarship Agreement, official university Certificate of Registration, bank account requirements (LandBank), and government ID copies before enrollment disbursement.",
+      "Review grade-retention minimums, shifting/transfer rules, and Return Service Obligation terms carefully with your family prior to signing the binding contract."
+    ],
+    "career_paths": [
+      "Engineering & Applied Technology Specialist — fulfilling return service inside Philippine manufacturing, energy, semiconductor, telecommunications, or civil-infrastructure firms.",
+      "Science Researcher & DOST Institute Analyst — joining DOST-PCHRD, PCAARRD, PCIEERD, PAGASA, PHIVOLCS, or university laboratories advancing national R&D.",
+      "Software, Data Science & Cybersecurity Practitioner — building digital systems, AI analytics, and public-sector technology solutions across Philippine tech hubs.",
+      "STEM Educator & Graduate Scholar — teaching secondary/tertiary science and math or advancing into DOST-ASTHRDP/ERDT master's and doctoral research fellowships."
+    ],
+    "retake_advice": "Students who did not qualify as incoming freshmen still have strong second routes. During your second year of college in a priority STEM degree, you can apply for the DOST-SEI Junior Level Science Scholarship (JLSS)—including R.A. 7687, Merit, and R.A. 10612 (which prepares scholars to teach science and math in senior high). Meanwhile, explore CHED scholarship grants, SUC free-tuition coverage under R.A. 10931, and private university STEM merit waivers while keeping your college GWA high.",
+    "faqs": [
+      {
+        "q": "Where do I officially verify if I qualified for the DOST-SEI scholarship?",
+        "a": "Always confirm against official qualifier announcements and Notice of Award emails published via sei.dost.gov.ph and your DOST Regional Office."
+      },
+      {
+        "q": "What is the difference between the R.A. 7687 and Merit scholarship categories?",
+        "a": "R.A. 7687 awards scholarships to students from households below the income threshold, while Merit awards support high-aptitude STEM students whose family income exceeds that ceiling; both grant core financial privileges."
+      },
+      {
+        "q": "How much is the standard monthly living allowance for DOST-SEI scholars?",
+        "a": "Qualifiers receive ₱8,000 per month plus up to ₱40,000/year in tuition (private schools), ₱10,000/year learning materials allowance, insurance, and applicable travel/clothing/graduation stipends."
+      },
+      {
+        "q": "How long is the DOST-SEI Return Service Obligation?",
+        "a": "Graduates must work full-time in the Philippines along their field of specialization for a duration equal to the exact number of years they received scholarship funding."
+      },
+      {
+        "q": "What does 'Potential Qualifier' mean on a DOST-SEI release?",
+        "a": "It means you scored within qualifier range, but DOST Regional Office still requires one or more pending documents or verifications before releasing your final Notice of Award."
+      },
+      {
+        "q": "Can I still apply for a DOST scholarship if I missed the freshman batch?",
+        "a": "Yes. Second-year college students enrolled in priority S&T programs may apply for the DOST-SEI Junior Level Science Scholarship (JLSS) once they meet grade and eligibility rules."
+      },
+      {
+        "q": "What happens if my name or middle initial has a typo on the qualifier list?",
+        "a": "Notify your DOST Regional Office Scholarship Unit right away with your PSA birth certificate and school ID so your Notice of Award and Scholarship Agreement reflect exact legal spelling."
+      }
+    ]
+  },
+  "pnpa": {
+    "agency": "PNPA",
+    "aliases": ["pnpa", "pnpacat", "cadetship", "cadet admission", "philippine national police academy"],
+    "display_name": "PNPA Cadet Admission Test (PNPACAT)",
+    "short_name": "PNPACAT",
+    "board_name": "Philippine National Police Academy",
+    "governing_law": "Republic Act No. 6975 (as amended by R.A. 11279)",
+    "passing_rule": "Written exam passers advance into Physical Agility, Medical/Dental, Neuro-Psychiatric, and Panel Interview stages; passing sub-test cutoffs follow official PNPA admission advisories.",
+    "overview": "The Philippine National Police Academy Cadet Admission Test (PNPACAT) is the initial written gateway for young Filipinos seeking full cadetship training in the country's premier public-safety officer academy in Silang, Cavite. Rooted in Republic Act No. 6975 and placed directly under the Philippine National Police through R.A. 11279, PNPA delivers a fully subsidized four-year Bachelor of Science in Public Safety (BSPS) degree. Graduates earn permanent officer commissions as Lieutenants in the Philippine National Police (PNP), Bureau of Fire Protection (BFP), or Bureau of Jail Management and Penology (BJMP).",
+    "context_note": "Passing the written PNPACAT is only Stage 1—it does not guarantee cadetship entry. Qualifiers must survive a rigorous elimination sequence spanning the Physical Agility Test (PAT), Physical/Medical/Dental Examination (PMDE), Psychological and Psychiatric Examination (PPE), complete background verification, and final Panel Interview. Because every subsequent stage cuts a significant share of candidates, check official pnpa.edu.ph instructions immediately and begin disciplined physical conditioning the day results post.",
+    "subjects": [
+      {
+        "name": "Communication Skills",
+        "weight": "Written-stage subtest",
+        "focus": "English and Filipino grammar, vocabulary, sentence correction, idiomatic usage, and reading comprehension passages testing rapid written accuracy."
+      },
+      {
+        "name": "Logical and Analytical Reasoning",
+        "weight": "Written-stage subtest",
+        "focus": "Abstract visual series, spatial reasoning, verbal analogies, syllogisms, and pattern-recognition problems measuring officer-level cognitive agility."
+      },
+      {
+        "name": "Mathematics and Sciences",
+        "weight": "Written-stage subtest",
+        "focus": "General algebra, geometry, statistics, arithmetic word problems, plus foundational Earth Science, Biology, Chemistry, and Physics principles."
+      },
+      {
+        "name": "General Information and Current Events",
+        "weight": "Written-stage subtest",
+        "focus": "Philippine history, 1987 Constitution, DILG/PNP/BFP/BJMP mandates, civic awareness, geography, and major national and global current affairs."
+      },
+      {
+        "name": "Values and Aptitude for the Service",
+        "weight": "Written-stage subtest",
+        "focus": "Situational integrity, ethical judgment, leadership accountability, teamwork discipline, and psychological readiness for uniformed public-safety service."
+      }
+    ],
+    "special_note_heading": "Physical Agility Test (PAT) & Medical/Neuro Screening Standards",
+    "special_note_body": "Qualifiers advancing to the Physical Agility Test should train specifically toward official PNPA benchmarks: typically 3 pull-ups (male) or 45-second full-arm hang
