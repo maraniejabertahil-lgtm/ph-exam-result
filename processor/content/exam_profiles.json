@@ -379,7 +379,10 @@
       },
       {
         "q": "What should I do if my name or birthdate has a typo on the official PNLE list?",
-        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration and RN license },
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your Certificate of Registration and RN license."
+      }
+    ]
+  },
   "criminologists": {
     "agency": "PRC",
     "aliases": ["cle", "board of criminology", "criminology"],
@@ -702,8 +705,435 @@
         "a": "Submit a formal correction request through your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and supporting school documents so your Certificate of Registration prints cleanly."
       }
     ]
-  }
-}
+    },
+  "chemists": {
+    "agency": "PRC",
+    "aliases": ["chemist", "board of chemistry", "chemistry", "registered chemist", "chemical technicians"],
+    "display_name": "Chemists & Chemical Technicians",
+    "short_name": "Chemists",
+    "board_name": "Board of Chemistry",
+    "governing_law": "Republic Act No. 10657 (Chemistry Profession Act)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the five core subjects for Chemists; 70.00% overall across two equal subjects for Chemical Technicians.",
+    "overview": "The Chemists Licensure Examination certifies graduates of B.S. Chemistry as Registered Chemists (RCh) authorized to sign chemical analyses, supervise laboratories, and certify technical reports across Philippine industries. Administered under Republic Act No. 10657, this computer-based board assessment tests five foundational branches of chemistry alongside rigorous analytical problem-solving, instrumentation mastery, and statutory laboratory safety. Many cycles release alongside the Chemical Technicians examination, which licenses laboratory analysts supporting industrial quality control, environmental testing, and academic research nationwide.",
+    "context_note": "Notice the distinction between the 70.00% passing threshold under R.A. 10657 and the 75.00% average required by most other PRC boards. That lower numerical cutoff reflects the quantitative depth of physical chemistry, thermodynamics, spectroscopy, and multi-step stoichiometry problems rather than an easier exam. Under the law, Board of Chemistry subject weights stay strictly between 15% and 30% per branch, meaning no single chemistry discipline can carry an examinee who leaves another branch unprepared. Candidates who fall short of the full Chemist license may still inspect whether their ratings satisfy the separate Chemical Technician certification rules outlined by the Board.",
+    "subjects": [
+      {
+        "name": "Analytical Chemistry",
+        "weight": "15%–30%",
+        "focus": "Gravimetric and volumetric titrations, acid-base and redox equilibria, sampling statistics, calibration curves, chromatography, electrochemistry, and spectrophotometric instrumentation."
+      },
+      {
+        "name": "Organic Chemistry",
+        "weight": "15%–30%",
+        "focus": "Functional group reactivity, stereochemistry, reaction mechanisms, organic synthesis planning, biomolecules, polymers, and spectral structure elucidation via IR, NMR, and mass spectrometry."
+      },
+      {
+        "name": "Biochemistry",
+        "weight": "15%–30%",
+        "focus": "Amino acid and protein structure, enzyme kinetics, carbohydrate and lipid metabolism, nucleic acid chemistry, bioenergetics, and molecular biology laboratory assays."
+      },
+      {
+        "name": "Inorganic Chemistry",
+        "weight": "15%–30%",
+        "focus": "Atomic structure, periodic trends, chemical bonding theories, coordination complexes, solid-state symmetry, organometallics, and descriptive main-group or transition-metal chemistry."
+      },
+      {
+        "name": "Physical Chemistry",
+        "weight": "15%–30%",
+        "focus": "Chemical thermodynamics, phase equilibria, statistical mechanics, reaction kinetics, electrochemistry, surface phenomena, and foundational quantum chemistry principles."
+      }
+    ],
+    "special_note_heading": "Computer-Based Format & Chemical Technician Pathway",
+    "special_note_body": "Because recent Chemistry board cycles utilize a computer-based licensure format, results are typically published within three working days of the final testing session—significantly faster than traditional paper-and-pencil engineering boards. Examinees taking the companion Chemical Technicians examination sit for just two equally weighted subjects: Analytical Chemistry (50%) and Organic Chemistry (50%), both focused heavily on routine wet-lab procedures, chemical safety, QA/QC documentation, and instrument calibration. Registered Chemists who plan to manage regulated laboratories must also comply with PDEA, DENR, and FDA accreditation requirements depending on whether their facility handles controlled precursors, hazardous waste, or food and drug testing.",
+    "next_steps": [
+      "Verify your individual ratings across all five chemistry branches through the PRC Online Verification portal once grades go live, usually a few business days after the passer roll.",
+      "Log in to your LERIS account to book your initial registration appointment and secure a printed Oath Form before traveling to your chosen PRC Regional Office.",
+      "Monitor PRC and Integrated Chemists of the Philippines (ICP) advisories for the official oathtaking schedule, venue assignment, and virtual or face-to-face attendance instructions.",
+      "Prepare your PRC Certificate of Registration, Professional Identification Card (PIC), and updated curriculum vitae for laboratory accreditation filings with DENR, FDA, or ISO/IEC 17025 testing centers.",
+      "Complete your mandatory ICP membership induction and track Continuing Professional Development (CPD) seminars early so your first license renewal proceeds smoothly without last-minute deficits."
+    ],
+    "career_paths": [
+      "Industrial Quality Control & Formulation Chemist — designing analytical protocols, validating raw materials, and auditing batch compliance across pharmaceutical, food, beverage, paint, and semiconductor manufacturers.",
+      "Environmental & Regulatory Testing Analyst — operating GC-MS, HPLC, and ICP-OES instruments to monitor water effluents, air emissions, and soil contaminants for DENR-recognized laboratories.",
+      "Clinical, Forensics & Research Scientist — conducting biochemical assays, toxicological screening, or materials science R&D in universities, DOST research institutes, and public crime laboratories.",
+      "Academic Faculty & Laboratory Safety Officer — teaching undergraduate chemistry courses, supervising thesis laboratories, and implementing hazardous-materials management plans under national chemical safety codes."
+    ],
+    "retake_advice": "If you did not pass this cycle, download your PRC subject ratings right away and identify which specific branch dragged your average below 70.00% or slipped under the 50.00% floor. Analytical and Physical Chemistry reward daily timed calculation drills using your PRC-approved scientific calculator, while Organic Chemistry responds best to mechanism mapping and spectroscopic puzzle sets rather than passive memorization. Under R.A. 10657, candidates who fall short of Chemist licensure should also verify whether qualifying scores in Analytical and Organic Chemistry let them pursue the Chemical Technician credential while preparing for a stronger second attempt.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the PRC Chemists Licensure Examination?",
+        "a": "Under R.A. 10657, Chemist examinees need a general weighted average of at least 70.00% with no rating below 50.00% in any of the five subjects."
+      },
+      {
+        "q": "Why are Chemistry subject weights listed as a 15% to 30% range instead of fixed figures?",
+        "a": "Section 17 of R.A. 10657 sets legal boundaries of 15% minimum and 30% maximum per subject, allowing the Board of Chemistry to tune exact weights inside its Table of Specifications."
+      },
+      {
+        "q": "How does the Chemical Technicians exam differ from the Chemists board exam?",
+        "a": "Chemical Technicians take only Analytical Chemistry (50%) and Organic Chemistry (50%) with a 70.00% passing mark, emphasizing practical laboratory operations, calibration, and routine testing."
+      },
+      {
+        "q": "How quickly are computer-based Chemistry board results normally posted?",
+        "a": "Computer-based Chemistry and Chemical Technician cycles are generally released within three to five working days after the last examination date, though official PRC advisories govern exact release times."
+      },
+      {
+        "q": "Can a failed Chemist examinee qualify to register as a Chemical Technician?",
+        "a": "R.A. 10657 includes provisions allowing certain qualified graduates and candidates meeting specific Board criteria to apply for Chemical Technician registration; confirm your exact eligibility directly with the Board of Chemistry."
+      },
+      {
+        "q": "Are RCh passers granted equivalent Civil Service eligibility?",
+        "a": "Yes. Registered Chemists and Registered Chemical Technicians receive equivalent Civil Service eligibility under R.A. 1080 upon completing official PRC registration for qualifying government laboratory posts."
+      },
+      {
+        "q": "How do I correct a misspelled name or birthdate printed on the official Chemistry passer list?",
+        "a": "Visit your nearest PRC Regional Office carrying your PSA birth certificate, Notice of Admission, and school records to file a data correction request prior to printing your permanent license."
+      }
+    ]
+  },
+  "certified-public-accountants": {
+    "agency": "PRC",
+    "aliases": ["cpale", "cpa", "accountancy", "board of accountancy", "certified public accountant"],
+    "display_name": "Certified Public Accountants (CPALE)",
+    "short_name": "CPALE",
+    "board_name": "Board of Accountancy",
+    "governing_law": "Republic Act No. 9298 (Philippine Accountancy Act of 2004)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 65.00% in any of the six core examination subjects.",
+    "overview": "The Certified Public Accountant Licensure Examination (CPALE) stands as one of the most technically demanding professional assessments in the Philippines, qualifying accountancy graduates to sign audited financial statements, render tax opinions, and lead corporate finance divisions. Conducted twice a year—typically in May and October—under Republic Act No. 9298 and updated Board of Accountancy syllabi, the exam evaluates six equally weighted domains spanning financial reporting, auditing, taxation, advisory services, and commercial law. Because the CPA designation unlocks statutory authority reserved exclusively for licensed practitioners, passing rates consistently draw close national scrutiny from employers, universities, and regulators.",
+    "context_note": "Pay careful attention to the 65.00% per-subject minimum floor, which sits higher than the 50.00% or 60.00% floor used in most other PRC licensure exams. Even an examinee posting 85% across four strong subjects will fall short of outright passing if a single difficult paper—frequently Taxation, AFAR, or RFBT—drops below 65.00%. Because all six subjects carry an identical 16.67% weight, balanced readiness across quantitative problem-solving and statutory legal provisions proves far more reliable than relying heavily on two favorite areas.",
+    "subjects": [
+      {
+        "name": "Financial Accounting and Reporting (FAR)",
+        "weight": "16.67%",
+        "focus": "Philippine Financial Reporting Standards (PFRS), cash and receivables, inventories, property and equipment, intangibles, liabilities, leases, deferred taxes, equity, and cash flow statements."
+      },
+      {
+        "name": "Advanced Financial Accounting and Reporting (AFAR)",
+        "weight": "16.67%",
+        "focus": "Partnership accounting, corporate liquidation, installment sales, joint arrangements, business combinations, consolidated financial statements, foreign currency transactions, cost accounting, and government accounting."
+      },
+      {
+        "name": "Management Advisory Services (MAS)",
+        "weight": "16.67%",
+        "focus": "Cost-volume-profit analysis, standard costing, variance evaluation, budgeting, responsibility accounting, capital budgeting, working capital finance, and quantitative business economics."
+      },
+      {
+        "name": "Auditing",
+        "weight": "16.67%",
+        "focus": "Philippine Standards on Auditing (PSA), engagement planning, materiality, internal controls, audit sampling, substantive testing across account cycles, fraud risk, and audit reporting."
+      },
+      {
+        "name": "Taxation",
+        "weight": "16.67%",
+        "focus": "National Internal Revenue Code rules, income taxation for individuals and corporations, estate and donor taxes, value-added tax, percentage taxes, excise rules, local taxation, and BIR remedies."
+      },
+      {
+        "name": "Regulatory Framework for Business Transactions (RFBT)",
+        "weight": "16.67%",
+        "focus": "Obligations and contracts, sales, credit transactions, Revised Corporation Code, partnerships, cooperatives, negotiable instruments, banking secrecy, data privacy, and anti-money laundering statutes."
+      }
+    ],
+    "special_note_heading": "Conditional Credits, Removal Windows & Refresher Course Rule",
+    "special_note_body": "Unlike most PRC licensure exams that offer only pass or fail outcomes, Section 18 of R.A. 9298 grants conditional status to CPALE candidates who earn 75.00% or higher in at least a majority of subjects—four out of six under the streamlined six-subject syllabus—even if they miss the overall requirement. Conditional passers receive two years from their initial exam date to clear only the remaining subjects via removal examination. Conversely, candidates who fail two complete CPALE attempts must complete a 24-unit refresher course offered by a CHED-accredited institution carrying valid Board of Accountancy authority before PRC permits a third full sitting.",
+    "next_steps": [
+      "Check your six individual subject ratings in PRC Online Verification to confirm outright passing status or identify conditional credit if applicable.",
+      "Schedule your initial registration slot inside LERIS once PRC opens appointments, printing your Oath Form and bringing current passport-size colored ID photos.",
+      "Watch official PRC and Philippine Institute of Certified Public Accountants (PICPA) bulletins for regional oathtaking schedules, dress codes, and guest-ticket procedures.",
+      "Register for your PICPA chapter membership and plan BOA accreditation separately if you intend to sign audited financial statements in public practice or represent taxpayers before the BIR.",
+      "Keep certified copies of your board rating and PRC ID ready when applying for Big Four assurance roles, corporate controllership tracks, or international mutual-recognition accounting credentials."
+    ],
+    "career_paths": [
+      "External Assurance & Advisory Associate — performing statutory financial statement audits, internal-control walkthroughs, and M&A due diligence in local and global accounting firms.",
+      "Corporate Finance, Controllership & FP&A Lead — managing monthly closes, PFRS technical reporting, treasury forecasting, and executive budgeting for conglomerates and multinational subsidiaries.",
+      "Tax Practice & Compliance Specialist — advising enterprises on TRAIN, CREATE, VAT recovery, transfer pricing, and Bureau of Internal Revenue assessment defense.",
+      "Government Auditor & Academic Educator — serving with the Commission on Audit, BIR, SEC, or BSP, or mentoring future accountancy cohorts in accredited Philippine colleges."
+    ],
+    "retake_advice": "Examinees with conditional status should treat the two-year removal window carefully, focusing exclusively on the remaining weak subjects through spaced mock exams and updated tax or PFRS pronouncements. If you must retake all six subjects—especially after completing a required 24-unit refresher course—rebuild your calendar around problem-solving endurance rather than rereading thick textbooks. Recent BIR revenue regulations and revised auditing standards shift frequently, so verify that every tax table and legal citation in your reviewer matches the effective cut-off date announced by the Board of Accountancy.",
+    "faqs": [
+      {
+        "q": "What ratings are needed to pass the Philippine CPA Licensure Examination?",
+        "a": "You must post a general weighted average of at least 75.00% across all six subjects with no individual subject grade lower than 65.00%."
+      },
+      {
+        "q": "How does conditional status work on the CPALE?",
+        "a": "Scoring 75.00% or higher in at least four of the six subjects grants conditional credit, allowing you to retake only the remaining subjects within two years."
+      },
+      {
+        "q": "When is an accountancy candidate required to take a 24-unit refresher course?",
+        "a": "Under R.A. 9298, examinees who fail two complete CPALE examinations must complete a 24-unit refresher program at an accredited school before filing for a third sitting."
+      },
+      {
+        "q": "How many subjects are tested in the current CPALE syllabus?",
+        "a": "The Board of Accountancy tests six equally weighted subjects—FAR, AFAR, MAS, Auditing, Taxation, and RFBT—each accounting for 16.67% of your total score."
+      },
+      {
+        "q": "Does passing the CPALE automatically authorize me to sign external audit reports?",
+        "a": "No. While you become a licensed CPA after oathtaking and PRC registration, public practice auditing requires separate BOA accreditation and relevant supervised experience."
+      },
+      {
+        "q": "Do licensed CPAs automatically gain Civil Service eligibility?",
+        "a": "Yes. Registered CPAs qualify for second-level Civil Service eligibility under R.A. 1080, meeting exam eligibility requirements for agencies such as COA, BIR, and DOF."
+      },
+      {
+        "q": "What should I do if a recent tax law changes between my graduation and board exam?",
+        "a": "Always monitor official Board of Accountancy syllabi and PRC resolution announcements, which specify the exact statutory cut-off date for Taxation and RFBT questions each cycle."
+      }
+    ]
+  },
+  "medical-technologists": {
+    "agency": "PRC",
+    "aliases": ["mtle", "rmt", "medical technologist", "medical technology", "medtech"],
+    "display_name": "Medical Technologists (MTLE)",
+    "short_name": "MTLE",
+    "board_name": "Board of Medical Technology",
+    "governing_law": "Republic Act No. 5527 (Philippine Medical Technology Act of 1969)",
+    "passing_rule": "General weighted average of 75.00%, no rating below 50.00% in any major subject, and no failing marks in more than 60% of subjects by relative weight.",
+    "overview": "The Medical Technologists Licensure Examination (MTLE) qualifies B.S. Medical Technology and B.S. Medical Laboratory Science graduates to practice as Registered Medical Technologists (RMT) in clinical laboratories, blood banks, diagnostic centers, and public health institutions. Held twice annually—typically in March and August—under Republic Act No. 5527, the two-day exam evaluates six weighted laboratory disciplines ranging from clinical chemistry and hematology to immunohematology and histopathology. Because accurate laboratory diagnostics drive the majority of clinical treatment decisions, the Board places heavy emphasis on both bench-level methodology and quality-control interpretation.",
+    "context_note": "Examinees should understand the often-overlooked 60% weighted-failure clause built into R.A. 5527. Four major subjects—Clinical Chemistry, Microbiology and Parasitology, Hematology, and Blood Banking/Serology—each carry a 20% weight, while Clinical Microscopy and Histopathology/MT Laws carry 10% each. Falling below 75% in three of the four 20%-weight subjects immediately hits the 60% failure cap, meaning you can still fail the board even when your raw average stays above 75%. Strong preparation across every 20%-weight pillar prevents lopsided scores from triggering that statutory rule.",
+    "subjects": [
+      {
+        "name": "Clinical Chemistry",
+        "weight": "20%",
+        "focus": "Spectrophotometry, quality-control charts, carbohydrates, lipids, proteins, renal and hepatic panels, electrolytes, acid-base disorders, endocrinology, toxicology, and therapeutic drug monitoring."
+      },
+      {
+        "name": "Microbiology and Parasitology",
+        "weight": "20%",
+        "focus": "Bacteriology biochemical identification, antimicrobial susceptibility testing, virology, mycology, intestinal and blood parasites, specimen transport rules, and biosafety containment practices."
+      },
+      {
+        "name": "Hematology",
+        "weight": "20%",
+        "focus": "Complete blood counts, erythrocyte indices, anemia classification, leukemias, peripheral blood smear morphology, hemostasis pathways, coagulation testing, and automated cell counters."
+      },
+      {
+        "name": "Blood Banking, Immunohematology & Serology",
+        "weight": "20%",
+        "focus": "ABO and Rh blood-group genetics, antibody screening, crossmatching compatibility, hemolytic disease diagnostics, donor screening rules, complement testing, and infectious-disease serology."
+      },
+      {
+        "name": "Clinical Microscopy",
+        "weight": "10%",
+        "focus": "Routine urinalysis (physical, chemical, microscopic), urinary crystals and casts, body fluid analysis (CSF, serous, synovial), fecalysis, and semen evaluation protocols."
+      },
+      {
+        "name": "Histopathologic Techniques, Cytotechnology & MT Laws",
+        "weight": "10%",
+        "focus": "Tissue fixation, dehydration, embedding, microtomy, staining procedures, exfoliative cytology, R.A. 5527 regulatory provisions, laboratory licensing rules, and professional ethics."
+      }
+    ],
+    "special_note_heading": "Refresher Mandate & International Certification Pathways",
+    "special_note_body": "Under R.A. 5527, examinees who fail three times must complete a twelve-month refresher course in an accredited medical technology school or approved clinical laboratory before PRC clears them for a fourth attempt. For newly licensed RMTs planning careers abroad, keep certified copies of your transcript, clinical internship logbooks, and PRC rating handy—most U.S., Middle Eastern, and Commonwealth healthcare employers pair local licensure with credential exams such as ASCPi, HAAD, or DHA alongside English proficiency testing. Locally, DOH-licensed secondary and tertiary hospitals rely heavily on RMTs holding active Drug Test Analyst or Biosafety Officer certifications.",
+    "next_steps": [
+      "Download your six-subject breakdown from PRC Online Verification once ratings post, confirming you cleared both the 75.00% average and the 60% weighted-failure limit.",
+      "Book your initial PRC registration schedule through LERIS and verify your printed Oath Form, notarization details, and required ID photos before your appointment.",
+      "Attend the official PRC and Philippine Association of Medical Technologists (PAMET) oathtaking ceremony before practicing independently on any diagnostic bench.",
+      "Apply for specialized laboratory credentials—such as HIV Proficiency Training, Drug Test Analyst accreditation, or Phlebotomy leadership seminars—to widen hospital hiring prospects.",
+      "Monitor CPD credit accumulation from accredited PAMET conventions and hospital workshops well ahead of your three-year PIC renewal cycle."
+    ],
+    "career_paths": [
+      "Clinical Laboratory Scientist (Hospital & Diagnostic Clinics) — running core chemistry, hematology, microbiology, and blood-bank analyzers under pathologist supervision for inpatient and outpatient care.",
+      "Molecular Diagnostics & Public Health Technologist — conducting PCR assays, epidemic surveillance, newborn screening, and reference laboratory testing at DOH, RITM, and municipal health hubs.",
+      "Blood Center & Transfusion Safety Specialist — managing blood donor screening, component separation, crossmatching registries, and hemovigilance standards for hospital blood banks and the Red Cross.",
+      "Quality Assurance, Product Specialist & Academe — supporting diagnostic analyzer calibration, reagent validation, regulatory ISO 15189 audits, or university teaching roles."
+    ],
+    "retake_advice": "Candidates returning after an unsuccessful MTLE sitting should map their exact ratings against the four 20%-weight pillars first, because clearing at least two of those major branches comfortably lowers your risk under the 60% weighted-failure rule. Group related bench patterns visually—for example, comparing anemia indices side by side or drilling IMViC bacterial flowcharts—so exam-day vignettes trigger immediate recognition. Remember that three unsuccessful attempts trigger the mandatory twelve-month refresher period under R.A. 5527, making a disciplined, data-driven study plan on your second attempt particularly valuable.",
+    "faqs": [
+      {
+        "q": "What is the 60% failure rule in the Medical Technologists Licensure Examination?",
+        "a": "Under R.A. 5527, you cannot fail subjects representing more than 60% of total exam weight. Failing three 20%-weight subjects plus another area disqualifies you even with a 75% raw average."
+      },
+      {
+        "q": "What is the minimum grade allowed in any single MTLE subject?",
+        "a": "Examinees must earn at least 50.00% in every subject while maintaining a general weighted average of at least 75.00% overall."
+      },
+      {
+        "q": "How many failed attempts trigger a refresher course for Medical Technology?",
+        "a": "Candidates who fail three MTLE attempts must complete a twelve-month refresher course in an accredited school or recognized laboratory prior to retaking the exam."
+      },
+      {
+        "q": "Which MTLE subjects carry the highest weight on exam day?",
+        "a": "Clinical Chemistry, Microbiology and Parasitology, Hematology, and Blood Banking/Serology each carry 20%, combining for 80% of the entire licensure score."
+      },
+      {
+        "q": "Does passing the MTLE give automatic Civil Service eligibility?",
+        "a": "Yes. Registered Medical Technologists hold equivalent second-level Civil Service eligibility under R.A. 1080 once duly registered with PRC for public hospital and agency positions."
+      },
+      {
+        "q": "Can I work in a diagnostic lab as a newly passed RMT before my oathtaking?",
+        "a": "No. You may only practice legally and affix your signature as a Registered Medical Technologist after completing your oath and securing PRC registration."
+      },
+      {
+        "q": "How can I apply for ASCPi after passing the Philippine MTLE?",
+        "a": "PRC licensure helps substantiate eligibility for the international ASCPi route, alongside verified B.S. Medical Technology transcripts, clinical internship records, and exam fee filing."
+      }
+    ]
+  },
+  "psychometricians": {
+    "agency": "PRC",
+    "aliases": ["blepp", "rpm", "psychometrician", "psychometricians", "psychology"],
+    "display_name": "Psychometricians (BLEPP)",
+    "short_name": "BLEPP",
+    "board_name": "Board of Psychology",
+    "governing_law": "Republic Act No. 10029 (Philippine Psychology Act of 2009)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the four board subjects.",
+    "overview": "The Board Licensure Examination for Psychometricians (BLEPP) certifies qualified B.S. and A.B. Psychology graduates to administer, score, and interpret standardized psychological tests under the supervision of a licensed psychologist. Established under Republic Act No. 10029 and administered once a year—usually in August or September—the examination assesses core competency across psychological assessment, personality theory, psychopathology, and organizational behavior. As Philippine schools, corporate HR departments, and mental-health clinics expand compliance with the Mental Health Act (R.A. 11036), Registered Psychometricians (RPm) have become essential front-line personnel across both clinical and workplace settings.",
+    "context_note": "Psychological Assessment alone represents 40% of the entire BLEPP score—double the weight of any other single subject. Because it covers test construction, reliability and validity statistics, item analysis, norming, and ethical test administration, performance in Assessment routinely decides whether an examinee clears the 75.00% average or stalls just below it. Note also that the Board of Psychology periodically reviews subject descriptors—updating alignments between Theories of Personality and Developmental Psychology—so always verify the latest official PRC Table of Specifications for your testing cycle.",
+    "subjects": [
+      {
+        "name": "Psychological Assessment",
+        "weight": "40%",
+        "focus": "Measurement scales, descriptive and inferential statistics, reliability and validity coefficients, classical test theory, test construction, standardization, scoring, intelligence and personality inventories, and ethical administration."
+      },
+      {
+        "name": "Abnormal Psychology",
+        "weight": "20%",
+        "focus": "Diagnostic criteria and differential features under current DSM classifications, neurodevelopmental, mood, anxiety, trauma, psychotic, and personality disorders, plus risk evaluation and legal ethics."
+      },
+      {
+        "name": "Theories of Personality / Developmental Psychology",
+        "weight": "20%",
+        "focus": "Psychoanalytic, behavioral, humanistic, cognitive, and trait frameworks alongside lifespan development milestones, attachment theory, moral reasoning, and sociocultural influences."
+      },
+      {
+        "name": "Industrial-Organizational Psychology",
+        "weight": "20%",
+        "focus": "Job analysis, recruitment and selection batteries, performance appraisal, employee motivation, organizational culture, leadership models, training evaluation, and workplace well-being programs."
+      }
+    ],
+    "special_note_heading": "Conditional Removal Status & Scope of RPm Practice",
+    "special_note_body": "Section 16 of R.A. 10029 provides a crucial conditional safety net: if an examinee achieves a general weighted average of at least 75.00% overall but scores below 60.00% in a single subject, they earn conditional status rather than failing outright. That candidate may retake only the deficient subject within two years and pass it with at least 75.00% to complete licensure. Newly licensed RPms should also observe legal boundaries strictly—administering and scoring objective standardized tests and drafting initial behavioral reports are authorized under supervision, whereas formal clinical diagnosis and independent psychotherapy remain reserved for licensed Psychologists (RPsy).",
+    "next_steps": [
+      "Verify your four individual subject grades in PRC Online Verification to confirm full passing status or check whether a single subject triggered conditional status.",
+      "Schedule your initial registration appointment through LERIS, prepare valid government identification, colored passport-size photos with name tag, and your printed Oath Form.",
+      "Track official PRC and Psychological Association of the Philippines (PAP) notices for oathtaking dates, regional venues, and dress-code requirements.",
+      "Clarify supervision arrangements with a licensed Psychologist (RPsy) if entering clinical, counseling, or school testing roles so all psychological reports comply with R.A. 10029.",
+      "Build Continuing Professional Development credits through accredited PAP workshops covering updated DSM criteria, trauma-informed care, and psychometric test ethics."
+    ],
+    "career_paths": [
+      "Corporate HR, Talent Assessment & People Analytics Specialist — validating recruitment test batteries, running employee engagement surveys, and designing competency frameworks across BPOs and enterprises.",
+      "School Guidance & Educational Testing Associate — administering developmental, aptitude, and career-readiness inventories for K–12 students and university counseling offices.",
+      "Clinical & Mental Health Center Psychometrician — conducting structured intake screenings, objective psychological testing, and written report drafts in hospitals and outpatient clinics under RPsy supervision.",
+      "Research, Rehabilitation & Government Social Services Officer — supporting program evaluations, community mental-health outreach, and psychometrics research for NGOs, LGUs, and national agencies."
+    ],
+    "retake_advice": "Examinees preparing to retake BLEPP should devote roughly 40% of total weekly study hours straight to Psychological Assessment, matching its exact board weight. Practice interpreting reliability values, correlation outputs, and percentile ranks without leaning on memorized definitions alone, because exam items favor situational vignettes where you must pick the most psychometrically sound action. Pair that quantitative focus with side-by-side comparison tables for DSM differential diagnoses and personality theorists so subtly worded distractors stand out cleanly under timed exam pressure.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Philippine BLEPP?",
+        "a": "Under R.A. 10029, examinees must achieve a weighted general average of at least 75.00% with no rating lower than 60.00% in any of the four subjects."
+      },
+      {
+        "q": "How does conditional status work if I fail only one BLEPP subject?",
+        "a": "If your overall average hits 75.00% or higher but one subject falls below 60.00%, you get two years to retake just that failed subject and score at least 75.00% to pass."
+      },
+      {
+        "q": "Which subject counts the most on the Psychometricians board exam?",
+        "a": "Psychological Assessment carries 40% of the total rating—twice the weight of Abnormal Psychology, Theories of Personality/Developmental, or Industrial-Organizational Psychology (20% each)."
+      },
+      {
+        "q": "Can a Registered Psychometrician legally diagnose mental disorders independently?",
+        "a": "No. RPms may administer, score, and interpret standardized objective tests and draft reports under supervision, while formal clinical diagnosis and independent psychotherapy require an RPsy license."
+      },
+      {
+        "q": "Does BLEPP differ from the Psychologists (RPsy) board exam?",
+        "a": "Yes. BLEPP targets bachelor's-level Psychology graduates for psychometrician practice, while the RPsy board requires a master's degree in Psychology and evaluates advanced clinical or research competencies."
+      },
+      {
+        "q": "Do licensed Psychometricians receive Civil Service eligibility?",
+        "a": "Yes. Registered Psychometricians qualify for second-level Civil Service eligibility under R.A. 1080 upon completing official PRC registration."
+      },
+      {
+        "q": "Which diagnostic manual should I study for Abnormal Psychology items?",
+        "a": "Study the current DSM classification edition and follow any official Table of Specifications updates published by the Professional Regulatory Board of Psychology ahead of your cycle."
+      }
+    ]
+  },
+  "pharmacists": {
+    "agency": "PRC",
+    "aliases": ["phle", "rph", "pharmacist", "pharmacists", "board of pharmacy", "pharmacy"],
+    "display_name": "Pharmacists (PhLE)",
+    "short_name": "PhLE",
+    "board_name": "Board of Pharmacy",
+    "governing_law": "Republic Act No. 10918 (Philippine Pharmacy Act)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 50.00% in any of the six core examination modules.",
+    "overview": "The Pharmacists Licensure Examination (PhLE) qualifies B.S. Pharmacy graduates to serve as Registered Pharmacists (RPh) safeguarding medication safety, drug compounding, clinical dispensing, and pharmaceutical quality across the Philippines. Held twice yearly—typically in April and November—under Republic Act No. 10918, the exam groups more than a dozen academic pharmacy courses into six integrated board modules spanning chemistry, practice, pharmaceutics, pharmacognosy, pharmacology, and quality assurance. With national Universal Health Care expansion raising demand for licensed pharmacists in community outlets, hospitals, manufacturing plants, and FDA regulatory units, PhLE results draw broad interest from healthcare employers nationwide.",
+    "context_note": "Unlike several PRC engineering and accountancy boards, Republic Act No. 10918 does not offer a conditional removal pass for partial scores—every examinee must simultaneously achieve a 75.00% general weighted average and keep all six modules at or above 50.00% in a single sitting. Because the weights are fairly balanced between 15.0% and 20.0%, neglecting Quality Control or Pharmacognosy can erode a passing margin even if you dominate Clinical Pharmacy and Pharmacology. Treat Pharmaceutical Calculations inside Practice of Pharmacy as guaranteed precision points by drilling dosage conversions and dilution problems daily.",
+    "subjects": [
+      {
+        "name": "Pharmaceutical Chemistry",
+        "weight": "20.0%",
+        "focus": "Inorganic and organic medicinal chemistry, structure-activity relationships, functional-group stability, acid-base drug ionization, qualitative identification tests, and quantitative assay principles."
+      },
+      {
+        "name": "Practice of Pharmacy",
+        "weight": "17.5%",
+        "focus": "Extemporaneous compounding, prescription dispensing checks, pharmaceutical calculations (alligation, isotonicity, pediatric dosing), clinical pharmacy care plans, and hospital medication safety."
+      },
+      {
+        "name": "Pharmaceutics, Jurisprudence & Ethics",
+        "weight": "17.5%",
+        "focus": "Physical pharmacy, solid and liquid dosage forms, sterile manufacturing, packaging stability, R.A. 10918, Generics Act, Dangerous Drugs Act, FDA licensing rules, and professional ethics."
+      },
+      {
+        "name": "Pharmacognosy and Biochemistry",
+        "weight": "15.0%",
+        "focus": "Plant secondary metabolites (alkaloids, glycosides, tannins, volatile oils), crude drug evaluation, herbal monographs, metabolic pathways, enzymes, and clinical biochemical markers."
+      },
+      {
+        "name": "Pharmacology and Pharmacokinetics",
+        "weight": "15.0%",
+        "focus": "Autonomic, cardiovascular, CNS, endocrine, and antimicrobial mechanisms of action, ADME pharmacokinetic parameters, adverse drug reactions, drug-drug interactions, and clinical toxicology."
+      },
+      {
+        "name": "Quality Control and Quality Assurance",
+        "weight": "15.0%",
+        "focus": "Current Good Manufacturing Practices (cGMP), compendial pharmacopeia standards (USP/PP), dissolution and stability protocols, validation documentation, microbiological assays, and statistical sampling."
+      }
+    ],
+    "special_note_heading": "Mandatory Refresher Rule & FDA Establishment Licensing",
+    "special_note_body": "Candidates should note that under R.A. 10918, failing the Pharmacists Licensure Examination three consecutive times requires enrolling in and completing a refresher course at a CHED-accredited pharmacy school before PRC approves a subsequent examination application. After passing and taking the oath, newly licensed RPhs entering retail drugstores, wholesalers, or manufacturing facilities must also keep their PRC license active alongside FDA License-to-Operate (LTO) responsibilities—remembering that lending a pharmacist license strictly in name without genuine technical supervision carries severe administrative and criminal penalties under the Philippine Pharmacy Act.",
+    "next_steps": [
+      "Check your six module scores on PRC Online Verification once ratings go live, confirming all modules cleared the 50.00% floor and reached a 75.00% weighted average.",
+      "Book your initial PRC registration date inside LERIS, prepare your printed Oath Form, valid government ID, documentary stamps, and passport-size colored photos.",
+      "Attend the scheduled PRC and Philippine Pharmacists Association (PPhA) oathtaking ceremony before signing prescriptions, dispensing records, or FDA compliance documents.",
+      "Verify whether your target workplace—community chain, tertiary hospital, CRO, or pharma plant—requires additional training in immunization delivery, pharmacovigilance, or clinical oncology compounding.",
+      "Enroll in accredited PPhA or hospital pharmacy CPD activities early to maintain uninterrupted license validity and professional standing ahead of renewal."
+    ],
+    "career_paths": [
+      "Community & Retail Pharmacist — counseling patients on adherence, verifying prescriptions, flagging dangerous interactions, managing controlled-drug logs, and overseeing pharmacy operations.",
+      "Hospital & Clinical Pharmacist — collaborating with physicians on antimicrobial stewardship, therapeutic drug monitoring, IV admixture compounding, and ward-level medication reconciliation.",
+      "Pharmaceutical Manufacturing, QA/QC & Regulatory Affairs Specialist — managing cGMP batch release, stability studies, analytical testing, and FDA product-registration dossiers.",
+      "Pharmacovigilance, Medical Science Liaison & Public Health Officer — supporting clinical trials, adverse-event reporting, LGU supply chains, and academic pharmacy instruction."
+    ],
+    "retake_advice": "Examinees coming back from an unsuccessful PhLE sitting should inspect their weakest 15%–20% modules and prioritize high-yield cross-links—connecting drug structures in Pharmaceutical Chemistry straight to therapeutic classes in Pharmacology and dosage constraints in Pharmaceutics. Drill pharmaceutical calculation problems under timed conditions until unit conversions, isotonicity, and infusion rates become automatic. Keep your jurisprudence notes aligned with active FDA circulars and Dangerous Drugs Board classifications, as statutory questions offer quick, reliable score gains on exam day.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the PRC Pharmacists Licensure Examination?",
+        "a": "Under R.A. 10918, candidates need a general weighted average of at least 75.00% across all six modules with no rating lower than 50.00% in any single module."
+      },
+      {
+        "q": "Is there a conditional pass status for the Pharmacists board exam?",
+        "a": "No. R.A. 10918 does not provide a conditional removal pass; you must meet both the 75.00% average and the 50.00% subject minimum during the same examination sitting."
+      },
+      {
+        "q": "When is a refresher course required for PhLE retakers?",
+        "a": "Examinees who fail the licensure exam three times must complete an accredited refresher course before qualifying to sit for the examination again."
+      },
+      {
+        "q": "Which module carries the largest percentage weight in the PhLE?",
+        "a": "Pharmaceutical Chemistry carries the highest share at 20.0%, followed closely by Practice of Pharmacy and Pharmaceutics at 17.5% each."
+      },
+      {
+        "q": "Can a newly licensed pharmacist lend their PRC license to a drugstore without being present?",
+        "a": "No. Under R.A. 10918, licensed pharmacists must exercise genuine supervision; ghost-licensing or lending a license in name only violates pharmacy law and risks revocation."
+      },
+      {
+        "q": "Do Registered Pharmacists hold Civil Service eligibility?",
+        "a": "Yes. Registered Pharmacists qualify for second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration for eligible government healthcare posts."
+      },
+      {
+        "q": "What happens if my name contains a typographical error on the official PhLE passer roll?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request an official record correction before license printing."
+      }
     ]
   }
 }
