@@ -27,7 +27,7 @@ import pdfplumber
 import pypdfium2 as pdfium
 import requests
 from bs4 import BeautifulSoup
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "processor"))
@@ -186,10 +186,66 @@ def _detect_column_boxes(img: Image.Image, page_idx: int = 0) -> list[tuple[int,
     return boxes or [(0, 0, w, h)]
 
 
-def _ocr_image(pil_img: Image.Image, dpi: int = 200) -> str:
-    WORK.mkdir(parents=True, exist_ok=True)
+def _stretch_contrast(im: Image.Image) -> Image.Image:
+    hist = im.histogram()
+    total = sum(hist)
+    lo_target = max(1, int(total * 0.0005))
+    hi_target = max(1, int(total * 0.005))
+    acc, lo = 0, 0
+    for i, c in enumerate(hist):
+        acc += c
+        if acc >= lo_target:
+            lo = i
+            break
+    acc, hi = 0, 255
+    for i in range(255, -1, -1):
+        acc += hist[i]
+        if acc >= hi_target:
+            hi = i
+            break
+    if hi <= lo + 8:
+        return im
+    scale = 255.0 / (hi - lo)
+    return im.point(lambda p, l=lo, s=scale: 0 if p <= l else (255 if p >= hi else int((p - l) * s + 0.5)))
+
+
+def _otsu(im: Image.Image) -> int:
+    hist = im.histogram()
+    total = sum(hist)
+    if total <= 0:
+        return 128
+    sum_total = sum(i * hist[i] for i in range(256))
+    sum_bg, w_bg, best_t, best_var = 0, 0, 128, -1.0
+    for t in range(256):
+        w_bg += hist[t]
+        if w_bg == 0:
+            continue
+        w_fg = total - w_bg
+        if w_fg == 0:
+            break
+        sum_bg += t * hist[t]
+        m_bg = sum_bg / w_bg
+        m_fg = (sum_total - sum_bg) / w_fg
+        var = w_bg * w_fg * (m_bg - m_fg) ** 2
+        if var > best_var:
+            best_var, best_t = var, t
+    return best_t
+
+
+def _prepare_ocr_image(pil_img: Image.Image, mode: str = "sharp") -> Image.Image:
     gray = pil_img.convert("L")
-    padded = ImageOps.expand(gray, border=20, fill=255)
+    if mode != "raw":
+        gray = _stretch_contrast(gray)
+        gray = gray.filter(ImageFilter.UnsharpMask(radius=1.8, percent=150, threshold=2))
+        if mode == "otsu":
+            th = _otsu(gray)
+            gray = gray.point(lambda p, t=th: 255 if p > t else 0)
+    return ImageOps.expand(gray, border=24, fill=255)
+
+
+def _ocr_image(pil_img: Image.Image, dpi: int = 200, mode: str = "sharp", psm: int = 6) -> str:
+    WORK.mkdir(parents=True, exist_ok=True)
+    padded = _prepare_ocr_image(pil_img, mode=mode)
     tmp_path = WORK / f"sc_ocr_{os.getpid()}_{time.monotonic_ns()}.png"
     padded.save(tmp_path, "PNG", compress_level=1)
     cmd = [
@@ -198,7 +254,7 @@ def _ocr_image(pil_img: Image.Image, dpi: int = 200) -> str:
         "stdout",
         "-l", "eng",
         "--oem", "1",
-        "--psm", "6",
+        "--psm", str(psm),
         "--dpi", str(dpi),
         "-c", "preserve_interword_spaces=1",
         "-c", "load_system_dawg=0",
@@ -222,7 +278,18 @@ def _ocr_page_worker(args: tuple[str, int, int]) -> tuple[int, str]:
         pil_img = doc[page_idx].render(scale=dpi / 72.0).to_pil().convert("L")
     finally:
         doc.close()
-    parts = [_ocr_image(pil_img.crop(box), dpi=dpi) for box in _detect_column_boxes(pil_img, page_idx=page_idx)]
+    parts = [_ocr_image(pil_img.crop(box), dpi=dpi, mode="sharp", psm=6) for box in _detect_column_boxes(pil_img, page_idx=page_idx)]
+    return page_idx, "\n".join(parts)
+
+
+def _ocr_page_retry_worker(args: tuple[str, int, int, str, int]) -> tuple[int, str]:
+    pdf_path_str, page_idx, dpi, mode, psm = args
+    doc = pdfium.PdfDocument(pdf_path_str)
+    try:
+        pil_img = doc[page_idx].render(scale=dpi / 72.0).to_pil().convert("L")
+    finally:
+        doc.close()
+    parts = [_ocr_image(pil_img.crop(box), dpi=dpi, mode=mode, psm=psm) for box in _detect_column_boxes(pil_img, page_idx=page_idx)]
     return page_idx, "\n".join(parts)
 
 
@@ -241,7 +308,9 @@ def _sc_restore_comma(raw_name: str) -> str:
 _PASSER_NUM_OCR = str.maketrans({"A": "4", "a": "4", "q": "9"})
 
 
-def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]:
+def parse_sc_passer_lines(
+    text: str, announced: int | None = None, allow_unnumbered: bool = True
+) -> list[list]:
     body = re.split(r"\*{0,5}\s*N[O0]TH[I1L]NG\s+F[O0][L1I][L1I][O0]WS?\b", text, maxsplit=1, flags=re.I)[0]
     cap = int(announced * 1.1) + 1 if announced else 10**6
 
@@ -254,6 +323,13 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             continue
         if re.match(r"^(?:Page\s*:?\s*)?\d+\s*(?:of|/)\s*\d+$", s, re.I):
             continue
+
+        # Normalize occasional thousands comma in row number like "5,213. NAME"
+        s = re.sub(
+            r"^\W*?([0-9OolI|!SBDiZzG]{1,2}),([0-9OolI|!SBDiZzG]{3})(\s*[.):])",
+            r"\1\2\3",
+            s,
+        )
 
         m = re.match(r"^\W*?([0-9OolI|!SBDiZzGAaq]{1,6})(\s*[.):,]?)\s+([A-ZÑÉÁÍÓÚÜ].+)$", s)
         has_punct = bool(m and re.search(r"[.):]", m.group(2)))
@@ -300,19 +376,24 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
             seq[idx_i][0] = nxt - 1
         idx_i = run_end
 
+    # Repair 1..5 consecutive misread row numbers when sandwiched between exact sequence bounds (prev .. prev+m+1)
     numbered_items = [it for it in seq if it[0] is not None]
-    for i, it in enumerate(numbered_items):
-        prev = numbered_items[i - 1][0] if i else None
-        nxt = numbered_items[i + 1][0] if i + 1 < len(numbered_items) else None
-        if prev and nxt and nxt - prev == 2 and it[0] != prev + 1:
-            it[0] = prev + 1
+    for i in range(1, len(numbered_items)):
+        prev = numbered_items[i - 1][0]
+        for m_len in range(1, min(6, len(numbered_items) - i)):
+            nxt = numbered_items[i + m_len][0]
+            if nxt - prev == m_len + 1:
+                if any(numbered_items[i + off][0] != prev + 1 + off for off in range(m_len)):
+                    for off in range(m_len):
+                        numbered_items[i + off][0] = prev + 1 + off
+                break
 
     rows: dict[int, str] = {}
     for n, name in numbered_items:
         if 1 <= n <= cap and "," in name and n not in rows:
             rows[n] = name
 
-    if len(rows) >= 5:
+    if len(rows) >= 5 or not allow_unnumbered:
         return [[n, rows[n]] for n in sorted(rows)]
 
     # Unnumbered fallback
@@ -334,20 +415,122 @@ def parse_sc_passer_lines(text: str, announced: int | None = None) -> list[list]
     return passers
 
 
+def _find_missing_page_candidates(
+    page_texts: list[str], missing: list[int], announced: int | None = None
+) -> list[int]:
+    num_pages = len(page_texts)
+    if num_pages <= 1:
+        return list(range(num_pages))
+    page_ranges: list[tuple[int, int, int]] = []
+    for p_idx, txt in enumerate(page_texts):
+        p_rows = parse_sc_passer_lines(txt, announced=announced, allow_unnumbered=False)
+        nums = sorted(r[0] for r in p_rows)
+        if len(nums) >= 5:
+            med = nums[len(nums) // 2]
+            tol = max(300, len(nums) * 3)
+            clean_nums = [n for n in nums if abs(n - med) <= tol]
+            if clean_nums:
+                nums = clean_nums
+        if nums:
+            page_ranges.append((p_idx, nums[0], nums[-1]))
+    if not page_ranges:
+        return list(range(min(num_pages, 10)))
+
+    # Group missing numbers into nearby clusters
+    clusters: list[tuple[int, int]] = []
+    for n in missing:
+        if clusters and n - clusters[-1][1] <= 8:
+            clusters[-1] = (clusters[-1][0], n)
+        else:
+            clusters.append((n, n))
+
+    cand_pages: list[int] = []
+    seen_p: set[int] = set()
+    for lo, hi in clusters:
+        p_lo = 0
+        for p_idx, mn, _ in page_ranges:
+            if mn <= lo:
+                p_lo = p_idx
+        p_hi = num_pages - 1
+        for p_idx, _, mx in page_ranges:
+            if p_idx >= p_lo and mx >= hi:
+                p_hi = p_idx
+                break
+        span = range(p_lo, p_hi + 1) if (p_hi - p_lo) <= 3 else (p_lo, min(num_pages - 1, p_lo + 1), max(0, p_hi - 1), p_hi)
+        for p_idx in span:
+            if p_idx not in seen_p:
+                seen_p.add(p_idx)
+                cand_pages.append(p_idx)
+    return cand_pages[:12]
+
+
 def ocr_pdf_pages(pdf_path: Path, announced: int | None = None) -> tuple[list[list], int]:
     _find_tesseract()
     doc = pdfium.PdfDocument(str(pdf_path))
     num_pages = len(doc)
     w_pt = float(doc[0].get_size()[0]) if num_pages else 612.0
     doc.close()
-    dpi = max(140, min(200, int(2200 * 72.0 / max(1.0, w_pt))))
+    dpi = max(160, min(220, int(2400 * 72.0 / max(1.0, w_pt))))
     tasks = [(str(pdf_path), idx, dpi) for idx in range(num_pages)]
     workers = min(os.cpu_count() or 2, 4, max(1, num_pages))
     with Pool(processes=workers) as pool:
         results = pool.map(_ocr_page_worker, tasks)
     results.sort(key=lambda x: x[0])
-    combined = "\n".join(txt for _, txt in results)
-    return parse_sc_passer_lines(combined, announced=announced), num_pages
+    page_texts = [txt for _, txt in results]
+
+    rows_list = parse_sc_passer_lines("\n".join(page_texts), announced=announced)
+    row_map = {r[0]: r[1] for r in rows_list}
+    target = max(announced or 0, max(row_map, default=0))
+    missing = [i for i in range(1, target + 1) if i not in row_map]
+
+    # Targeted PRC-style gap-filler: re-read ONLY pages around missing row numbers at 300 DPI.
+    if missing and num_pages > 0:
+        hi_dpi = max(280, min(320, int(3000 * 72.0 / max(1.0, w_pt))))
+        merged_pages = list(page_texts)
+        recovered = 0
+        for mode, psm in (("sharp", 6), ("otsu", 6), ("sharp", 4), ("otsu", 4)):
+            cand_pages = _find_missing_page_candidates(merged_pages, missing, announced=announced)
+            if not missing or not cand_pages:
+                break
+            retry_tasks = [(str(pdf_path), p_idx, hi_dpi, mode, psm) for p_idx in cand_pages]
+            if len(retry_tasks) > 1 and workers > 1:
+                with Pool(processes=min(workers, len(retry_tasks))) as pool:
+                    retry_res = pool.map(_ocr_page_retry_worker, retry_tasks)
+            else:
+                retry_res = [_ocr_page_retry_worker(t) for t in retry_tasks]
+            missing_set = set(missing)
+            changed = False
+            for p_idx, txt in retry_res:
+                retry_rows = parse_sc_passer_lines(txt, announced=announced, allow_unnumbered=False)
+                old_rows = parse_sc_passer_lines(merged_pages[p_idx], announced=announced, allow_unnumbered=False)
+                page_hit = False
+                for n, name in retry_rows:
+                    if n in missing_set and n not in row_map:
+                        row_map[n] = name
+                        recovered += 1
+                        page_hit = True
+                if page_hit or len(retry_rows) > len(old_rows):
+                    merged_pages[p_idx] = txt
+                    changed = True
+                elif len(retry_rows) >= len(old_rows):
+                    probe_pages = list(merged_pages)
+                    probe_pages[p_idx] = txt
+                    probe_all = parse_sc_passer_lines("\n".join(probe_pages), announced=announced)
+                    if any(n in missing_set and n not in row_map for n, _ in probe_all):
+                        merged_pages[p_idx] = txt
+                        changed = True
+            if changed:
+                re_all = parse_sc_passer_lines("\n".join(merged_pages), announced=announced)
+                for n, name in re_all:
+                    if n in missing_set and n not in row_map:
+                        row_map[n] = name
+                        recovered += 1
+            missing = [i for i in range(1, target + 1) if i not in row_map]
+        if recovered:
+            print(f"SC OCR gap-filler recovered {recovered} missing row(s)")
+        rows_list = [[n, row_map[n]] for n in sorted(row_map)]
+
+    return rows_list, num_pages
 
 
 def _render_webp_worker(args: tuple[str, int, str, int]) -> str:
