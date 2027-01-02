@@ -388,5 +388,420 @@
         "a": "Visit your nearest PRC Regional Office with your active Optometrist license, PSA birth certificate, and Notice of Admission to request a formal record correction."
       }
     ]
+     },
+  "chemical-engineers": {
+    "agency": "PRC",
+    "aliases": ["chele", "rche", "chemical engineer", "chemical engineers", "chemical engineering"],
+    "display_name": "Chemical Engineers (ChELE)",
+    "short_name": "ChELE",
+    "board_name": "Board of Chemical Engineering",
+    "governing_law": "Republic Act No. 9297 (The Chemical Engineering Law of 2004)",
+    "passing_rule": "General weighted average of 70.00% with no rating below 50.00% in any of the three core subjects.",
+    "overview": "The Chemical Engineers Licensure Examination (ChELE) qualifies B.S. Chemical Engineering graduates to practice as Registered Chemical Engineers (RChE) designing industrial reactors, separation towers, water-treatment facilities, and process-safety systems across the Philippines. Held twice yearly—typically in May and October—under Republic Act No. 9297, the three-day board tests physical and chemical principles, general engineering mathematics and economics, and core chemical engineering unit operations. From semiconductor fabs and refineries to food plants and renewable-fuel projects, RChEs bridge laboratory chemistry and full-scale plant production.",
+    "context_note": "Section 15 of R.A. 9297 mandates that Chemical Engineering Principles carry at least 40% of the total examination weight—making mass and energy balances, fluid flow, heat transfer, distillation, absorption, and reactor kinetics the single decisive day of the board. At the same time, Physical and Chemical Principles (30%) and General Engineering (30%) enforce the strict 50.00% minimum floor, meaning an examinee cannot neglect organic chemistry, thermodynamics, or differential equations while chasing unit-operation calculations.",
+    "subjects": [
+      {
+        "name": "Physical and Chemical Principles",
+        "weight": "30%",
+        "focus": "General, inorganic, organic, analytical, and physical chemistry, chemical thermodynamics, phase equilibria, solutions, reaction kinetics, electrochemistry, and biochemical fundamentals."
+      },
+      {
+        "name": "General Engineering",
+        "weight": "30%",
+        "focus": "Algebra, calculus, differential equations, probability and statistics, numerical methods, engineering mechanics, strength of materials, physics, engineering economics, and R.A. 9297 law/ethics."
+      },
+      {
+        "name": "Chemical Engineering Principles",
+        "weight": "40%",
+        "focus": "Material and energy balances, momentum/heat/mass transfer, unit operations (distillation, drying, extraction, filtration, evaporation), chemical reaction engineering, process control, and plant design."
+      }
+    ],
+    "special_note_heading": "Process Safety, Environmental Permits & Seal Authority",
+    "special_note_body": "Check the latest Board of Chemical Engineering approved-calculator list before exam week, as non-compliant scientific calculators are barred inside PRC testing rooms. After passing and taking the oath, licensed RChEs working inside Philippine manufacturing facilities often double as DENR-accredited Pollution Control Officers (PCOs) or process-safety leads handling hazardous-waste compliance, Environmental Compliance Certificates (ECCs), and boiler/pressure-vessel coordination alongside mechanical engineers.",
+    "next_steps": [
+      "Verify your three subject ratings on PRC Online Verification once grades go live, confirming all groups cleared 50.00% and reached at least a 70.00% weighted average.",
+      "Book your initial PRC registration date inside LERIS, printing your Oath Form and bringing colored passport-size photos, valid IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Institute of Chemical Engineers (PIChE) oathtaking ceremony before signing industrial process documents or plant certifications.",
+      "Consider adding DENR Pollution Control Officer (PCO) training, Six Sigma Green Belt, or Aspen Plus/HYSYS simulation certificates to expand manufacturing and EPC job options.",
+      "Accumulate CPD credits through PIChE national conventions and industrial-safety seminars well ahead of your three-year PIC renewal cycle."
+    ],
+    "career_paths": [
+      "Process & Production Engineer — optimizing distillation columns, batch reactors, heat exchangers, and yields inside petrochemical, food, beverage, cement, and pharmaceutical plants.",
+      "Environmental, Wastewater & Sustainability Engineer — designing effluent-treatment plants, air-scrubber systems, and carbon-reduction audits compliant with DENR standards.",
+      "Semiconductor, Materials & Quality Engineer — managing ultrapure water systems, thin-film chemical safety, and statistical process control across electronics export zones.",
+      "Process Design & EPC Project Engineer — building PFDs, P&IDs, equipment datasheets, and HAZOP safety studies for local and international engineering consultancies."
+    ],
+    "retake_advice": "Examinees returning for another ChELE sitting should attack Day 3 Chemical Engineering Principles (40%) through clean basis-selection habits: draw the control volume, list every known stream composition, solve degrees of freedom, and verify dimensional units before touching the calculator. Keep McCabe-Thiele stage counts, LMTD heat-exchanger sizing, and CSTR/PFR design equations second nature while refreshing core Physical Chemistry equilibria weekly to protect the 30% Day 1 score.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Chemical Engineers board exam?",
+        "a": "Under R.A. 9297, candidates need a general weighted average of at least 70.00% with no rating lower than 50.00% in any of the three subject areas."
+      },
+      {
+        "q": "How are the three ChELE subject areas weighted?",
+        "a": "Chemical Engineering Principles carries 40%, Physical and Chemical Principles carries 30%, and General Engineering carries 30%."
+      },
+      {
+        "q": "Can a failed ChELE examinee take a single-subject removal exam?",
+        "a": "Confirm active Board of Chemical Engineering resolutions for your cycle; scoring below 50.00% in any subject fails the sitting under R.A. 9297 even if the weighted average tops 70.00%."
+      },
+      {
+        "q": "Do Chemical Engineers qualify for Civil Service eligibility?",
+        "a": "Yes. Registered Chemical Engineers hold equivalent second-level Civil Service eligibility under R.A. 1080 upon completing official PRC registration."
+      },
+      {
+        "q": "How is a Chemical Engineer (RChE) different from a Chemist (RCh)?",
+        "a": "RChs specialize in laboratory chemical analysis and molecular testing under R.A. 10657, while RChEs focus on scaling processes into industrial reactors, plants, and separation equipment under R.A. 9297."
+      },
+      {
+        "q": "Which accredited organization represents Philippine Chemical Engineers?",
+        "a": "The Philippine Institute of Chemical Engineers (PIChE) coordinates oathtakings, regional chapters, technical conventions, and CPD programs."
+      },
+      {
+        "q": "How do I fix a misspelled name on the official ChELE passer list?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal correction before printing your license."
+      }
+    ]
+  },
+  "veterinarians": {
+    "agency": "PRC",
+    "aliases": ["vle", "dvm", "veterinarian", "veterinarians", "veterinary medicine"],
+    "display_name": "Veterinarians (VLE)",
+    "short_name": "VLE",
+    "board_name": "Board of Veterinary Medicine",
+    "governing_law": "Republic Act No. 9268 (Philippine Veterinary Medicine Act of 2004)",
+    "passing_rule": "General weighted average of 75.00% across eight subjects with no rating below 60.00% in any single subject.",
+    "overview": "The Veterinarians Licensure Examination (VLE) certifies Doctor of Veterinary Medicine (DVM) graduates to safeguard companion-animal health, livestock biosecurity, food-safety meat inspection, and zoonotic-disease surveillance across the Philippines. Held annually—typically in August or October—under Republic Act No. 9268 and Board Resolution No. 04 (s. 2010), the three-day board tests eight weighted veterinary disciplines spanning medicine and surgery, microbiology, zootechnics, pathology, anatomy, physiology, parasitology, and pharmacology. With African Swine Fever control, avian-flu readiness, and rising companion-pet ownership, licensed DVMs remain in strong demand nationwide.",
+    "context_note": "Pay careful attention to both the 60.00% per-subject minimum floor—stricter than the 50.00% floor used by many PRC medical boards—and the spread of eight subjects ranging from 10% to 18%. Veterinary Medicine & Surgery (18%) and Microbiology & Public Health (16%) anchor more than one-third of your score, yet dropping under 60.00% in a 10% subject like Parasitology or Pharmacology blocks outright passing even when your overall weighted average clears 75.00%.",
+    "subjects": [
+      {
+        "name": "Veterinary Medicine & Surgery (with Ethics & Animal Welfare)",
+        "weight": "18%",
+        "focus": "Small- and large-animal clinical diagnosis, surgical procedures, anesthesia, obstetrics, diagnostic imaging, emergency care, R.A. 8485 Animal Welfare Act, and R.A. 9268 ethics."
+      },
+      {
+        "name": "Veterinary Microbiology and Public Health",
+        "weight": "16%",
+        "focus": "Bacteriology, virology, mycology, immunology, zoonoses (rabies, leptospirosis, brucellosis), meat/milk hygiene, epidemiology, food safety, and transboundary livestock outbreaks."
+      },
+      {
+        "name": "Zootechnics (Animal Production & Environmental Health)",
+        "weight": "14%",
+        "focus": "Breeds, livestock and poultry management, genetics, nutrition and feed formulation, reproduction, animal behavior, housing biosecurity, and manure/environmental control."
+      },
+      {
+        "name": "Veterinary Pathology",
+        "weight": "12%",
+        "focus": "General cellular injury, inflammation, neoplasia, gross necropsy lesions, histopathology, clinical pathology (hematology/chemistry), and diagnostic pattern recognition by species."
+      },
+      {
+        "name": "Veterinary Anatomy",
+        "weight": "10%",
+        "focus": "Comparative gross osteology, myology, splanchnology, neuroanatomy, embryology, and microscopic histology across canine, equine, bovine, porcine, and avian species."
+      },
+      {
+        "name": "Veterinary Physiology",
+        "weight": "10%",
+        "focus": "Cardiovascular, respiratory, renal, digestive (ruminant vs. monogastric), endocrine, reproductive, and neuromuscular physiology across domestic animals."
+      },
+      {
+        "name": "Veterinary Parasitology",
+        "weight": "10%",
+        "focus": "Helminths, protozoa, arthropods, ticks, mites, intermediate hosts, life cycles, fecal-examination diagnostics, antiparasitic resistance, and vector control."
+      },
+      {
+        "name": "Veterinary Pharmacology",
+        "weight": "10%",
+        "focus": "Species-specific drug metabolism, antimicrobials, anti-inflammatories, anesthetics, antiparasitics, withdrawal periods for food animals, toxicology, and antidotes."
+      }
+    ],
+    "special_note_heading": "Single-Subject Conditional Status & Food-Animal Biosecurity",
+    "special_note_body": "R.A. 9268 includes a targeted safety net: if an examinee posts a weighted general average of 75.00% or higher but falls below 60.00% in only one of the eight subjects, PRC grants conditional status allowing a removal exam on just that deficient subject within the prescribed window. Newly licensed DVMs prescribing controlled veterinary anesthetics or euthanasia agents must also secure an active PDEA S2 license alongside Philippine Veterinary Medical Association (PVMA) membership and local clinic permits.",
+    "next_steps": [
+      "Verify all eight individual subject ratings on PRC Online Verification once grades post, confirming outright passing status or identifying single-subject conditional eligibility.",
+      "Schedule your initial PRC registration date inside LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Veterinary Medical Association (PVMA) oathtaking ceremony before performing surgeries, issuing health certificates, or prescribing drugs.",
+      "Apply for your PDEA S2 license if your clinic or farm role stocks regulated veterinary sedatives, and secure BAI clinic/establishment accreditation as required.",
+      "Earn CPD units via PVMA conventions, small-animal imaging workshops, or DA/NMIS food-safety trainings ahead of license renewal."
+    ],
+    "career_paths": [
+      "Companion-Animal Clinic & Hospital Veterinarian — delivering diagnostics, soft-tissue and orthopedic surgery, vaccination, dentistry, and emergency critical care.",
+      "Livestock, Poultry & Swine Herd-Health Veterinarian — managing farm biosecurity, ASF/avian-flu surveillance, vaccination schedules, and feed-trial nutrition programs.",
+      "Government Veterinary Officer (NMIS, BAI & LGU) — conducting slaughterhouse meat inspection, rabies eradication campaigns, quarantine control, and zoonotic outbreak response.",
+      "Pharmaceutical, Regulatory & Wildlife Veterinarian — leading veterinary vaccine R&D, technical field sales, FDA registration, or zoo and conservation medicine."
+    ],
+    "retake_advice": "Examinees with conditional status should focus intensely on clearing that single failed subject comfortably above 75% in mock drills so no edge-case question triggers a full eight-subject reset. If retaking the entire exam, build species-comparison charts linking Anatomy, Physiology, Pathology, and Pharmacology—for example, contrasting canine vs. feline drug toxicities or ruminant vs. avian pathogens—because cross-subject reasoning unlocks rapid accuracy across all three test days.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the Veterinarians Licensure Examination?",
+        "a": "Under R.A. 9268, examinees need a general weighted average of at least 75.00% across eight subjects with no grade below 60.00% in any individual subject."
+      },
+      {
+        "q": "How does conditional status work on the VLE?",
+        "a": "Scoring a 75.00% or higher overall average while falling below 60.00% in only one subject grants conditional status, allowing you to retake just that subject within the Board's prescribed window."
+      },
+      {
+        "q": "Which VLE subjects carry the highest percentage weight?",
+        "a": "Veterinary Medicine & Surgery carries 18%, Veterinary Microbiology & Public Health carries 16%, and Zootechnics carries 14%—combining for 48% of the final rating."
+      },
+      {
+        "q": "Do newly passed Veterinarians receive Civil Service eligibility?",
+        "a": "Yes. Registered Veterinarians hold equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration for DA, BAI, NMIS, and LGU veterinary offices."
+      },
+      {
+        "q": "What additional license is needed to stock controlled veterinary anesthetics?",
+        "a": "Handling or prescribing regulated sedatives and dangerous drugs requires a separate PDEA S2 license in addition to an active PRC DVM license."
+      },
+      {
+        "q": "Which organization serves as the accredited professional body for DVMs?",
+        "a": "The Philippine Veterinary Medical Association (PVMA) represents licensed veterinarians nationwide for chapters, oathtakings, and continuing professional development."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official VLE passer roll?",
+        "a": "Visit your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records to file a formal correction request before printing your license."
+      }
+    ]
+  },
+  "nutritionist-dietitians": {
+    "agency": "PRC",
+    "aliases": ["ndle", "rnd", "nutritionist", "dietitian", "nutritionist-dietitians", "nutrition and dietetics"],
+    "display_name": "Nutritionist-Dietitians (NDLE)",
+    "short_name": "NDLE",
+    "board_name": "Board of Nutrition and Dietetics",
+    "governing_law": "Republic Act No. 10862 (Nutrition and Dietetics Law of 2016)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 50.00% in any of the three core subjects.",
+    "overview": "The Nutritionist-Dietitians Licensure Examination (NDLE) qualifies B.S. Nutrition and Dietetics graduates to serve as Registered Nutritionist-Dietitians (RND) across hospital clinical nutrition, institutional food-service management, public-health feeding programs, and sports-nutrition counseling. Conducted annually—typically in August or November—under Republic Act No. 10862, the two-day board evaluates nutritional biochemistry and medical nutrition therapy, quantity food service, and community nutrition epidemiology. Under DOH hospital staffing rules and the First 1,000 Days Act, RNDs fill critical preventive and therapeutic healthcare roles nationwide.",
+    "context_note": "NDLE splits neatly into three large clusters: Nutritional Biochemistry & Clinical Dietetics (35%), Foods & Food Service Systems (35%), and Community & Public Health Nutrition (30%). Because no single subject falls below 30%, skipping food-costing equations or quantity-recipe conversion factors inside Food Service can undercut strong hospital-dietetics scores. Master core computations early—BMI, IBW, BEE/TEE caloric prescriptions, diabetic exchange lists, enteral formulas, and edible-portion/as-purchased yield ratios.",
+    "subjects": [
+      {
+        "name": "Nutritional Biochemistry and Clinical Dietetics",
+        "weight": "35%",
+        "focus": "Macronutrient and micronutrient metabolism, deficiency disorders, nutritional assessment (ABCD), medical nutrition therapy for renal/hepatic/cardiac/diabetic/ICU cases, and enteral/parenteral nutrition."
+      },
+      {
+        "name": "Foods and Food Service Systems",
+        "weight": "35%",
+        "focus": "Basic food science, cooking chemistry, food safety and HACCP, menu planning, recipe standardization, procurement, inventory, food-cost control, kitchen layouts, and institutional management."
+      },
+      {
+        "name": "Community and Public Health Nutrition",
+        "weight": "30%",
+        "focus": "Nutritional epidemiology, anthropometric z-scores, Philippine Dietary Reference Intakes (PDRI), Operation Timbang Plus, First 1,000 Days (R.A. 11148), feeding programs, and nutrition education."
+      }
+    ],
+    "special_note_heading": "Philippine Food Laws, Hospital Accreditation & Sports Niche",
+    "special_note_body": "Expect high-yield policy references spanning the Food Fortification Law (R.A. 8976), ASIN Law (R.A. 8172), Expanded Breastfeeding Promotion Act (R.A. 10028), Kalusugan at Nutrisyon ng Mag-Nanay Act (R.A. 11148), and Philippine Plan of Action for Nutrition (PPAN) targets. Post-licensure, RNDs entering DOH-licensed tertiary hospitals must meet clinical-dietetics ratio standards, while others pursue international renal, oncology, diabetes-educator, or sports-nutrition credentials to expand private-practice and corporate-wellness income.",
+    "next_steps": [
+      "Verify your three individual subject ratings on PRC Online Verification once grades release, confirming you cleared 50.00% in every cluster and achieved at least a 75.00% weighted average.",
+      "Schedule your initial PRC registration date inside LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Nutritionist-Dietitians' Association of the Philippines (NDAP) oathtaking ceremony before signing therapeutic diet orders or menu approvals.",
+      "Apply for specialized short courses—such as Clinical Enteral/Parenteral Support, Diabetes Education, HACCP Auditor, or ServSafe—to sharpen hospital and food-industry competitiveness.",
+      "Track CPD credits from NDAP annual conventions and DOH/NNC public-health updates well before your three-year PIC renewal deadline."
+    ],
+    "career_paths": [
+      "Clinical & Hospital Dietitian — managing inpatient nutrition screening, therapeutic renal/cardiac/diabetic menus, ICU tube-feeding prescriptions, and patient counseling.",
+      "Food-Service & Catering Operations Manager — leading hospital dietary departments, airline catering, corporate cafeterias, HACCP sanitation, and commissary cost controls.",
+      "Public-Health & LGU Nutrition Action Officer — coordinating NNC feeding programs, First 1,000 Days monitoring, micronutrient supplementation, and community behavior-change campaigns.",
+      "Private Practice, Sports Nutrition & Food R&D Specialist — advising athletes, wellness clients, food-manufacturing labeling (FDA), and nutrition policy research."
+    ],
+    "retake_advice": "Examinees preparing to retake NDLE should run timed calculation drills every week covering Total Energy Expenditure, macronutrient gram splits, fluid targets, renal protein restrictions, AP/EP yield factors, and food-cost percentages—these mathematical stems yield dependable points once automated. Pair calculations with structured flashcards summarizing PDRI targets, fat-soluble versus water-soluble vitamin toxicity signs, and active Philippine nutrition statutes.",
+    "faqs": [
+      {
+        "q": "What is the official passing grade for the Nutritionist-Dietitians board exam?",
+        "a": "Under R.A. 10862, candidates must earn a general weighted average of at least 75.00% with no rating lower than 50.00% in any of the three core subjects."
+      },
+      {
+        "q": "How are the three NDLE subject areas weighted?",
+        "a": "Nutritional Biochemistry & Clinical Dietetics carries 35%, Foods & Food Service Systems carries 35%, and Community & Public Health Nutrition carries 30%."
+      },
+      {
+        "q": "Do Registered Nutritionist-Dietitians receive Civil Service eligibility?",
+        "a": "Yes. Licensed RNDs qualify for equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration for public hospitals, NNC, and LGU nutrition offices."
+      },
+      {
+        "q": "Can a newly passed RND prescribe hospital therapeutic diets before oathtaking?",
+        "a": "No. Legal practice and signature authority as a Registered Nutritionist-Dietitian begin only after completing your oath and official PRC registration."
+      },
+      {
+        "q": "Which national nutrition programs appear frequently on the NDLE?",
+        "a": "Operation Timbang Plus, First 1,000 Days (R.A. 11148), PPAN, Philippine Dietary Reference Intakes (PDRI), and Pinggang Pinoy routinely anchor Community Nutrition items."
+      },
+      {
+        "q": "Which professional organization represents Philippine RNDs?",
+        "a": "The Nutritionist-Dietitians' Association of the Philippines (NDAP) serves as the accredited professional organization overseeing chapters, oathtakings, and CPD seminars."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official NDLE passer roll?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your license."
+      }
+    ]
+  },
+  "respiratory-therapists": {
+    "agency": "PRC",
+    "aliases": ["rtle", "rtrp", "respiratory therapist", "respiratory therapists", "respiratory therapy"],
+    "display_name": "Respiratory Therapists (RTLE)",
+    "short_name": "RTLE",
+    "board_name": "Board of Respiratory Therapy",
+    "governing_law": "Republic Act No. 10024 (Philippine Respiratory Therapy Act of 2009)",
+    "passing_rule": "General weighted average of 75.00% across four equally weighted subjects with no rating below 60.00% in any subject.",
+    "overview": "The Respiratory Therapists Licensure Examination (RTLE) certifies B.S. Respiratory Therapy graduates as Registered Respiratory Therapists (RTRP) trained to manage mechanical ventilation, arterial blood gas diagnostics, airway emergencies, and cardiopulmonary rehabilitation. Held annually—typically in February—under Republic Act No. 10024, the two-day exam divides clinical competencies evenly across Diagnostics, Pathophysiology, Respiratory Care, and Neonatal/Pediatric Respiratory Care. Critical-care expansion in Philippine ICUs and sustained overseas hospital recruitment make RTRP licensure a high-impact allied-health credential.",
+    "context_note": "Notice two defining features of Section 15 of R.A. 10024: every one of the four RTLE clusters carries an identical 25% weight, and the minimum per-subject floor is 60.00% (rather than 50.00%). Because Neonatal and Pediatric Respiratory Care alone equals a full quarter of your total score—matching adult ICU Respiratory Care—neglecting APGAR resuscitation, surfactant therapy, congenital heart defects, or pediatric ventilator settings can trip even strong adult-ICU interns beneath the 60% floor.",
+    "subjects": [
+      {
+        "name": "Diagnostics",
+        "weight": "25%",
+        "focus": "Pulmonary function testing (spirometry, lung volumes, DLCO), arterial blood gas (ABG) acid-base interpretation, capnography, pulse oximetry, chest radiography basics, and ECG rhythm recognition."
+      },
+      {
+        "name": "Pathophysiology",
+        "weight": "25%",
+        "focus": "Cardiopulmonary patient assessment, obstructive (COPD, asthma) and restrictive lung diseases, ARDS, pulmonary embolism, pneumothorax, heart failure, sleep apnea, and neuromuscular respiratory failure."
+      },
+      {
+        "name": "Respiratory Care",
+        "weight": "25%",
+        "focus": "Oxygen delivery devices, aerosol pharmacology, bronchial hygiene, airway intubation/tracheostomy care, invasive and non-invasive mechanical ventilation modes, weaning indices, and pulmonary rehab."
+      },
+      {
+        "name": "Neonatal and Pediatric Respiratory Care",
+        "weight": "25%",
+        "focus": "Fetal circulation, neonatal transition, NRP resuscitation, RDS, meconium aspiration, bronchopulmonary dysplasia, croup/epiglottitis, RSV bronchiolitis, and pediatric ventilator sizing."
+      }
+    ],
+    "special_note_heading": "ICU Readiness, NRP/ACLS & Overseas Credentialing",
+    "special_note_body": "Philippine tertiary hospitals look beyond baseline RTRP licensure for bedside life-support credentials—securing Basic Life Support (BLS), Advanced Cardiac Life Support (ACLS), and Neonatal Resuscitation Program (NRP) certifications right after oathtaking accelerates ICU and NICU hiring. For therapists targeting Gulf or North American careers, keep certified clinical-rotation hour sheets, ventilator-case summaries, and PRC ratings ready when applying for DHA/HAAD/MOH exams or U.S. CRT/RRT pathway evaluations.",
+    "next_steps": [
+      "Check all four 25%-weight ratings on PRC Online Verification once results release, confirming every cluster cleared the 60.00% floor and reached a 75.00% weighted average.",
+      "Schedule your initial registration appointment through LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Association of Respiratory Care Practitioners Philippines (ARCPP) oathtaking ceremony before handling bedside ventilator adjustments or signing ABG logs.",
+      "Complete BLS, ACLS, and NRP certification courses early to unlock adult ICU, ER, and neonatal intensive-care assignments.",
+      "Track CPD units through accredited ARCPP conventions and critical-care ventilation workshops ahead of your three-year PIC renewal deadline."
+    ],
+    "career_paths": [
+      "Adult ICU & Emergency-Room Respiratory Therapist — managing mechanical ventilators, rapid-sequence airway support, ABG sampling, bronchoscopy assistance, and weaning protocols.",
+      "NICU & Pediatric Critical-Care Therapist — delivering CPAP, high-flow nasal cannula, surfactant administration support, and high-frequency oscillatory ventilation for newborns and children.",
+      "Pulmonary Function, Sleep Lab & Rehab Specialist — conducting spirometry, six-minute walk tests, polysomnography sleep studies, and outpatient COPD rehabilitation.",
+      "Home-Care, Ventilator-Product & International RT — supporting clinical equipment training, home oxygen therapy, or overseas hospital contracts."
+    ],
+    "retake_advice": "Examinees returning after an unsuccessful RTLE attempt should practice rapid formula fluency daily—A-a gradient, PaO2/FiO2 ratio, minute ventilation, desired PaCO2/RR adjustments, static compliance, airway resistance, and RSBI weaning cutoffs. Map ABG acid-base vignettes and ventilator waveform scalars (pressure-volume loops, auto-PEEP expiratory flow) side by side so clinical scenarios trigger immediate troubleshooting steps rather than hesitation under timed exam pressure.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Respiratory Therapists board exam?",
+        "a": "Under Section 15 of R.A. 10024, examinees must achieve a general average of at least 75.00% with no rating lower than 60.00% in any of the four subject clusters."
+      },
+      {
+        "q": "Are all four RTLE subject clusters weighted equally?",
+        "a": "Yes. Diagnostics, Pathophysiology, Respiratory Care, and Neonatal & Pediatric Respiratory Care each carry 25% of your total examination rating."
+      },
+      {
+        "q": "Does failing one RTLE subject below 60% fail the entire exam?",
+        "a": "Yes. Scoring below 60.00% in any single cluster prevents passing even when your overall four-subject average sits above 75.00%."
+      },
+      {
+        "q": "Can a newly passed RTRP manage hospital ventilators before oathtaking?",
+        "a": "No. You may only practice legally and execute clinical orders as a Registered Respiratory Therapist after taking the oath and completing PRC registration."
+      },
+      {
+        "q": "Do Registered Respiratory Therapists hold Civil Service eligibility?",
+        "a": "Yes. Licensed RTRPs qualify for equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration for public hospital posts."
+      },
+      {
+        "q": "Which life-support certificates complement an RTRP license best?",
+        "a": "BLS, ACLS, PALS, and Neonatal Resuscitation Program (NRP) credentials are heavily favored by Philippine ICUs, NICUs, and overseas hospital recruiters."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official RTLE passer roll?",
+        "a": "Visit your nearest PRC Regional Office with your PSA birth certificate, Notice of Admission, and school records to file a formal correction request before license printing."
+      }
+    ]
+  },
+  "guidance-counselors": {
+    "agency": "PRC",
+    "aliases": ["gcle", "rgc", "guidance counselor", "guidance counselors", "guidance and counseling"],
+    "display_name": "Guidance Counselors (GCLE)",
+    "short_name": "GCLE",
+    "board_name": "Board of Guidance and Counseling",
+    "governing_law": "Republic Act No. 9258 (Guidance and Counseling Act of 2004)",
+    "passing_rule": "General weighted average of 75.00% with no rating below 60.00% in any of the six board subjects.",
+    "overview": "The Guidance Counselors Licensure Examination (GCLE) qualifies master's-degree holders in Guidance and Counseling to serve as Registered Guidance Counselors (RGC) across K–12 schools, universities, rehabilitation centers, and community mental-health agencies. Held annually—typically in August—under Republic Act No. 9258, the two-day board evaluates six weighted competencies anchored heavily on counseling theories, group processes, and psychological testing. With national compliance under the Mental Health Act (R.A. 11036) expanding school counseling mandates, RGCs play a vital role supporting Filipino student well-being and career readiness.",
+    "context_note": "Notice the heavily tilted weight distribution defined in Section 15 of R.A. 9258: Counseling Theories, Tools & Techniques alone carries 35%, while Group Process & Program Development (20%) and Psychological Testing (15%) combine to bring the top three subjects to 70% of the entire score. Meanwhile, each of the three 10% subjects still enforces the strict 60.00% minimum floor—so skipping Career Guidance theories or Foundations of Counseling leaves unnecessary vulnerability.",
+    "subjects": [
+      {
+        "name": "Counseling Theories, Tools and Techniques",
+        "weight": "35%",
+        "focus": "Person-centered, CBT, REBT, Gestalt, psychodynamic, solution-focused, and Adlerian approaches, therapeutic alliance skills, active listening, crisis/suicide risk assessment, and ethical dilemmas."
+      },
+      {
+        "name": "Group Process and Program Development",
+        "weight": "20%",
+        "focus": "Stages of group counseling, Yalom's therapeutic factors, facilitation ethics, needs assessment, comprehensive school guidance program design, monitoring, and outcome evaluation."
+      },
+      {
+        "name": "Psychological Testing",
+        "weight": "15%",
+        "focus": "Psychometric reliability and validity, standard scores, norming, selecting and interpreting aptitude, achievement, interest, and personality inventories, and test-security ethics."
+      },
+      {
+        "name": "Philosophical, Psychological & Sociological Foundations",
+        "weight": "10%",
+        "focus": "Developmental lifespan theories, Filipino cultural psychology, social diversity, multicultural competence, R.A. 9258, R.A. 11036, Child Protection Policy, and legal confidentiality limits."
+      },
+      {
+        "name": "Organization, Administration & Supervision of Guidance Services",
+        "weight": "10%",
+        "focus": "Guidance-office staffing, budgeting, referral networks, clinical supervision models, record confidentiality, physical privacy standards, and DepEd/CHED program compliance."
+      },
+      {
+        "name": "Career Guidance",
+        "weight": "10%",
+        "focus": "Holland, Super, Krumboltz, Gottfredson, and Social Cognitive Career Theory frameworks, labor-market trends, senior-high track advising, and career-transition workshops."
+      }
+    ],
+    "special_note_heading": "Two-Year Conditional Removal & RGC vs. RPm Scope",
+    "special_note_body": "Under Section 17 of R.A. 9258, if an examinee reaches a 75.00% general weighted average overall yet scores below 60.00% in a single subject, they earn conditional status and have two years from the exam date to retake only the failed subject and score at least 75.00% to complete licensure. Remember also how RGC differs from RPm (Registered Psychometrician): RGCs hold a master's degree and lead individual/group counseling, guidance programs, and career interventions—while strictly referring severe clinical psychopathology outside counseling scope to licensed Psychologists (RPsy) or Psychiatrists.",
+    "next_steps": [
+      "Verify your six individual subject ratings on PRC Online Verification once grades release, confirming outright passing status or checking whether conditional removal applies.",
+      "Schedule your initial registration appointment through LERIS, printing your Oath Form and bringing colored passport-size photos, valid government IDs, and documentary stamps.",
+      "Attend the official PRC and Philippine Guidance and Counseling Association (PGCA) oathtaking ceremony prior to assuming formal RGC duties or signing counseling clearances.",
+      "Activate your PGCA membership and update your institution's confidentiality consent forms, suicide-prevention escalation tree, and referral roster with local RPsy/MD partners.",
+      "Track CPD units via accredited PGCA conventions and trauma-informed school counseling trainings ahead of your three-year PIC renewal cycle."
+    ],
+    "career_paths": [
+      "School & University Registered Guidance Counselor — running individual student counseling, academic advising, crisis triage, anti-bullying interventions, and parent consultations.",
+      "Career Development & Placement Director — designing employability assessments, alumni coaching, and career-fair programming across colleges and technical institutes.",
+      "Employee Assistance Program (EAP) & Workplace Counselor — supporting corporate wellness, stress management, burnout prevention, and psychological first aid.",
+      "Rehabilitation, Community Mental-Health & NGO Counselor — delivering grief, youth-resilience, and family guidance services aligned with R.A. 11036."
+    ],
+    "retake_advice": "Candidates retaking under conditional status should drill their deficient subject until mock scores consistently clear 82%+, keeping a wide safety buffer above the required 75.00% removal threshold. For full-exam retakers, allocate roughly one-third of study hours to Counseling Theories (35%)—practicing vignettes that test exact therapist responses inside CBT, Person-Centered, and Solution-Focused sessions—while building one-page comparison sheets for Career Guidance theorists and psychometric z-score/T-score conversions.",
+    "faqs": [
+      {
+        "q": "What is the official passing requirement for the Guidance Counselors licensure exam?",
+        "a": "Under Section 17 of R.A. 9258, examinees must achieve a general weighted average of at least 75.00% with no rating below 60.00% in any of the six subjects."
+      },
+      {
+        "q": "How does conditional status work if I fail one GCLE subject?",
+        "a": "If your overall average hits 75.00% or higher but you fall below 60.00% in a subject, you have two years to retake just that failed subject and earn at least 75.00% to pass."
+      },
+      {
+        "q": "Which GCLE subject carries the largest percentage weight?",
+        "a": "Counseling Theories, Tools and Techniques carries 35%, followed by Group Process & Program Development (20%) and Psychological Testing (15%)."
+      },
+      {
+        "q": "Is a master's degree required to sit for the Guidance Counselors board exam?",
+        "a": "Yes. Under R.A. 9258, applicants must hold a bachelor's degree plus a relevant master's degree in Guidance and Counseling (or closely aligned equivalent recognized by the Board)."
+      },
+      {
+        "q": "Do Registered Guidance Counselors qualify for Civil Service eligibility?",
+        "a": "Yes. Licensed RGCs receive equivalent second-level Civil Service eligibility under R.A. 1080 upon completing PRC registration, fulfilling eligibility for DepEd and SUC guidance posts."
+      },
+      {
+        "q": "Which organization serves as the accredited body for Philippine RGCs?",
+        "a": "The Philippine Guidance and Counseling Association (PGCA) coordinates regional chapters, oathtakings, professional ethics updates, and CPD programs."
+      },
+      {
+        "q": "How do I correct a misspelled name on the official GCLE passer roll?",
+        "a": "Bring your PSA birth certificate, Notice of Admission, and school records to your nearest PRC Regional Office to request a formal record correction before printing your license."
+      }
+    ]
   }
 }
