@@ -277,4 +277,44 @@ def build_exam_briefing_html(
     Commission portal (<a href="https://online.prc.gov.ph" rel="noopener noreferrer" target="_blank">online.prc.gov.ph</a>)
     before booking travel or printing registration documents.
   </p>
-  {top_
+  {top_schools_html}
+
+  {history_html}
+
+  {subjects_html}
+
+  <h2>What Passers Should Do Next (Oathtaking &amp; Registration)</h2>
+  <p>
+    Seeing your name in the official roll of passers confirms you cleared the written licensure
+    examination, but lawful practice begins only after completing your professional oath and
+    initial registration with PRC. Follow this checklist carefully to avoid rescheduling delays:
+  </p>
+  <ol>{steps_html}</ol>
+
+  <h2>Career Paths for Licensed {E(profile['display_name'])}</h2>
+  <p>
+    Newly registered professionals entering the workforce can apply their PRC license across
+    clinical, technical, public-sector, and academic opportunities:
+  </p>
+  <ul>{careers_html}</ul>
+
+  <h2>Tips If You Did Not Pass This Cycle</h2>
+  <p>
+    Missing the cutoff on one exam sitting is common across competitive Philippine board exams.
+    Once PRC opens the Verification of Rating portal, record your score for every subject area
+    and prioritize the lowest-weighted or weakest module first rather than re-reading every
+    handout equally. Check PRC's official re-filing window early so you have time to request
+    updated documentary requirements and avoid peak LERIS traffic.
+  </p>
+
+  <h2>Frequently Asked Questions</h2>
+  {faqs_html}
+
+  <p class="ed-note">
+    <strong>Editorial Note:</strong> PH Exam Result is an independent educational reference
+    and is not affiliated with the Professional Regulation Commission (PRC) or any government
+    agency. Summary figures and profession notes are checked against published PRC releases;
+    spot a typo or outdated rule? Contact <a href="mailto:contact@phexamresult.com">contact@phexamresult.com</a>.
+  </p>
+</section>
+""".strip()
